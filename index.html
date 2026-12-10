@@ -206,6 +206,7 @@ function style(){
  L.push({id:'pin-c',type:'circle',source:'pins',paint:{'circle-color':['match',['get','ty'],'volver','#1a73e8','notocar','#c62828','perro','#8d6e63','#6a4fb3'],'circle-radius':['interpolate',['linear'],['zoom'],13,6,17,11],'circle-stroke-color':'#ffffff','circle-stroke-width':2}});
  L.push({id:'pin-t',type:'symbol',source:'pins',layout:{'text-field':['match',['get','ty'],'volver','V','notocar','X','perro','Pe','\u2022'],'text-font':FS.m,'text-size':['interpolate',['linear'],['zoom'],13,8,17,12],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#ffffff'}});
  L.push({id:'me-acc',type:'circle',source:'me',paint:{'circle-color':'#1a73e8','circle-opacity':.12,'circle-stroke-color':'#1a73e8','circle-stroke-opacity':.3,'circle-stroke-width':1,'circle-pitch-alignment':'map','circle-radius':['interpolate',['exponential',2],['zoom'],10,['*',['get','acc'],2**10/MPP0],22,['*',['get','acc'],2**22/MPP0]]}});
+ L.push({id:'me-beam',type:'symbol',source:'me',filter:['==',['get','hd'],1],layout:{'icon-image':'beam','icon-rotate':meHead,'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,'icon-size':['interpolate',['linear'],['zoom'],13,.7,17,1]}});
  L.push({id:'me-halo',type:'circle',source:'me',paint:{'circle-color':'#1a73e8','circle-opacity':meHalo,'circle-radius':16}});
  L.push({id:'me',type:'circle',source:'me',paint:{'circle-color':'#1a73e8','circle-radius':7.5,'circle-stroke-color':'#ffffff','circle-stroke-width':2.5}});
  return{version:8,glyphs:'glyph://{fontstack}/{range}',sources:{
@@ -214,7 +215,7 @@ function style(){
   bn:{type:'geojson',data:D.terr.bn},fade:{type:'geojson',data:{type:'FeatureCollection',features:D.fade.all}},sel:{type:'geojson',data:selData(cur),lineMetrics:true},hlpt:{type:'geojson',data:hlPt},pins:{type:'geojson',data:pinsFC()},me:{type:'geojson',data:meFC},mz:{type:'geojson',data:D.mz}},layers:L};
 }
 let tok=0,D={},TT={},cur=null,match=null,filt='all',hlStreet=null,hov=null,busy=false,focusZoom=0,selBlock=null,selPin=null,pinMode=false,pulseR=10;
-let hlPt={type:'FeatureCollection',features:[]};let meFC={type:'FeatureCollection',features:[]},meHalo=.2;
+let hlPt={type:'FeatureCollection',features:[]};let meFC={type:'FeatureCollection',features:[]},meHalo=.2,meHead=0;
 let fadeK=1,drawP=1,bnOp=0,mzOp=0,glowO=0,pulseF=0,brTok=0;
 const grad=(c,p)=>p>=1?['step',['line-progress'],c,1,c]:['step',['line-progress'],c,Math.max(.0001,p),'rgba(0,0,0,0)'];
 const selColor=()=>cur?(isDark()?TT[cur].c:TT[cur].r):'#000';
@@ -380,7 +381,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    maxBounds:[[A[0]-.07,A[1]-.06],[A[2]+.07,A[3]+.06]],dragRotate:false,pitchWithRotate:false,touchPitch:false,keyboard:true,fadeDuration:200});
  map.touchZoomRotate.disableRotation();
  const addImgs=force=>{const one=(id,fill,stroke)=>{if(force&&map.hasImage(id))map.removeImage(id);if(!map.hasImage(id)){const b=boxImage(fill,stroke);map.addImage(id,b.img,b.opt)}};
-   for(const t of Object.values(TT))one('bn-'+t.n,P.box,isDark()?t.c:t.r);one('bn-done','#2e9b57','#1f6e3d');one('bn-half','#f2b632','#b07a10')};
+   for(const t of Object.values(TT))one('bn-'+t.n,P.box,isDark()?t.c:t.r);one('bn-done','#2e9b57','#1f6e3d');if(!map.hasImage('beam')){const S=2,R=64*S,c=document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d');const g=x.createRadialGradient(R,R,0,R,R,R);g.addColorStop(0,'rgba(26,115,232,.55)');g.addColorStop(1,'rgba(26,115,232,0)');x.fillStyle=g;x.beginPath();x.moveTo(R,R);x.arc(R,R,R,-Math.PI/2-.55,-Math.PI/2+.55);x.closePath();x.fill();map.addImage('beam',x.getImageData(0,0,R*2,R*2),{pixelRatio:S})}one('bn-half','#f2b632','#b07a10')};
  map.on('styleimagemissing',e=>{if(e.id.startsWith('bn-'))addImgs()});
  map.on('load',()=>{addImgs();ready=true;load.hidden=true;changed();
    getJSON('bld.json','casas').then(j=>{const sc=j.s,[ox,oy]=j.o,feats=[];for(const a of j.b){let x=a[0],y=a[1];const r=[[ox+x*sc,oy+y*sc]];for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];r.push([ox+x*sc,oy+y*sc])}r.push(r[0]);feats.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[r]}})}
@@ -431,17 +432,25 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
  /* ---------- where am I (works where the page may use the phone's location) ---------- */
  {const btn=$('locate');const blocked=!navigator.geolocation||(document.featurePolicy&&!document.featurePolicy.allowsFeature('geolocation'));
   if(blocked)btn.hidden=true;
-  let watch=null,follow=false,last=null,lastT=0,first=true;
+  let watch=null,follow=false,last=null,lastT=0,first=true,hasCompass=false,headKnown=false,hT=0,sm=null;
+  const setHead=h=>{if(sm===null)sm=h;else{let d=((h-sm+540)%360)-180;sm=(sm+d*.25+360)%360}meHead=sm;
+    if(!headKnown){headKnown=true;if(meFC.features.length){meFC.features[0].properties.hd=1;map.getSource('me').setData(meFC)}}
+    const now=performance.now();if(now-hT>80){hT=now;map.setLayoutProperty('me-beam','icon-rotate',meHead)}};
+  const scr=()=>(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+  const onOri=e=>{let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;hasCompass=true;setHead((h+scr()+360)%360)};
+  const startCompass=()=>{const go=()=>{if('ondeviceorientationabsolute' in window)addEventListener('deviceorientationabsolute',onOri);else addEventListener('deviceorientation',onOri)};
+    go();if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')go()}).catch(()=>{})};
+  const stopCompass=()=>{removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);hasCompass=false;headKnown=false;sm=null};
   const setBtn=()=>{btn.setAttribute('aria-pressed',String(watch!==null));btn.classList.toggle('follow',follow)};
   const onPos=pos=>{const{longitude:x,latitude:y,accuracy:a}=pos.coords;last=[x,y];
-    meFC={type:'FeatureCollection',features:[{type:'Feature',properties:{acc:Math.min(a,300)},geometry:{type:'Point',coordinates:last}}]};map.getSource('me').setData(meFC);
+    if(!hasCompass&&pos.coords.heading!=null&&!isNaN(pos.coords.heading)&&(pos.coords.speed||0)>.6)setHead(pos.coords.heading);meFC={type:'FeatureCollection',features:[{type:'Feature',properties:{acc:Math.min(a,300),hd:headKnown?1:0},geometry:{type:'Point',coordinates:last}}]};map.getSource('me').setData(meFC);
     const t=terrAt(last);
     if(first){first=false;toast(t?`Estás en el territorio ${t}`:'Estás fuera de los territorios');map.flyTo({center:last,zoom:Math.max(map.getZoom(),17),padding:pad(),duration:reduce?0:900})}
     else if(follow)map.easeTo({center:last,padding:pad(),duration:reduce?0:600});
     if(t&&t!==lastT&&!first&&lastT)toast(`Entraste al territorio ${t}`);lastT=t};
   const onErr=e=>{if(e.code===1){stop();toast('No diste permiso de ubicación. Actívalo en el navegador para este sitio.',4500)}else if(!last)toast('Buscando señal de GPS… Revisa que la ubicación del teléfono esté encendida.',4000)};
-  const stop=()=>{if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;follow=false;first=true;meFC={type:'FeatureCollection',features:[]};map.getSource('me').setData(meFC);setBtn()};
-  btn.onclick=()=>{if(watch===null){follow=true;first=true;toast('Buscando tu ubicación…',0);watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:5000,timeout:20000});setBtn()}
+  const stop=()=>{stopCompass();if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;follow=false;first=true;meFC={type:'FeatureCollection',features:[]};map.getSource('me').setData(meFC);setBtn()};
+  btn.onclick=()=>{if(watch===null){startCompass();follow=true;first=true;toast('Buscando tu ubicación…',0);watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:5000,timeout:20000});setBtn()}
     else if(!follow&&last){follow=true;setBtn();map.easeTo({center:last,zoom:Math.max(map.getZoom(),17),padding:pad(),duration:reduce?0:600})}
     else stop()};
   map.on('dragstart',()=>{if(follow){follow=false;setBtn()}});
