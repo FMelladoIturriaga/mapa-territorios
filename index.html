@@ -257,7 +257,25 @@ function bldIndex(){const G=new Map(),S=.0005,F=D.base.bld.features;for(const f 
   for(let i=Math.floor(a/S);i<=Math.floor(c/S);i++)for(let j=Math.floor(b/S);j<=Math.floor(d/S);j++){const k=i+','+j;if(!G.has(k))G.set(k,[]);G.get(k).push(f)}}BI={G,S,n:F.length}}
 function houseAt(p){if(!BI||BI.n!==D.base.bld.features.length)bldIndex();for(const f of BI.G.get(Math.floor(p[0]/BI.S)+','+Math.floor(p[1]/BI.S))||[]){const b=f.bb;if(p[0]<b[0]||p[0]>b[2]||p[1]<b[1]||p[1]>b[3])continue;if(inRing(p,f.geometry.coordinates[0]))return f.geometry.coordinates[0]}return null}
 function addrNear(p,maxM=25){const kx=Math.cos(LAT*Math.PI/180)*111320;let best=null,bd=maxM*maxM;for(const f of D.base.hn.features){const c=f.geometry.coordinates,dx=(c[0]-p[0])*kx,dy=(c[1]-p[1])*110540,d=dx*dx+dy*dy;if(d<bd){bd=d;best=f.properties}}return best?`${best.s||''} ${best.h}`.trim():''}
-function newPin(p,ty,addr){const fp=houseAt(p);const id='p-'+Date.now().toString(36);
+function houseNear(p,maxM=9){const h=houseAt(p);if(h)return h;if(!BI)bldIndex();const kx=Math.cos(LAT*Math.PI/180)*111320,ky=110540;let best=null,bd=maxM;const ci=Math.floor(p[0]/BI.S),cj=Math.floor(p[1]/BI.S);
+  for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++)for(const f of BI.G.get(i+','+j)||[]){const r=f.geometry.coordinates[0];for(let k=1;k<r.length;k++){const a=[(r[k-1][0]-p[0])*kx,(r[k-1][1]-p[1])*ky],b=[(r[k][0]-p[0])*kx,(r[k][1]-p[1])*ky];const d=segD([0,0],a,b).d;if(d<bd){bd=d;best=r}}}return best}
+function segD(v,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((v[0]-a[0])*dx+(v[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));const q=[a[0]+t*dx,a[1]+t*dy];return{d:Math.hypot(v[0]-q[0],v[1]-q[1]),q}}
+function clipPoly(P,f){const out=[];for(let i=0;i<P.length;i++){const A=P[i],B=P[(i+1)%P.length],fa=f(A),fb=f(B);if(fa>=0)out.push(A);if((fa>=0)!==(fb>=0)){const t=fa/(fa-fb);out.push([A[0]+t*(B[0]-A[0]),A[1]+t*(B[1]-A[1])])}}return out}
+/* a footprint can join houses that face different streets: keep only the part that faces the street of this house */
+function trimHouse(ring,p,street){const kx=Math.cos(LAT*Math.PI/180)*111320,ky=110540,toM=c=>[(c[0]-p[0])*kx,(c[1]-p[1])*ky],toLL=m=>[p[0]+m[0]/kx,p[1]+m[1]/ky];
+  const ks=street?norm(street):null;let best=null,bd=60;
+  for(const f of D.base.roads.features){const pr=f.properties;if(ks?norm(pr.n)!==ks:(!pr.n||pr.k==='fw'))continue;const cs=f.geometry.coordinates;const c0=cs[0];if(Math.abs(c0[0]-p[0])>.02||Math.abs(c0[1]-p[1])>.02)continue;
+    for(let i=1;i<cs.length;i++){const a=toM(cs[i-1]),b=toM(cs[i]),r=segD([0,0],a,b);if(r.d<bd){bd=r.d;best={a,b,q:r.q}}}}
+  if(!best)return ring;
+  let R=ring.slice(0,-1).map(toM);const len=Math.hypot(best.b[0]-best.a[0],best.b[1]-best.a[1])||1,u=[(best.b[0]-best.a[0])/len,(best.b[1]-best.a[1])/len];
+  let n=[-u[1],u[0]];const cx=R.reduce((s,v)=>s+v[0],0)/R.length,cy=R.reduce((s,v)=>s+v[1],0)/R.length;if((cx-best.q[0])*n[0]+(cy-best.q[1])*n[1]<0)n=[-n[0],-n[1]];
+  const dep=v=>(v[0]-best.q[0])*n[0]+(v[1]-best.q[1])*n[1],alo=v=>(v[0]-best.q[0])*u[0]+(v[1]-best.q[1])*u[1];
+  const ds=R.map(dep),minD=Math.min(...ds),maxD=Math.max(...ds);
+  if(maxD-minD>22){const cut=(minD+maxD)/2;R=clipPoly(R,v=>cut-dep(v))}
+  const as=R.map(alo),minA=Math.min(...as),maxA=Math.max(...as),pa=alo([0,0]);
+  if(R.length>=3&&maxA-minA>20){R=clipPoly(R,v=>alo(v)-(pa-8));R=clipPoly(R,v=>(pa+8)-alo(v))}
+  if(R.length<3)return ring;const o=R.map(toLL);o.push(o[0]);return o}
+function newPin(p,ty,addr){let fp=houseNear(p);const ad=addr||addrNear(p);if(fp){const st=(ad.match(/^(.*\D)\s+\d+\s*$/)||[])[1];fp=trimHouse(fp,p,st&&SI.streets.some(([k])=>k===norm(st.trim()))?st.trim():null)}const id='p-'+Date.now().toString(36);
   put(id,{k:'p',x:+p[0].toFixed(6),y:+p[1].toFixed(6),ty:ty||(fp?'notocar':'volver'),note:'',addr:addr||addrNear(p),fp:fp?fp.flatMap(c=>[+c[0].toFixed(6),+c[1].toFixed(6)]):null,ts:Date.now()});
   selPin=id;addrCand=null;render();openSheet(true);return id}
 function stats(t){const T=TT[t];let done=0,half=0,last='';for(let n=1;n<=T.nb;n++){const m=mark(t,n);if(m){if(m.st==='done')done++;else if(m.st==='half')half++;if(m.d&&m.d>last)last=m.d}}return{done,half,total:T.nb,last}}
@@ -309,7 +327,7 @@ function renderPin(){const v=store.m.get(selPin);
  body.innerHTML=`<div class="ed"><div class="edh"><h3>${ttl}</h3><button type="button" class="x" data-closepin aria-label="Cerrar">×</button></div>
  <div class="seg" role="group" aria-label="Tipo">${Object.entries(PT).map(([k,p])=>`<button type="button" data-ty="${k}" aria-pressed="${v.ty===k}">${p[2]}</button>`).join('')}</div>
  <label class="fl">Dirección o número de casa<input id="paddr" maxlength="60" value="${esc(v.addr||'')}" placeholder="Ej: Cayumapu 2776" autocomplete="off"></label>
- ${v.ty==='notocar'&&!v.fp?'<p class="hint small">No encontré una casa justo en ese punto, así que se marca con un punto rojo.</p>':''}
+ ${v.ty==='notocar'&&!v.fp?'<p class="hint small">Se marca con un punto rojo, sin pintar la casa.</p>':''}${v.ty==='notocar'&&v.fp?'<button type="button" data-nofp>¿Se pintó mal? Dejar solo el punto</button>':''}
  <label class="fl">Nota<textarea id="pnote" maxlength="200" rows="2" placeholder="Ej: volver el sábado">${esc(v.note||'')}</textarea></label>
  <div class="row"><button type="button" data-closepin>Listo</button><button type="button" class="danger" data-delpin>Borrar punto</button></div></div>`}
 let delArm=0;
@@ -327,6 +345,7 @@ body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
    for(let n=1;n<=TT[cur].nb;n++){const id=`b-${cur}-${n}`,m=store.m.get(id);if(st==='todo'){if(m)del(id)}else if(!m||m.st!=='done')put(id,{k:'b',t:cur,n,st:'done',d:(m&&m.d)||today(),note:(m&&m.note)||'',ts:Date.now()})}}
  else if(b.dataset.pin){selPin=b.dataset.pin;const v=store.m.get(selPin);if(v)map.easeTo({center:[v.x,v.y],zoom:Math.max(map.getZoom(),17),padding:pad(),duration:600});render();openSheet(true)}
  else if(b.dataset.ty&&selPin){const v=store.m.get(selPin);put(selPin,{...v,ty:b.dataset.ty,ts:Date.now()})}
+ else if('nofp' in b.dataset&&selPin){const v=store.m.get(selPin);put(selPin,{...v,fp:null,ts:Date.now()})}
  else if('closepin' in b.dataset){selPin=null;render()}
  else if('delpin' in b.dataset){if(delArm!==2){delArm=2;b.textContent='¿Seguro? Borrar';setTimeout(()=>{if(delArm===2){delArm=0;b.textContent='Borrar punto'}},3000);return}delArm=0;const id=selPin;selPin=null;del(id);toast('Punto borrado')}
 });
