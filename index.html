@@ -133,23 +133,16 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
 #net.off{border-color:#d9a13a;color:light-dark(#8a5a00,#f2c46b)}
 #people{position:fixed;inset:0;z-index:35;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.35)}
 .pcard{background:var(--paper);color:var(--ink);border-radius:16px;max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
-#plist{list-style:none;margin:0;padding:0}
-#plist li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
-#plist li>div{display:flex;flex-direction:column;flex:1;min-width:160px}
-#plist li.np{background:color-mix(in srgb,#f2b632 14%,transparent);margin:0 -8px;padding:10px 8px;border-radius:10px}
-#plist select{font:15px "Schibsted Grotesk",sans-serif;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:0 8px}
-.acct{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
-.acb{display:flex;gap:6px}.acb button{min-height:36px;padding:0 10px;font-size:14px}
 .badge{font-style:normal;background:#c62828;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:4px}
 .inst{width:100%}
-.ro [data-nopass],.ro [data-allst]{display:none}
-#updgo{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ro [data-nopass],.ro [data-allst],.ro .chips{display:none}
 #offdlg{position:fixed;inset:0;z-index:35;display:grid;place-items:center;padding:24px;background:rgba(15,18,17,.42);animation:o-fade .2s}
 .ocard{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:28px 22px 18px;max-width:300px;width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;box-shadow:0 16px 50px rgba(0,0,0,.28);animation:o-pop .24s cubic-bezier(.3,.7,.2,1)}
+.uic{background:light-dark(#dcebf6,#16303f)!important;color:var(--acc)!important}
 .oic{width:64px;height:64px;border-radius:50%;background:light-dark(#fbeccd,#3a2e17);color:light-dark(#9a5b00,#f2c46b);display:grid;place-items:center;margin-bottom:4px}
 .ocard h2{margin:0;font-size:21px;font-weight:800}
 .ocard p{margin:0 0 8px;color:var(--mut);font-size:15px;line-height:1.4}
-#offok{width:100%;min-height:48px;background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:700;font-size:16px}
+#offok,#updgo{width:100%;min-height:48px;background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:700;font-size:16px}
 #back{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:22;width:min(92vw,400px);display:flex;gap:12px;align-items:flex-start;background:var(--ink);color:var(--paper);border-radius:16px;padding:12px 14px 15px;box-shadow:0 8px 24px rgba(0,0,0,.28);overflow:hidden;cursor:pointer;animation:o-slide .28s cubic-bezier(.3,.7,.2,1)}
 .bic{flex:none;width:30px;height:30px;border-radius:50%;background:#2e9b57;color:#fff;display:grid;place-items:center}
 #back b{display:block;font-size:15px;font-weight:800}
@@ -160,6 +153,43 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
 @keyframes o-slide{from{opacity:0;transform:translate(-50%,-12px)}}
 @keyframes o-shrink{to{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){#offdlg,.ocard,#back{animation:none}#backbar{display:none}}
+/* side menu */
+.search{padding-left:2px}
+#menu{position:relative;color:var(--ink);width:44px;min-height:44px;flex:none}
+.mdot{position:absolute;top:8px;right:7px;width:10px;height:10px;border-radius:50%;background:#c62828;border:2px solid var(--paper)}
+#scrim{position:fixed;inset:0;z-index:44;background:rgba(15,18,17,.38);animation:o-fade .2s}
+#drawer{position:fixed;top:0;left:0;bottom:0;z-index:45;width:min(84vw,320px);background:var(--paper);color:var(--ink);border-right:1px solid var(--line);box-shadow:8px 0 30px rgba(0,0,0,.18);display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));animation:d-in .26s cubic-bezier(.3,.7,.2,1)}
+@keyframes d-in{from{transform:translateX(-100%)}}
+.dhead{display:flex;flex-direction:column;padding:6px 12px 18px}
+.dhead b{font-size:24px;font-weight:800;letter-spacing:-.01em}.dhead span{color:var(--mut);font-size:14px}
+#dlist{display:flex;flex-direction:column;gap:2px;flex:1;overflow:auto}
+.di{justify-content:flex-start;gap:14px;border:0;background:transparent;min-height:50px;padding:0 12px;font-size:16px;font-weight:600;width:100%;text-align:left;border-radius:12px}
+.di:hover{background:var(--bg)}
+.di svg{flex:none;color:var(--mut)}
+.di .badge{margin-left:auto}
+#dfoot{border-top:1px solid var(--line);padding:12px 6px 0;display:flex;align-items:center;gap:10px}
+.av{width:40px;height:40px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;font-weight:800;flex:none}
+.who{flex:1;display:flex;flex-direction:column;line-height:1.25}
+.who b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who span{font-size:13px;color:var(--mut)}
+#dfoot button{min-height:38px;padding:0 12px;font-size:14px}
+.dver{font-size:12px;color:var(--mut);padding:10px 12px 0}
+@media(prefers-reduced-motion:reduce){#drawer,#scrim{animation:none}}
+/* people panel */
+.pcard h3{margin-top:10px}
+.pl{list-style:none;margin:0;padding:0}
+.pl li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pl li:last-child{border-bottom:0}
+.pl li>div:first-child{display:flex;flex-direction:column;flex:1;min-width:150px}
+.pl li.np{background:color-mix(in srgb,#f2b632 14%,transparent);margin:0 -8px 6px;padding:10px 8px;border-radius:12px;border:0}
+.pl select{font:15px "Schibsted Grotesk",sans-serif;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:0 8px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.acts button{min-height:40px;padding:0 12px;font-size:14px}
+.dark{background:var(--ink)!important;color:var(--paper)!important;border-color:var(--ink)!important}
+.lv{display:flex;flex-direction:column;gap:6px}
+.lv button{flex-direction:column;align-items:flex-start;gap:0;text-align:left;padding:8px 12px;min-height:56px;font-weight:700}
+.lv button span{font-weight:500;font-size:13px;color:var(--mut)}
+.lv button[aria-checked=true]{border:2px solid var(--ink);background:var(--bg)}
+#invlink{font:14px "Schibsted Grotesk",sans-serif;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:8px 10px;min-height:44px}
 #gate[hidden],#upd[hidden],#people[hidden],#net[hidden]{display:none}
 </style>
 </head>
@@ -167,7 +197,7 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
 <div id="map" role="region" aria-label="Mapa de territorios"></div>
 <div id="load">Cargando mapa…</div>
 <div class="top">
- <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+ <div class="search"><button type="button" id="menu" aria-label="Abrir menú" aria-expanded="false" aria-controls="drawer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><i class="mdot" hidden></i></button>
  <input id="q" type="search" placeholder="Buscar calle o dirección" aria-label="Buscar calle, dirección o número de territorio" autocomplete="off" enterkeyhint="search">
  <button type="button" id="qx" hidden aria-label="Borrar búsqueda">×</button></div>
  <div class="results" id="res" role="listbox" hidden></div>
@@ -179,6 +209,8 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
  <button type="button" id="addpin" aria-pressed="false" aria-label="Agregar un punto propio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><path d="M12 7v5M9.5 9.5h5"/></svg></button>
 </div>
 <div id="toast" role="status" hidden></div>
+<div id="scrim" hidden></div>
+<nav id="drawer" aria-label="Menú" hidden><div class="dhead"><b>Senda</b><span>Territorios Ochagavía</span></div><div id="dlist"></div><div id="dfoot"></div></nav>
 <span class="swipehint l" id="hl" aria-hidden="true">‹</span><span class="swipehint r" id="hr" aria-hidden="true">›</span>
 <section class="sheet" id="sheet" aria-label="Panel de territorios">
  <button type="button" class="handle" id="handle" aria-expanded="false" aria-controls="body"><span class="hrow"><span id="peek"></span><span class="cue" id="hcue">Ver panel</span></span></button>
@@ -189,8 +221,8 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
 <div id="offdlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="offt" aria-describedby="offp"><div class="ocard"><span class="oic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.8"/><path d="M19 12.9a10 10 0 0 0-2.1-1.6"/><path d="M1.5 9.1a15 15 0 0 1 4.4-2.8"/><path d="M22.5 9.1A15 15 0 0 0 10.7 5"/><circle cx="12" cy="20" r=".6" fill="currentColor"/></svg></span><h2 id="offt">Sin internet</h2><p id="offp"></p><button type="button" id="offok">Entendido</button></div></div>
 <div id="back" role="status" aria-live="polite" hidden><span class="bic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>Conexión recuperada</b><span id="backp"></span></div><i id="backbar" aria-hidden="true"></i></div>
 <div id="gate" hidden><div class="gcard" id="gbody"></div></div>
-<div id="upd" hidden role="alertdialog" aria-modal="true" aria-labelledby="updt"><div class="gcard"><h1 id="updt">Hay una actualización</h1><p>Para seguir usando la app hay que actualizarla. Tus marcas no se pierden.</p><button type="button" class="gbtn" id="updgo">Actualizar</button></div></div>
-<div id="people" hidden role="dialog" aria-modal="true" aria-labelledby="ptitle"><div class="pcard"><div class="edh"><h3 id="ptitle">Personas de la congregación</h3><button type="button" class="x" data-pclose aria-label="Cerrar">×</button></div><p class="hint small">Publicador: solo ve. Conductor: ve y marca. Administrador: además aprueba personas. Quien entra por primera vez queda Pendiente.</p><ul id="plist"></ul></div></div>
+<div id="upd" hidden role="alertdialog" aria-modal="true" aria-labelledby="updt" aria-describedby="updp"><div class="ocard"><span class="oic uic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 20.5V16h-4.5"/></svg></span><h2 id="updt">Hay una actualización</h2><p id="updp">Para seguir usando Senda hay que actualizarla. Tus marcas no se pierden.</p><button type="button" id="updgo">Actualizar</button></div></div>
+<div id="people" hidden role="dialog" aria-modal="true" aria-labelledby="ptitle"><div class="pcard"><div class="edh"><h2 id="ptitle">Personas</h2><button type="button" class="x" data-pclose aria-label="Cerrar">×</button></div><div id="pinv"></div><div id="plists"></div></div></div>
 <script src="firebase-config.js"></script>
 <script src="maplibre-gl.js"></script>
 <script>
@@ -289,9 +321,13 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=4;
+const LS='ocha-marcas-v1',BUILD=5;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
-const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Conductor',admin:'Administrador'};
+const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano'};
+const NIV={publicador:'Ve el mapa y las manzanas, sin marcar.',conductor:'Además marca manzanas y puntos para todo el grupo.',admin:'Todos los permisos: invita, acepta, cambia niveles y expulsa.'};
+const INVK='senda-inv';
+try{const u=new URL(location.href),c=u.searchParams.get('inv');if(c){if(/^[a-z0-9]{6,40}$/.test(c))localStorage.setItem(INVK,c);u.searchParams.delete('inv');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}
+const invCode=()=>{try{return localStorage.getItem(INVK)}catch(e){return null}};
 const store={m:new Map(),mode:'local',role:null,user:null,db:null,auth:null,cache:false,pend:false,lastSync:0,unsub:[],nPend:0};
 const localM=()=>{try{return new Map(Object.entries(JSON.parse(localStorage.getItem(LS)||'{}')))}catch(e){return new Map()}};
 store.m=localM();
@@ -299,7 +335,7 @@ const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(Object.fromEntri
 const cloud=()=>store.mode==='cloud';
 const canEdit=()=>!cloud()||store.role==='conductor'||store.role==='admin';
 const isAdmin=()=>cloud()&&store.role==='admin';
-const roOK=()=>{if(canEdit())return true;toast('Solo conductores y administradores pueden marcar.');return false};
+const roOK=()=>{if(canEdit())return true;toast('Solo capitanes y ancianos pueden marcar.');return false};
 const terrOf=v=>{if(v.k==='b')return v.t;const p=[v.x,v.y];for(const t of Object.values(TT))if(inT(t.n,p))return t.n;return 0};
 const tref=t=>FBX.doc(store.db,`congregaciones/${CID}/territorios/${t}`);
 const cloudErr=e=>{toast(e&&e.code==='permission-denied'?'No tienes permiso para marcar.':'No se pudo guardar. Revisa tu conexión.',3500)};
@@ -311,11 +347,13 @@ function put(id,doc){if(!roOK()){render();return}store.m.set(id,doc);if(cloud())
 function del(id){if(!roOK()){render();return}const v=store.m.get(id);store.m.delete(id);if(cloud()){if(v)cloudDel(id,v)}else saveLocal();changed()}
 /* gate: login / waiting for approval */
 const gate=$('gate'),gbody=$('gbody');
-function showGate(kind){if(!kind){gate.hidden=true;return}gate.hidden=false;const u=store.user;
-  if(kind==='login')gbody.innerHTML=`<h1>Senda</h1><p class="hint">Territorios Ochagavía</p><p>Entra con tu cuenta de Google para ver los territorios de la congregación y las marcas del grupo en vivo.</p><button type="button" class="gbtn" data-login><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4.1H24v7.7h12c-.3 2-1.6 4.9-4.6 6.9l7.1 5.5C42.8 36.6 45 31 45 24.5z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-7.1-5.5c-1.9 1.3-4.4 2.2-7.5 2.2-5.8 0-10.6-3.8-12.4-9.1l-7.3 5.7C7.9 41.1 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.6 28.2c-.5-1.4-.7-2.8-.7-4.2s.3-2.9.7-4.2l-7.3-5.7C2.8 17.1 2 20.4 2 24s.8 6.9 2.3 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.7c4.1 0 6.9 1.8 8.5 3.3l6.3-6.1C35 4.3 30 2 24 2 15.4 2 7.9 6.9 4.3 14.1l7.3 5.7c1.8-5.3 6.6-9.1 12.4-9.1z"/></svg>Entrar con Google</button>${installHint()}`;
-  else if(kind==='pend')gbody.innerHTML=`<h1>Esperando aprobación</h1><p>Hola${u&&u.displayName?', '+esc(u.displayName.split(' ')[0]):''}. Tu solicitud llegó. Un administrador de la congregación tiene que aprobarte; cuando lo haga, esta pantalla se abre sola.</p><p class="hint small">${esc(u&&u.email||'')}</p><button type="button" data-logout>Salir</button>`;
+const hola=()=>{const u=store.user;return u&&u.displayName?', '+esc(u.displayName.split(' ')[0]):''};
+function showGate(kind){closeDrawer();if(!kind){gate.hidden=true;return}gate.hidden=false;const u=store.user;
+  if(kind==='login')gbody.innerHTML=`<h1>Senda</h1><p class="hint">Territorios Ochagavía</p><p>${invCode()?'Te invitaron a Senda. Entra con tu cuenta de Google para pedir tu ingreso.':'Entra con tu cuenta de Google para ver los territorios de la congregación y las marcas del grupo en vivo.'}</p><button type="button" class="gbtn" data-login><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4.1H24v7.7h12c-.3 2-1.6 4.9-4.6 6.9l7.1 5.5C42.8 36.6 45 31 45 24.5z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-7.1-5.5c-1.9 1.3-4.4 2.2-7.5 2.2-5.8 0-10.6-3.8-12.4-9.1l-7.3 5.7C7.9 41.1 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.6 28.2c-.5-1.4-.7-2.8-.7-4.2s.3-2.9.7-4.2l-7.3-5.7C2.8 17.1 2 20.4 2 24s.8 6.9 2.3 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.7c4.1 0 6.9 1.8 8.5 3.3l6.3-6.1C35 4.3 30 2 24 2 15.4 2 7.9 6.9 4.3 14.1l7.3 5.7c1.8-5.3 6.6-9.1 12.4-9.1z"/></svg>Entrar con Google</button>${installHint()}`;
+  else if(kind==='pend')gbody.innerHTML=`<h1>Esperando aprobación</h1><p>Hola${hola()}. Tu solicitud llegó. Un anciano de la congregación tiene que aceptarte; cuando lo haga, esta pantalla se abre sola.</p><p class="hint small">${esc(u&&u.email||'')}</p><button type="button" data-logout>Salir</button>`;
+  else if(kind==='ask'||kind==='out')gbody.innerHTML=(kind==='out'?(store.outWas==='pendiente'?`<h1>Solicitud no aceptada</h1><p>Un anciano no aceptó tu solicitud. Si crees que es un error, puedes pedir acceso de nuevo.</p>`:`<h1>Ya no tienes acceso</h1><p>Un anciano quitó tu acceso a Senda. Si crees que es un error, puedes pedirlo de nuevo.</p>`):`<h1>Pide acceso</h1><p>Hola${hola()}. Senda es para la congregación Ochagavía. Pide acceso y un anciano lo aceptará.</p>`)+`<button type="button" class="gbtn dark" data-ask>Pedir acceso</button><p class="hint small">${esc(u&&u.email||'')}</p><button type="button" data-logout>Salir</button>`;
   else gbody.innerHTML=`<h1>Senda</h1><p>Conectando…</p>`}
-gate.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('login' in b.dataset)login(b);else if('logout' in b.dataset)logout();else if('install' in b.dataset)doInstall()});
+gate.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('login' in b.dataset)login(b);else if('ask' in b.dataset)reqAccess(invCode());else if('logout' in b.dataset)logout();else if('install' in b.dataset)doInstall()});
 async function login(b){b.disabled=true;const A=FBX,pr=new A.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
   try{await A.signInWithPopup(store.auth,pr)}catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))return A.signInWithRedirect(store.auth,pr);if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')toast('No se pudo entrar. Intenta de nuevo.',3500)}finally{b.disabled=false}}
 function stopCloud(){for(const u of store.unsub)u();store.unsub=[];if(store.memUnsub){store.memUnsub();store.memUnsub=null}if(store.peopleUnsub){store.peopleUnsub();store.peopleUnsub=null}}
@@ -325,16 +363,21 @@ function startTerr(){if(store.unsub.length)return;const A=FBX;
     store.cache=s.metadata.fromCache;store.pend=s.metadata.hasPendingWrites;if(!store.cache)store.lastSync=Date.now();
     if(s.docChanges().length||!store.loaded){store.loaded=true;const m=new Map();for(const d of s.docs){const o=d.data().m||{};for(const k in o)m.set(k,o[k])}store.m=m;changed()}
     netUI();document.dispatchEvent(new CustomEvent('terr-sync',{detail:{cache:store.cache,pend:store.pend,n:store.m.size}}))},e=>{if(e.code==='permission-denied')return;toast('Se perdió la conexión con la congregación.',3500)}));
-  if(store.role==='admin')store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/miembros`),s=>{store.people=s.docs.map(d=>({id:d.id,...d.data()}));store.nPend=store.people.filter(p=>p.rol==='pendiente').length;if(!$('people').hidden)renderPeople();if(ready&&!cur&&!selPin)render()},()=>{}))}
+  if(store.role==='admin')store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/miembros`),s=>{store.people=s.docs.map(d=>({id:d.id,...d.data()}));store.nPend=store.people.filter(p=>p.rol==='pendiente').length;if(!$('people').hidden)renderPeople();menuUI()},()=>{}));
+  if(store.role==='admin')store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/invitaciones`),s=>{store.invs=s.docs.map(d=>({id:d.id,...d.data()}));if(!$('people').hidden)renderPeople()},()=>{}))}
 function onMember(s){const was=store.role;
-  if(!s.exists()){store.role='pendiente';if(!s.metadata.fromCache){const u=store.user;FBX.setDoc(s.ref,{nombre:(u.displayName||u.email||'').slice(0,100),email:u.email||'',foto:u.photoURL||'',rol:'pendiente',desde:Date.now()}).catch(()=>{})}}
-  else store.role=s.data().rol;
+  if(!s.exists()){if(s.metadata.fromCache){showGate('wait');return}
+    const inv=invCode();if(inv&&was!=='pendiente'){reqAccess(inv);return}
+    store.outWas=was;store.role=null;stopTerr();store.m=new Map();changed();applyRole();showGate(was?'out':'ask');return}
+  store.role=s.data().rol;
   const ok=['publicador','conductor','admin'].includes(store.role);
   if(!ok){stopTerr();store.m=new Map();changed();showGate('pend');return}
-  if(was!==store.role){stopTerr();applyRole()}
-  store.mode='cloud';showGate(null);startTerr();if(was&&was!==store.role&&ROL[was])toast(`Tu rol ahora es: ${ROL[store.role]}`,3500);if(ready)render()}
+  store.mode='cloud';if(was!==store.role){stopTerr();applyRole()}
+  showGate(null);startTerr();if(was&&was!==store.role&&ROL[was])toast(`Tu rol ahora es: ${ROL[store.role]}`,3500);if(ready)render()}
 function stopTerr(){for(const u of store.unsub)u();store.unsub=[];store.loaded=false}
-function applyRole(){document.body.classList.toggle('ro',!canEdit());$('addpin').hidden=!canEdit()}
+function applyRole(){document.body.classList.toggle('ro',!canEdit());$('addpin').hidden=!canEdit();menuUI()}
+function reqAccess(inv){const u=store.user;if(!u)return;const d={nombre:(u.displayName||u.email||'').slice(0,100),email:(u.email||'').slice(0,200),foto:(u.photoURL||'').slice(0,500),rol:'pendiente',desde:Date.now()};if(inv)d.inv=inv;
+  showGate('wait');FBX.setDoc(FBX.doc(store.db,`congregaciones/${CID}/miembros/${u.uid}`),d).then(()=>{try{localStorage.removeItem(INVK)}catch(e){}}).catch(()=>{toast('No se pudo enviar la solicitud. Revisa tu conexión.',3500);showGate('ask')})}
 async function initCloud(){if(!CFG.firebase)return;showGate('wait');
   try{await new Promise((ok,ko)=>{if(window.FBX)return ok();const s=document.createElement('script');s.src='fb.js?v='+BUILD;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}catch(e){gbody.innerHTML='<h1>Sin conexión</h1><p>Se necesita internet la primera vez que abres la app.</p>';return}
   const A=FBX,app=A.initializeApp(CFG.firebase);
@@ -393,22 +436,77 @@ checkUpd();setInterval(checkUpd,5*60e3);document.addEventListener('visibilitycha
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* install */
 let instEv=null;const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(ready&&!cur&&!selPin)render();if(!gate.hidden&&gbody.querySelector('[data-login]'))showGate('login')});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;menuUI();if(!gate.hidden&&gbody.querySelector('[data-login]'))showGate('login')});
 function installHint(){if(standalone)return'';if(instEv)return'<button type="button" data-install class="inst">Instalar la app en este equipo</button>';if(isIOS)return'<p class="hint small">Para tenerla como app en iPhone: toca Compartir y luego «Agregar a inicio».</p>';return''}
 async function doInstall(){if(!instEv)return;instEv.prompt();await instEv.userChoice.catch(()=>{});instEv=null;render()}
-/* people (admins) */
-function renderPeople(){const me=store.user&&store.user.uid,ps=(store.people||[]).slice().sort((a,b)=>(a.rol==='pendiente'?0:1)-(b.rol==='pendiente'?0:1)||String(a.nombre).localeCompare(b.nombre));
-  $('plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.rol==='pendiente'?'np':''}"><div><b>${esc(p.nombre||'Sin nombre')}</b><span class="hint small">${esc(p.email||'')}${p.id===me?' · tú':''}</span></div>${p.id===me?`<span class="hint small">${ROL[p.rol]}</span>`:`<select data-uid="${esc(p.id)}" aria-label="Rol de ${esc(p.nombre||'')}">${Object.entries(ROL).map(([k,l])=>`<option value="${k}"${p.rol===k?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="danger" data-quitar="${esc(p.id)}" aria-label="Quitar a ${esc(p.nombre||'')}">Quitar</button>`}</li>`).join(''):'<li>No hay personas todavía.</li>'}
-$('people').addEventListener('change',e=>{const s=e.target.closest('select[data-uid]');if(!s)return;FBX.updateDoc(FBX.doc(store.db,`congregaciones/${CID}/miembros/${s.dataset.uid}`),{rol:s.value}).then(()=>toast('Rol actualizado')).catch(()=>toast('No se pudo cambiar el rol.'))});
-let quitArm=null;
-$('people').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('pclose' in b.dataset){$('people').hidden=true;return}
-  if(b.dataset.quitar){if(quitArm!==b.dataset.quitar){quitArm=b.dataset.quitar;b.textContent='¿Seguro?';setTimeout(()=>{quitArm=null;renderPeople()},3000);return}quitArm=null;FBX.deleteDoc(FBX.doc(store.db,`congregaciones/${CID}/miembros/${b.dataset.quitar}`)).then(()=>toast('Persona quitada')).catch(()=>toast('No se pudo quitar.'))}});
+/* people (ancianos): invitations, requests, levels, expel */
+const LVS=['publicador','conductor','admin'];
+const fmtDay=ts=>new Date(ts).toLocaleDateString('es-CL',{day:'numeric',month:'short'});
+const invLink=c=>location.origin+location.pathname+(CFG.emulador?'?emu=1&':'?')+'inv='+c;
+const lvSel=(attr,id,v,name)=>`<select ${attr}="${esc(id)}" aria-label="Nivel de ${esc(name)}">${LVS.map(k=>`<option value="${k}"${v===k?' selected':''}>${ROL[k]}</option>`).join('')}</select>`;
+let inv={open:false,lv:'publicador',made:null},arm=null,armT=0;
+function openPeople(newInv){closeDrawer();if(newInv&&!inv.made)inv.open=true;$('people').hidden=false;renderInv();renderPeople();if(newInv){const n=$('invname');if(n)n.focus()}else $('people').querySelector('[data-pclose]').focus()}
+function renderInv(){const el=$('pinv');
+  if(inv.made){const m=inv.made;el.innerHTML=`<div class="ed"><h3>Invitación lista</h3><p class="hint">Envíale este enlace${m.nombre?' a '+esc(m.nombre):''}. Cuando entre con su cuenta de Google te llegará su solicitud con el nivel <b>${ROL[m.rol]}</b> ya elegido; solo tendrás que aceptarla.</p><input id="invlink" readonly value="${esc(invLink(m.id))}" aria-label="Enlace de invitación"><div class="row">${navigator.share?'<button type="button" class="dark" data-share>Compartir</button>':''}<button type="button" data-copy="${esc(m.id)}">Copiar enlace</button></div><button type="button" data-invdone>Listo</button></div>`;return}
+  if(!inv.open){el.innerHTML=`<button type="button" class="gbtn dark" data-newinv style="width:100%">Invitar a alguien</button>`;return}
+  el.innerHTML=`<div class="ed"><h3>Nueva invitación</h3><label class="fl">Nombre (opcional)<input id="invname" maxlength="60" placeholder="Ej: Ana Pérez" autocomplete="off"></label><div class="lv" role="radiogroup" aria-label="Nivel">${LVS.map(k=>`<button type="button" role="radio" data-lv="${k}" aria-checked="${inv.lv===k}"><b>${ROL[k]}</b><span>${NIV[k]}</span></button>`).join('')}</div><div class="row"><button type="button" data-invcancel>Cancelar</button><button type="button" class="dark" data-invmake>Crear invitación</button></div></div>`}
+function renderPeople(){const me=store.user&&store.user.uid,ps=(store.people||[]).slice().sort((a,b)=>String(a.nombre).localeCompare(b.nombre)),invs=store.invs||[];
+  const req=ps.filter(p=>p.rol==='pendiente'),mem=ps.filter(p=>p.rol!=='pendiente'),used=new Set(req.map(p=>p.inv)),free=invs.filter(i=>!used.has(i.id)).sort((a,b)=>b.creada-a.creada);
+  const armB=(k,id,l)=>arm===k+id?`<button type="button" class="danger" data-${k}="${esc(id)}">¿Seguro?</button>`:`<button type="button" class="danger" data-${k}="${esc(id)}">${l}</button>`;
+  let h='';
+  if(req.length)h+=`<h3>Solicitudes (${req.length})</h3><ul class="pl">${req.map(p=>{const iv=p.inv&&invs.find(i=>i.id===p.inv);return`<li class="np"><div><b>${esc(p.nombre||'Sin nombre')}</b><span class="hint small">${esc(p.email||'')}</span><span class="hint small">${iv?`Invitación de ${esc(iv.por||'un anciano')} como ${ROL[iv.rol]}`:'Pidió acceso sin invitación'}</span></div><div class="acts">${lvSel('data-req',p.id,iv?iv.rol:'publicador',p.nombre||'')}<button type="button" class="dark" data-ok="${esc(p.id)}">Aceptar</button>${armB('no',p.id,'Rechazar')}</div></li>`}).join('')}</ul>`;
+  h+=`<h3>Miembros (${mem.length})</h3><ul class="pl">${mem.map(p=>`<li><div><b>${esc(p.nombre||'Sin nombre')}${p.id===me?' (tú)':''}</b><span class="hint small">${esc(p.email||'')}</span></div><div class="acts">${p.id===me?`<span class="hint small">${ROL[p.rol]||''}</span>`:lvSel('data-uid',p.id,p.rol,p.nombre||'')+armB('out',p.id,'Expulsar')}</div></li>`).join('')||'<li class="hint">Todavía no hay miembros.</li>'}</ul>`;
+  if(free.length)h+=`<h3>Invitaciones sin usar</h3><ul class="pl">${free.map(i=>`<li><div><b>${esc(i.nombre||'Sin nombre')}</b><span class="hint small">${ROL[i.rol]||''} · ${fmtDay(i.creada)}</span></div><div class="acts"><button type="button" data-copy="${esc(i.id)}">Copiar enlace</button>${armB('anular',i.id,'Anular')}</div></li>`).join('')}</ul>`;
+  h+=`<p class="hint small">Publicador: ${NIV.publicador} Capitán: ${NIV.conductor} Anciano: ${NIV.admin} Expulsar quita el acceso al instante; para volver, la persona tiene que pedirlo de nuevo.</p>`;
+  $('plists').innerHTML=h}
+const mref=id=>FBX.doc(store.db,`congregaciones/${CID}/miembros/${id}`),iref=id=>FBX.doc(store.db,`congregaciones/${CID}/invitaciones/${id}`);
+const copyLink=async c=>{const l=invLink(c);try{await navigator.clipboard.writeText(l);toast('Enlace copiado')}catch(e){const i=$('invlink');if(i){i.select();toast('Mantén presionado el enlace para copiarlo')}}};
+$('people').addEventListener('change',e=>{const s=e.target.closest('select[data-uid]');if(!s)return;FBX.updateDoc(mref(s.dataset.uid),{rol:s.value}).then(()=>toast(`Nivel cambiado a ${ROL[s.value]}`)).catch(()=>toast('No se pudo cambiar el nivel.'))});
+$('people').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('people').hidden=true;$('menu').focus()}});
+$('people').addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target.id==='people')$('people').hidden=true;return}const d=b.dataset;
+  if('pclose' in d){$('people').hidden=true;$('menu').focus();return}
+  if('newinv' in d){inv.open=true;renderInv();$('invname').focus();return}
+  if('invcancel' in d){inv.open=false;renderInv();return}
+  if(d.lv){inv.lv=d.lv;for(const x of $('pinv').querySelectorAll('[data-lv]'))x.setAttribute('aria-checked',x.dataset.lv===inv.lv);return}
+  if('invmake' in d){const nombre=($('invname').value||'').trim().slice(0,60),id=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
+    const doc={rol:inv.lv,nombre,por:((store.user&&store.user.displayName)||'').slice(0,100),creada:Date.now()};
+    FBX.setDoc(iref(id),doc).catch(()=>toast('No se pudo crear la invitación.',3500));inv={open:false,lv:'publicador',made:{id,...doc}};renderInv();return}
+  if('share' in d&&inv.made){navigator.share({title:'Senda',text:`Te invito a Senda, el mapa de territorios de la congregación Ochagavía. Entra con tu cuenta de Google:`,url:invLink(inv.made.id)}).catch(()=>{});return}
+  if(d.copy){copyLink(d.copy);return}
+  if('invdone' in d){inv.made=null;renderInv();return}
+  if(d.ok){const p=(store.people||[]).find(x=>x.id===d.ok),sel=$('plists').querySelector(`select[data-req="${CSS.escape(d.ok)}"]`),lv=sel?sel.value:'publicador';
+    FBX.updateDoc(mref(d.ok),{rol:lv}).then(()=>toast(`${(p&&p.nombre)||'Persona'} entró como ${ROL[lv]}`)).catch(()=>toast('No se pudo aceptar.'));if(p&&p.inv&&(store.invs||[]).some(i=>i.id===p.inv))FBX.deleteDoc(iref(p.inv)).catch(()=>{});return}
+  const k=d.no?'no':d.out?'out':d.anular?'anular':null;if(!k)return;const id=d[k];
+  if(arm!==k+id){arm=k+id;clearTimeout(armT);armT=setTimeout(()=>{arm=null;renderPeople()},3000);renderPeople();return}arm=null;clearTimeout(armT);
+  if(k==='anular')FBX.deleteDoc(iref(id)).then(()=>toast('Invitación anulada')).catch(()=>toast('No se pudo anular.'));
+  else{const p=(store.people||[]).find(x=>x.id===id);FBX.deleteDoc(mref(id)).then(()=>toast(k==='out'?`${(p&&p.nombre)||'Persona'} ya no tiene acceso`:'Solicitud rechazada')).catch(()=>toast('No se pudo.'));if(k==='no'&&p&&p.inv&&(store.invs||[]).some(i=>i.id===p.inv))FBX.deleteDoc(iref(p.inv)).catch(()=>{})}
+  renderPeople()});
+/* side menu */
+const ICO={map:'<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',add:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>',up:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',inst:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>'};
+const di=(k,ic,l,x='')=>`<button type="button" class="di" data-d="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[ic]}</svg>${l}${x}</button>`;
+let drPrev=null;
+function menuUI(){const dot=document.querySelector('.mdot');if(dot)dot.hidden=!(isAdmin()&&store.nPend);if(!$('drawer').hidden)renderDrawer()}
+function renderDrawer(){let h=di('map','map','Mapa de territorios');
+  if(isAdmin())h+=di('people','people','Personas',store.nPend?`<i class="badge" aria-label="${store.nPend} solicitudes">${store.nPend}</i>`:'')+di('invite','add','Invitar a alguien');
+  if(cloud()&&canEdit()){const n=localM().size;if(n)h+=di('migrate','up',`Subir ${n} marcas de este teléfono`)}
+  if(!standalone&&instEv)h+=di('install','inst','Instalar la app');else if(!standalone&&isIOS)h+=`<p class="hint small" style="padding:8px 12px">Para tenerla como app: toca Compartir y luego «Agregar a inicio».</p>`;
+  $('dlist').innerHTML=h;const u=store.user;
+  $('dfoot').innerHTML=cloud()&&u?`<span class="av" aria-hidden="true">${esc((u.displayName||u.email||'?').trim()[0].toUpperCase())}</span><span class="who"><b>${esc(u.displayName||u.email||'')}</b><span>${ROL[store.role]||''}</span></span><button type="button" data-d="logout">Salir</button>`:`<span class="who"><b>Este dispositivo</b><span>Marcas guardadas solo aquí</span></span>`;
+}
+function openDrawer(){drPrev=document.activeElement;renderDrawer();$('scrim').hidden=false;$('drawer').hidden=false;$('menu').setAttribute('aria-expanded','true');const f=$('dlist').querySelector('button');if(f)f.focus()}
+function closeDrawer(){if($('drawer').hidden)return;$('drawer').hidden=true;$('scrim').hidden=true;$('menu').setAttribute('aria-expanded','false');if(drPrev&&drPrev.focus&&document.contains(drPrev))drPrev.focus();drPrev=null}
+$('menu').addEventListener('click',()=>$('drawer').hidden?openDrawer():closeDrawer());
+$('scrim').addEventListener('click',closeDrawer);
+$('drawer').addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();return}if(e.key!=='Tab')return;const f=[...$('drawer').querySelectorAll('button')];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
+$('drawer').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const k=b.dataset.d;
+  if(k==='map'){closeDrawer();if(cur||selPin){selPin=null;reset()}return}
+  if(k==='people'||k==='invite'){drPrev=null;openPeople(k==='invite');return}
+  if(k==='migrate'){closeDrawer();migrate();return}
+  if(k==='install'){closeDrawer();doInstall();return}
+  if(k==='logout'){drPrev=null;closeDrawer();logout()}});
 /* move marks saved only on this phone into the congregation */
 function migrate(){const loc=localM();let n=0;for(const[k,v]of loc){const c=store.m.get(k);if(!c||(v.ts||0)>(c.ts||0)){store.m.set(k,v);cloudSet(k,v);n++}}
   try{localStorage.setItem(LS+'-respaldo',localStorage.getItem(LS)||'{}');localStorage.removeItem(LS)}catch(e){}changed();toast(n?`${n} marcas subidas a la congregación.`:'Ya estaban todas en la congregación.',3500)}
-function acctHTML(){let h='';if(cloud()&&store.user){h+=`<div class="acct"><span><b>${esc(store.user.displayName||store.user.email||'')}</b> · ${ROL[store.role]||''}</span><span class="acb">${isAdmin()?`<button type="button" data-people>Personas${store.nPend?` <i class="badge">${store.nPend}</i>`:''}</button>`:''}<button type="button" data-logout>Salir</button></span></div>`;
-  if(canEdit()){const n=localM().size;if(n)h+=`<div class="cand"><div><b>${n} marcas guardadas solo en este teléfono</b><span class="hint small">Súbelas para que el grupo las vea.</span></div><button type="button" class="nopbtn mig" data-migrate>Subir</button></div>`}}
-  return h+installHint()}
 const editing=()=>{const a=document.activeElement;return a&&body.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
 initCloud();
 const mark=(t,n)=>store.m.get(`b-${t}-${n}`);
@@ -458,7 +556,7 @@ function render0(){mzSel();
  if(cur)return renderTerr();
  let D0=0,H0=0,N0=0;for(const t of Object.values(TT)){const s=stats(t.n);D0+=s.done;H0+=s.half;N0+=s.total}
  $('peek').textContent=`${D0} de ${N0} manzanas completas`;
- body.innerHTML=`<div class="ph"><h1>Territorios Ochagavía</h1><p class="hint">${D0} de ${N0} manzanas completas${H0?` · ${H0} a medias`:''}</p></div>${acctHTML()}
+ body.innerHTML=`<div class="ph"><h1>Territorios Ochagavía</h1><p class="hint">${D0} de ${N0} manzanas completas${H0?` · ${H0} a medias`:''}</p></div>
  <div class="chips" role="group" aria-label="Filtrar territorios">${Object.entries(FIL).map(([k,v])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${filt===k}">${v}</button>`).join('')}</div>
  <div class="grid">${Object.values(TT).map(t=>{const s=stats(t.n);const dim=(match&&!match.has(t.n))||!passF(t.n);return`<button type="button" class="tb${dim?' dim':''}" data-n="${t.n}" style="--c:${t.c};--r:${t.r}" aria-label="Territorio ${t.n}, ${s.done} de ${s.total} completas"><span>${t.n}</span>${bar(s)}</button>`}).join('')}</div>
  <details class="leg"><summary>Lugares de interés y marcas</summary><div class="legend">${LEG.map(k=>PK[k]).map(k=>`<span><span class="dot" style="background:${k[1]}">${esc(k[0])}</span>${esc(k[2])}</span>`).join('')}${Object.values(PT).map(k=>`<span><span class="dot" style="background:${k[1]}">${esc(k[0])}</span>Tu punto: ${esc(k[2])}</span>`).join('')}</div></details>
@@ -480,7 +578,7 @@ function renderTerr(){const t=TT[cur],s=stats(cur);
  <div class="row"><button type="button" data-go="${cur===1?45:cur-1}" aria-label="Territorio anterior">‹ ${cur===1?45:cur-1}</button><button type="button" data-all>Ver todos</button><button type="button" data-go="${cur===45?1:cur+1}" aria-label="Territorio siguiente">${cur===45?1:cur+1} ›</button></div>
  <h3>Manzanas</h3>
  <div class="blocks">${Array.from({length:t.nb},(_,i)=>i+1).map(n=>{const m=mark(cur,n);const v=m?m.st:'todo';return`<button type="button" class="blk s-${v}" data-b="${n}" aria-pressed="${selBlock===n}" aria-label="Manzana ${n}: ${ST[v]}">${n}</button>`}).join('')}</div>
- <p class="hint small">Toca un número aquí o en el mapa para marcarlo.</p>
+ <p class="hint small">${canEdit()?'Toca un número aquí o en el mapa para marcarlo.':'Toca un número para ver su estado.'}</p>
  ${ed}
  <div class="row"><button type="button" data-allst="done">Marcar todo completo</button><button type="button" data-allst="todo">Reiniciar</button></div>
  ${pins.length?`<h3>${cloud()?'Puntos':'Tus puntos'}</h3><ul class="pins">${pins.map(([k,v])=>`<li><button type="button" data-pin="${esc(k)}"><span class="dot" style="background:${PT[v.ty]?PT[v.ty][1]:'#777'}">${esc(PT[v.ty]?PT[v.ty][0]:'•')}</span>${esc(PT[v.ty]?PT[v.ty][2]:'Punto')}${v.addr?` · ${esc(v.addr)}`:''}${v.note?` · ${esc(v.note)}`:''}</button></li>`).join('')}</ul>`:''}

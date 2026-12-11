@@ -13,16 +13,18 @@ const admin = async fn => { let r; await env.withSecurityRulesDisabled(async ctx
 const step = m => console.log('✔', m);
 const fail = m => { console.error('✖', m); process.exitCode = 1; };
 const browser = await chromium.launch();
-async function user(name, sub) {
+async function user(name, sub, link) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   const p = await ctx.newPage();
   p.on('pageerror', e => fail(`${name}: error de JS: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' || /Firestore|SYNC/.test(m.text())) console.log('  [' + name + ']', m.text().slice(0, 250)); });
   await p.addInitScript(n => { const t0 = Date.now(); document.addEventListener('terr-sync', e => console.log('SYNC', n, Date.now() % 100000, JSON.stringify(e.detail))); }, name);
-  await p.goto(URL0);
+  await p.goto(link || URL0);
   await p.waitForSelector('#gbody [data-login]', { timeout: 30000 });
+  if (link && !/Te invitaron/.test(await p.textContent('#gbody'))) fail('la pantalla de entrada no menciona la invitación');
   await p.waitForFunction(() => window.__emuLogin);
   await p.evaluate(([n, s]) => window.__emuLogin({ sub: s, email: s + '@ejemplo.cl', email_verified: true, name: n }), [name, sub]);
+  if (!link) { await p.waitForSelector('#gbody [data-ask]', { timeout: 20000 }); await p.click('#gbody [data-ask]'); }
   await p.waitForSelector('#gbody:has-text("Esperando aprobación")', { timeout: 20000 });
   return { ctx, p };
 }
@@ -35,20 +37,28 @@ try {
   await env.clearFirestore();
   await admin(db => setDoc(doc(db, 'config/app'), { minBuild: 1 }));
   const A = await user('Felipe Prueba', 'felipe');
-  step('Felipe entra con Google y queda pendiente');
+  step('Felipe entra con Google, toca "Pedir acceso" y queda pendiente');
   const fu = await uidOf('felipe@ejemplo.cl');
   await admin(db => updateDoc(doc(db, C + '/miembros/' + fu), { rol: 'admin' }));
   await A.p.waitForSelector('#gate', { state: 'hidden', timeout: 15000 });
   step('al darle rol admin en la consola, su pantalla se abre sola');
 
-  const B = await user('Ana Prueba', 'ana');
-  step('Ana entra y queda pendiente');
-  await A.p.waitForSelector('[data-people] .badge', { timeout: 15000 });
-  await A.p.click('[data-people]');
+  await A.p.click('#menu'); await A.p.click('[data-d="invite"]');
+  await A.p.fill('#invname', 'Ana Prueba'); await A.p.click('[data-lv="conductor"]'); await A.p.click('[data-invmake]');
+  const link = await A.p.inputValue('#invlink');
+  step(`Felipe crea desde el menú una invitación de Capitán: ${link}`);
+  const B = await user('Ana Prueba', 'ana', link);
+  step('Ana abre el enlace, entra con Google y su solicitud se envía sola');
+  await A.p.waitForSelector('[data-ok]', { timeout: 15000 });
   const au = await uidOf('ana@ejemplo.cl');
-  await A.p.selectOption(`select[data-uid="${au}"]`, 'conductor');
+  if (await A.p.inputValue(`select[data-req="${au}"]`) !== 'conductor') fail('la solicitud no trae el nivel de la invitación');
+  if (!/como Capitán/.test(await A.p.textContent('#plists'))) fail('la solicitud no dice "como Capitán"');
+  await A.p.screenshot({ path: '/tmp/e2e-solicitud.png' });
+  await A.p.click(`[data-ok="${au}"]`);
   await B.p.waitForSelector('#gate', { state: 'hidden', timeout: 15000 });
-  step('Felipe aprueba a Ana como Conductora desde "Personas" y a Ana se le abre la app');
+  if (!(await B.p.locator('#addpin').isVisible())) fail('Ana como Capitán no ve el botón de agregar punto');
+  step('Felipe la acepta con un toque y a Ana se le abre la app como Capitán');
+  if (await A.p.locator('#plists:has-text("Invitaciones sin usar")').count()) fail('la invitación usada sigue en la lista');
   await A.p.click('[data-pclose]');
 
   for (const x of [A, B]) { await x.p.evaluate(() => location.hash = '#territorio-14'); await x.p.waitForSelector('.blk[data-b="1"]', { timeout: 30000 }); }
@@ -59,7 +69,7 @@ try {
   await waitClass(A.p, 2, 's-half');
   step('Ana marca la manzana 2 a medias y Felipe la ve');
 
-  await A.p.click('[data-all]'); await A.p.click('[data-people]');
+  await A.p.click('#menu'); await A.p.click('[data-d="people"]');
   await A.p.selectOption(`select[data-uid="${au}"]`, 'publicador');
   await A.p.click('[data-pclose]');
   await B.p.waitForFunction(() => document.body.classList.contains('ro'), null, { timeout: 15000 });
@@ -95,6 +105,20 @@ try {
   await A.p.waitForSelector('#back', { state: 'hidden', timeout: 9000 });
   step('el aviso se cierra solo');
 
+  await A.p.click('#menu'); await A.p.click('[data-d="people"]');
+  await A.p.click(`[data-out="${au}"]`); await A.p.click(`[data-out="${au}"]`);
+  await B.p.waitForSelector('#gbody:has-text("Ya no tienes acceso")', { timeout: 15000 });
+  step('Felipe expulsa a Ana (con confirmación) y a ella se le cierra la app al instante');
+  await B.p.click('#gbody [data-ask]');
+  await B.p.waitForSelector('#gbody:has-text("Esperando aprobación")', { timeout: 15000 });
+  await A.p.waitForSelector(`[data-ok="${au}"]`, { timeout: 15000 });
+  if (!/sin invitación/.test(await A.p.textContent('#plists'))) fail('la nueva solicitud debería decir "sin invitación"');
+  await A.p.selectOption(`select[data-req="${au}"]`, 'publicador'); await A.p.click(`[data-ok="${au}"]`);
+  await B.p.waitForSelector('#gate', { state: 'hidden', timeout: 15000 });
+  if (!(await B.p.evaluate(() => document.body.classList.contains('ro')))) fail('Ana volvió sin quedar como publicadora');
+  step('Ana vuelve a pedir acceso y Felipe la acepta como Publicadora');
+  await A.p.click('[data-pclose]');
+
   await admin(db => setDoc(doc(db, 'config/app'), { minBuild: 99 }));
   await A.p.waitForSelector('#upd:not([hidden])', { timeout: 10000 });
   await B.p.waitForSelector('#upd:not([hidden])', { timeout: 10000 });
@@ -118,9 +142,19 @@ try {
   const q = await ph.newPage(); await q.goto(URL0); await q.waitForSelector('#gbody [data-login]', { timeout: 30000 }); await q.waitForTimeout(1500);
   await q.screenshot({ path: '/tmp/e2e-login-phone.png' });
   await A.p.evaluate(() => location.hash = ''); await A.p.waitForTimeout(800); await A.p.screenshot({ path: '/tmp/e2e-home.png' });
-  await A.p.click('[data-people]'); await A.p.waitForTimeout(300); await A.p.screenshot({ path: '/tmp/e2e-people.png' });
+  await A.p.setViewportSize({ width: 390, height: 844 });
+  await A.p.click('#menu'); await A.p.waitForTimeout(400); await A.p.screenshot({ path: '/tmp/e2e-menu.png' });
+  await A.p.click('[data-d="invite"]'); await A.p.fill('#invname', 'Hermano Soto'); await A.p.click('[data-lv="conductor"]'); await A.p.waitForTimeout(200); await A.p.screenshot({ path: '/tmp/e2e-invitar.png' });
+  await A.p.click('[data-invmake]'); await A.p.waitForTimeout(300); await A.p.screenshot({ path: '/tmp/e2e-invitacion.png' });
+  await A.p.click('[data-invdone]'); await A.p.waitForTimeout(300); await A.p.screenshot({ path: '/tmp/e2e-people.png', fullPage: true });
   await A.p.click('[data-pclose]');
-  await B.p.evaluate(() => location.hash = '#territorio-14'); await B.p.click('.blk[data-b="1"]').catch(() => {}); await B.p.waitForTimeout(500); await B.p.screenshot({ path: '/tmp/e2e-publicador.png' });
+  await B.p.setViewportSize({ width: 390, height: 844 });
+  await B.p.reload(); await B.p.waitForSelector('#gate', { state: 'hidden', timeout: 30000 });
+  await B.p.evaluate(() => location.hash = '#territorio-14'); await B.p.waitForTimeout(2500); await B.p.click('.blk[data-b="1"]'); await B.p.waitForTimeout(500); await B.p.screenshot({ path: '/tmp/e2e-publicador.png' });
+  if (await B.p.locator('[data-allst]').first().isVisible()) fail('al reabrir la app, la publicadora ve "Marcar todo completo"');
+  await admin(db => setDoc(doc(db, 'config/app'), { minBuild: 99 }));
+  await B.p.waitForSelector('#upd:not([hidden])', { timeout: 10000 }); await B.p.waitForTimeout(300); await B.p.screenshot({ path: '/tmp/e2e-update-phone.png' });
+  await admin(db => setDoc(doc(db, 'config/app'), { minBuild: 1 }));
 } catch (e) { fail(e.stack || e.message); }
 await browser.close();
 await env.cleanup();

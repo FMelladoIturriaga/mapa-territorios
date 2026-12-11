@@ -57,6 +57,25 @@ test('solo admin aprueba y quita personas', async () => {
   await assertFails(deleteDoc(doc(as('cond1'), C + '/miembros/pub1')));
   await assertSucceeds(deleteDoc(doc(as('admin1'), C + '/miembros/pub1')));
 });
+test('solicitud con invitación: solo se agrega el código', async () => {
+  await assertSucceeds(setDoc(doc(as('inv1'), C + '/miembros/inv1'), { nombre: 'I', email: 'i@x', foto: '', rol: 'pendiente', desde: 1, inv: 'abc123' }));
+  await assertFails(setDoc(doc(as('inv2'), C + '/miembros/inv2'), { nombre: 'I', email: 'i@x', foto: '', rol: 'pendiente', desde: 1, inv: 'x'.repeat(50) }));
+  await assertFails(setDoc(doc(as('inv3'), C + '/miembros/inv3'), { nombre: 'I', email: 'i@x', foto: '', rol: 'conductor', desde: 1, inv: 'abc123' }));
+});
+test('solo los ancianos crean, ven y anulan invitaciones', async () => {
+  const inv = { rol: 'conductor', nombre: 'Ana', por: 'Admin', creada: 1 };
+  await assertFails(setDoc(doc(as('cond1'), C + '/invitaciones/c1'), inv));
+  await assertFails(setDoc(doc(as('pend1'), C + '/invitaciones/c1'), inv));
+  await assertFails(setDoc(doc(as('admin1'), C + '/invitaciones/c1'), { ...inv, rol: 'jefe' }));
+  await assertFails(setDoc(doc(as('admin1'), C + '/invitaciones/c1'), { ...inv, extra: 1 }));
+  await assertSucceeds(setDoc(doc(as('admin1'), C + '/invitaciones/c1'), inv));
+  await assertFails(getDoc(doc(as('cond1'), C + '/invitaciones/c1')));
+  await assertFails(getDoc(doc(as('nuevo2'), C + '/invitaciones/c1')));
+  await assertSucceeds(getDoc(doc(as('admin1'), C + '/invitaciones/c1')));
+  await assertFails(updateDoc(doc(as('admin1'), C + '/invitaciones/c1'), { rol: 'admin' }));
+  await assertFails(deleteDoc(doc(as('cond1'), C + '/invitaciones/c1')));
+  await assertSucceeds(deleteDoc(doc(as('admin1'), C + '/invitaciones/c1')));
+});
 test('cada uno ve su ficha; solo admin ve las demás', async () => {
   await assertSucceeds(getDoc(doc(as('pend1'), C + '/miembros/pend1')));
   await assertFails(getDoc(doc(as('cond1'), C + '/miembros/admin1')));
