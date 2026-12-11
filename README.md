@@ -8,10 +8,12 @@ Sin configurar Firebase funciona como siempre: las marcas quedan solo en el tel�
 
 | Rol | Puede |
 | --- | --- |
-| Pendiente | Nada: ve "Esperando aprobación" hasta que un administrador lo apruebe |
+| Pendiente | Nada: ve "Esperando aprobación" hasta que un anciano lo acepte |
 | Publicador | Ver territorios, manzanas, puntos y marcas en vivo |
-| Conductor | Además marcar manzanas, agregar puntos y casas NO PASAR |
-| Administrador | Además aprobar, cambiar el rol o quitar personas (botón "Personas") |
+| Capitán (`conductor`) | Además marcar manzanas, agregar puntos y casas NO PASAR |
+| Anciano (`admin`) | Todo lo anterior y además invitar, aceptar solicitudes, cambiar niveles y expulsar (menú ☰ → Personas) |
+
+Invitaciones: el anciano crea un enlace con el nivel ya elegido (menú ☰ → Invitar a alguien). Quien lo abre y entra con Google envía su solicitud sola; el anciano la acepta con un toque. Sin enlace, la persona toca "Pedir acceso". Expulsar borra su ficha: pierde el acceso al instante y tiene que pedirlo de nuevo.
 
 Las reglas de seguridad (`dev/firestore.rules`) hacen cumplir esto en el servidor.
 
@@ -26,7 +28,7 @@ El proyecto Firebase `senda-ochagavia` ya está creado (pasos 1 a 6 hechos el 11
 5. Firestore → **Reglas** → pega el contenido de `dev/firestore.rules` → Publicar.
 6. Configuración del proyecto (engranaje) → Tus apps → ícono Web `</>` → registra la app → copia el objeto `firebaseConfig` y pégalo en `firebase-config.js` en lugar de `null`.
 7. Publica (commit + push a `main`). Abre la app, toca **Entrar con Google**: quedarás como Pendiente.
-8. En la consola: Firestore → `congregaciones` → `ochagavia` → `miembros` → tu documento → cambia `rol` de `pendiente` a `admin`. La app se abre sola. Desde ahí apruebas a los demás con el botón **Personas**.
+8. En la consola: Firestore → `congregaciones` → `ochagavia` → `miembros` → tu documento → cambia `rol` de `pendiente` a `admin`. La app se abre sola. Desde ahí invitas y aceptas a los demás en el menú ☰ → **Personas**.
 
 ## Publicar una versión nueva
 

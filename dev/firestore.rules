@@ -1,6 +1,7 @@
 rules_version = '2';
 // Reglas de seguridad de la app de territorios.
-// Roles: pendiente (no ve nada), publicador (solo ve), conductor (ve y marca), admin (además aprueba personas).
+// Niveles: pendiente (no ve nada), publicador (solo ve), conductor = Capitán (ve y marca),
+// admin = Anciano (además invita, acepta, cambia niveles y expulsa).
 service cloud.firestore {
   match /databases/{db}/documents {
 
@@ -34,14 +35,27 @@ service cloud.firestore {
         // Al entrar por primera vez cada uno se crea a sí mismo, siempre como "pendiente".
         allow create: if propio()
           && request.resource.data.rol == 'pendiente'
-          && request.resource.data.keys().hasOnly(['nombre', 'email', 'foto', 'rol', 'desde'])
-          && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 100;
+          && request.resource.data.keys().hasOnly(['nombre', 'email', 'foto', 'rol', 'desde', 'inv'])
+          && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 100
+          && (!('inv' in request.resource.data) || (request.resource.data.inv is string && request.resource.data.inv.size() <= 40));
         // Solo un admin cambia el rol de OTRA persona (así nadie se queda sin admin por error).
         allow update: if admin() && !propio()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol'])
           && request.resource.data.rol in ['pendiente', 'publicador', 'conductor', 'admin'];
-        // Quitar a alguien de la congregación (puede volver a pedir acceso y queda pendiente).
+        // Expulsar a alguien o rechazar su solicitud (para volver tiene que pedir acceso de nuevo).
         allow delete: if admin() && !propio();
+      }
+
+      // Invitaciones: solo los ancianos las crean, ven y anulan. El enlace solo sugiere el nivel;
+      // el anciano igual acepta la solicitud, así que un enlace filtrado no da acceso por sí solo.
+      match /invitaciones/{code} {
+        allow read, delete: if admin();
+        allow create: if admin()
+          && request.resource.data.keys().hasOnly(['rol', 'nombre', 'por', 'creada'])
+          && request.resource.data.rol in ['publicador', 'conductor', 'admin']
+          && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 60
+          && request.resource.data.por is string && request.resource.data.por.size() <= 100;
+        allow update: if false;
       }
 
       // Un documento por territorio con todas sus marcas en el mapa "m".
