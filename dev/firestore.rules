@@ -59,6 +59,22 @@ service cloud.firestore {
         allow update: if false;
       }
 
+      // Bordes dibujados o cambiados en la app (uno por territorio). Todos los aprobados los ven;
+      // solo los ancianos los crean, cambian o borran (borrar = volver a la forma original del mapa).
+      match /formas/{t} {
+        allow read: if aprobado();
+        allow create, update: if admin()
+          && t.matches('^[1-9][0-9]{0,2}$')
+          && request.resource.data.keys().hasOnly(['g', 'c', 'r', 's', 'por', 'ts'])
+          && request.resource.data.g is string && request.resource.data.g.size() <= 60000
+          && request.resource.data.c is string && request.resource.data.c.matches('^#[0-9a-fA-F]{6}$')
+          && request.resource.data.r is string && request.resource.data.r.matches('^#[0-9a-fA-F]{6}$')
+          && request.resource.data.s is string && request.resource.data.s.size() <= 600
+          && request.resource.data.por is string && request.resource.data.por.size() <= 100
+          && request.resource.data.ts is number;
+        allow delete: if admin();
+      }
+
       // Un documento por territorio con todas sus marcas en el mapa "m".
       match /territorios/{t} {
         allow read: if aprobado();

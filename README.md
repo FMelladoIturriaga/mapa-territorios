@@ -11,10 +11,18 @@ Sin configurar Firebase funciona como siempre: las marcas quedan solo en el tel�
 | Pendiente | Nada: ve "Esperando aprobación" hasta que un anciano lo acepte |
 | Publicador | Ver territorios, manzanas, puntos y marcas en vivo |
 | Capitán (`conductor`) | Además marcar manzanas, agregar puntos y casas NO PASAR |
-| Anciano (`admin`) | Todo lo anterior y además invitar, aceptar solicitudes, cambiar niveles y expulsar (menú ☰ → Personas) |
+| Anciano (`admin`) | Todo lo anterior y además invitar, aceptar solicitudes, cambiar niveles y expulsar (menú ☰ → Personas), y dibujar o cambiar territorios |
 | Dev (`dev`) | Lo mismo que Anciano, pero nadie puede cambiarle el nivel ni expulsarlo desde la app. Se asigna solo desde la consola de Firebase. |
 
 Invitaciones: el anciano crea un enlace con el nivel ya elegido (menú ☰ → Invitar a alguien). Quien lo abre y entra con Google envía su solicitud sola; el anciano la acepta con un toque. Sin enlace, la persona toca "Pedir acceso". Expulsar borra su ficha: pierde el acceso al instante y tiene que pedirlo de nuevo.
+
+## Dibujar y editar territorios (solo Anciano y Dev)
+
+- **Territorio nuevo:** menú ☰ → Dibujar territorio nuevo. Se toca el mapa en cada esquina; para cerrar, se toca el primer punto o «Listo». Luego se elige número, calles y color.
+- **Cambiar bordes:** en la ficha del territorio → Editar bordes. Se arrastran los puntos; un **+** a mitad de lado agrega una esquina; tocar un punto permite quitarlo. Hay Deshacer.
+- Los puntos se pegan a las esquinas y bordes de los territorios vecinos para no dejar huecos (se puede apagar).
+- Se guarda en Firestore (`formas`) y todos lo ven al instante. «Volver a la forma original» borra el cambio; un territorio nuevo se puede borrar.
+- Un territorio nuevo parte sin números de manzana; las manzanas de los 45 siguen siendo las del mapa.
 
 Las reglas de seguridad (`dev/firestore.rules`) hacen cumplir esto en el servidor.
 
@@ -56,6 +64,7 @@ En el computador, `http://localhost:8000/?emu=1` usa el emulador en vez del proy
 
 - `congregaciones/{id}/miembros/{uid}`: nombre, correo, rol.
 - `congregaciones/{id}/territorios/{n}`: un documento por territorio con el mapa `m` de marcas (`b-{t}-{n}` manzanas, `p-…` puntos). El territorio 0 guarda los puntos fuera de los territorios.
+- `congregaciones/{id}/formas/{n}`: bordes dibujados o cambiados en la app (`g` = geometría GeoJSON como texto, `c`/`r` colores, `s` calles, `por`, `ts`). Si no existe, se usa la forma de `terr.json`.
 - `config/app`: `minBuild`.
 
 Las formas de los territorios y calles (`*.json`) están en este repositorio, que es público. Las marcas y las casas NO PASAR solo viven en Firestore, detrás del inicio de sesión.
