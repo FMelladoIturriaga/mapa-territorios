@@ -198,6 +198,16 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
 .lv button[aria-checked=true]{border:2px solid var(--ink);background:var(--bg)}
 #invlink{font:14px "Schibsted Grotesk",sans-serif;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:8px 10px;min-height:44px}
 #gate[hidden],#upd[hidden],#people[hidden],#net[hidden]{display:none}
+/* drawing / editing territory borders */
+button:disabled{opacity:.45;cursor:default}
+#edbar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--paper);border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.16);padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-height:70dvh;overflow:auto}
+#edbar[hidden]{display:none}
+@media(min-width:900px){#edbar{left:12px;right:auto;bottom:12px;width:380px;border:1px solid var(--line);border-radius:16px}}
+.edt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.edt b{font-size:17px;font-weight:800}.edt span{font-size:13px;color:var(--mut);flex:none}
+.editing .top,.editing #sheet,.editing #addpin,.editing .swipehint,.editing #net{display:none!important}
+.sws{display:flex;gap:8px;flex-wrap:wrap}.swc{width:44px;padding:0;border:3px solid var(--r);background:color-mix(in srgb,var(--c) 70%,var(--paper))}
+.swc[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
+.snap{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}.snap input{width:20px;height:20px;margin:0}
 </style>
 </head>
 <body>
@@ -223,6 +233,7 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
  <button type="button" class="handle" id="handle" aria-expanded="false" aria-controls="body"><span class="hrow"><span id="peek"></span><span class="cue" id="hcue">Ver panel</span></span></button>
  <div class="body" id="body"></div>
 </section>
+<div id="edbar" role="region" aria-label="Dibujar territorio" hidden></div>
 <div class="attr">© OpenStreetMap</div>
 <div id="net" role="status" hidden></div>
 <div id="offdlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="offt" aria-describedby="offp"><div class="ocard"><span class="oic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.8"/><path d="M19 12.9a10 10 0 0 0-2.1-1.6"/><path d="M1.5 9.1a15 15 0 0 1 4.4-2.8"/><path d="M22.5 9.1A15 15 0 0 0 10.7 5"/><circle cx="12" cy="20" r=".6" fill="currentColor"/></svg></span><h2 id="offt">Sin internet</h2><p id="offp"></p><button type="button" id="offok">Entendido</button></div></div>
@@ -302,6 +313,13 @@ function style(){
  L.push({id:'pin-c',type:'circle',source:'pins',paint:{'circle-color':['match',['get','ty'],'volver','#1a73e8','notocar','#c62828','perro','#8d6e63','#6a4fb3'],'circle-radius':['interpolate',['linear'],['zoom'],13,6,17,11],'circle-stroke-color':'#ffffff','circle-stroke-width':2}});
  L.push({id:'pin-t',type:'symbol',source:'pins',layout:{'text-field':['match',['get','ty'],'volver','V','notocar','X','perro','Pe','\u2022'],'text-font':FS.m,'text-size':['interpolate',['linear'],['zoom'],13,8,17,12],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#ffffff'}});
  L.push({id:'pin-l',type:'symbol',source:'pins',minzoom:16.3,filter:['==',['get','ty'],'notocar'],layout:{'text-field':['case',['!=',['get','addr'],''],['concat','NO PASAR\n',['get','addr']],'NO PASAR'],'text-font':FS.m,'text-size':11.5,'text-offset':[0,1.25],'text-anchor':'top','text-max-width':12},paint:{'text-color':isDark()?'#ff8a80':'#b71c1c','text-halo-color':P.halo,'text-halo-width':1.8}});
+ {const ac=isDark()?'#7cc0ea':'#0f5c8c';
+ L.push({id:'ed-fill',type:'fill',source:'edp',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':ac,'fill-opacity':.16}});
+ L.push({id:'ed-line-h',type:'line',source:'edp',layout:{'line-join':'round'},paint:{'line-color':P.halo,'line-width':6}});
+ L.push({id:'ed-line',type:'line',source:'edp',layout:{'line-join':'round'},paint:{'line-color':ac,'line-width':3}});
+ L.push({id:'ed-m',type:'circle',source:'edm',paint:{'circle-color':P.halo,'circle-radius':9,'circle-stroke-color':ac,'circle-stroke-width':2,'circle-opacity':.92}});
+ L.push({id:'ed-mt',type:'symbol',source:'edm',layout:{'text-field':'+','text-font':FS.m,'text-size':15,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':ac}});
+ L.push({id:'ed-v',type:'circle',source:'edv',paint:{'circle-color':['case',['==',['get','s'],1],ac,'#ffffff'],'circle-radius':['case',['==',['get','s'],1],13,['==',['get','f'],1],13,10],'circle-stroke-color':ac,'circle-stroke-width':['case',['==',['get','f'],1],5,3]}});}
  L.push({id:'me-acc',type:'circle',source:'me',paint:{'circle-color':'#1a73e8','circle-opacity':.12,'circle-stroke-color':'#1a73e8','circle-stroke-opacity':.3,'circle-stroke-width':1,'circle-pitch-alignment':'map','circle-radius':['interpolate',['exponential',2],['zoom'],10,['*',['get','acc'],2**10/MPP0],22,['*',['get','acc'],2**22/MPP0]]}});
  L.push({id:'me-beam',type:'symbol',source:'me',filter:['==',['get','hd'],1],layout:{'icon-image':'beam','icon-rotate':meHead,'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,'icon-size':['interpolate',['linear'],['zoom'],13,.8,17,1.25,19,1.5]}});
  L.push({id:'me-halo',type:'circle',source:'me',paint:{'circle-color':'#1a73e8','circle-opacity':meHalo,'circle-radius':16}});
@@ -309,13 +327,14 @@ function style(){
  return{version:8,glyphs:'glyph://{fontstack}/{range}',sources:{
   area:{type:'geojson',data:D.base.area},lines:{type:'geojson',data:D.base.lines},bld:{type:'geojson',data:D.base.bld},roads:{type:'geojson',data:D.base.roads},
   pts:{type:'geojson',data:D.base.pts},hn:{type:'geojson',data:D.base.hn},terr:{type:'geojson',data:D.terr.terr,promoteId:'n'},tl:{type:'geojson',data:D.terr.tl,promoteId:'n'},
-  bn:{type:'geojson',data:D.terr.bn},fade:{type:'geojson',data:{type:'FeatureCollection',features:D.fade.all}},sel:{type:'geojson',data:selData(cur),lineMetrics:true},hlpt:{type:'geojson',data:hlPt},pins:{type:'geojson',data:pinsFC()},nop:{type:'geojson',data:nopFC()},me:{type:'geojson',data:meFC},nw:{type:'geojson',data:nwFC},mz:{type:'geojson',data:D.mz}},layers:L};
+  bn:{type:'geojson',data:D.terr.bn},fade:{type:'geojson',data:{type:'FeatureCollection',features:D.fade.all}},sel:{type:'geojson',data:selData(cur),lineMetrics:true},hlpt:{type:'geojson',data:hlPt},pins:{type:'geojson',data:pinsFC()},nop:{type:'geojson',data:nopFC()},me:{type:'geojson',data:meFC},edp:{type:'geojson',data:{type:'FeatureCollection',features:[]}},edv:{type:'geojson',data:{type:'FeatureCollection',features:[]}},edm:{type:'geojson',data:{type:'FeatureCollection',features:[]}},nw:{type:'geojson',data:nwFC},mz:{type:'geojson',data:D.mz}},layers:L};
 }
 let tok=0,D={},TT={},cur=null,match=null,filt='all',hlStreet=null,hov=null,busy=false,focusZoom=0,selBlock=null,selPin=null,pinMode=false,pulseR=10;
 let hlPt={type:'FeatureCollection',features:[]},nwFC={type:'FeatureCollection',features:[]},nwO=0;let meFC={type:'FeatureCollection',features:[]},meHalo=.2,meHead=0;
 let fadeK=1,drawP=1,bnOp=0,mzOp=0,glowO=0,pulseF=0,brTok=0;
 const grad=(c,p)=>p>=1?['step',['line-progress'],c,1,c]:['step',['line-progress'],c,Math.max(.0001,p),'rgba(0,0,0,0)'];
-const tOnly=()=>cur?{filter:['==',['get','n'],cur]}:{};
+const terrF=()=>ED?['!=',['get','n'],ED.n||-1]:cur?['==',['get','n'],cur]:null;
+const tOnly=()=>{const f=terrF();return f?{filter:f}:{}};
 const selColor=()=>cur?(isDark()?TT[cur].c:TT[cur].r):'#000';
 function selData(n){const f=[];if(n){const g=TT[n].geom;const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;for(const p of polys)for(const r of p)f.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:r}})}return{type:'FeatureCollection',features:f}}
 function boxImage(fill,stroke){const s=2,w=26*s,h=26*s,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=fill;x.strokeStyle=stroke;x.lineWidth=1.6*s;x.beginPath();x.roundRect(3,3,w-6,h-6,4*s);x.fill();x.stroke();return{img:x.getImageData(0,0,w,h),opt:{pixelRatio:s,stretchX:[[14,w-14]],stretchY:[[14,h-14]],content:[12,12,w-12,h-12]}}}
@@ -329,7 +348,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=9;
+const LS='ocha-marcas-v1',BUILD=10;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -337,7 +356,7 @@ const NIV={publicador:'Ve el mapa y las manzanas, sin marcar.',conductor:'Ademá
 const INVK='senda-inv';
 try{const u=new URL(location.href),c=u.searchParams.get('inv');if(c){if(/^[a-z0-9]{6,40}$/.test(c))localStorage.setItem(INVK,c);u.searchParams.delete('inv');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}
 const invCode=()=>{try{return localStorage.getItem(INVK)}catch(e){return null}};
-const store={m:new Map(),mode:'local',role:null,user:null,db:null,auth:null,cache:false,pend:false,lastSync:0,unsub:[],nPend:0};
+const store={m:new Map(),mode:'local',role:null,user:null,db:null,auth:null,cache:false,pend:false,lastSync:0,unsub:[],nPend:0,formas:new Map()};
 const localM=()=>{try{return new Map(Object.entries(JSON.parse(localStorage.getItem(LS)||'{}')))}catch(e){return new Map()}};
 store.m=localM();
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(store.m)))}catch(e){}};
@@ -373,6 +392,7 @@ function startTerr(){if(store.unsub.length)return;const A=FBX;
     store.cache=s.metadata.fromCache;store.pend=s.metadata.hasPendingWrites;if(!store.cache)store.lastSync=Date.now();
     if(s.docChanges().length||!store.loaded){store.loaded=true;const m=new Map();for(const d of s.docs){const o=d.data().m||{};for(const k in o)m.set(k,o[k])}store.m=m;changed()}
     netUI();document.dispatchEvent(new CustomEvent('terr-sync',{detail:{cache:store.cache,pend:store.pend,n:store.m.size}}))},e=>{if(e.code==='permission-denied')return;toast('Se perdió la conexión con la congregación.',3500)}));
+  store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/formas`),s=>{store.formas=new Map(s.docs.map(d=>[+d.id,d.data()]));applyShapes()},()=>{}));
   if(ADM.includes(store.role))store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/miembros`),s=>{store.people=s.docs.map(d=>({id:d.id,...d.data()}));store.nPend=store.people.filter(p=>p.rol==='pendiente').length;if(!$('people').hidden)renderPeople();menuUI()},()=>{}));
   if(ADM.includes(store.role))store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/invitaciones`),s=>{store.invs=s.docs.map(d=>({id:d.id,...d.data()}));if(!$('people').hidden)renderPeople()},()=>{}))}
 function onMember(s){const was=store.role;
@@ -384,7 +404,7 @@ function onMember(s){const was=store.role;
   if(!ok){stopTerr();store.m=new Map();changed();showGate('pend');return}
   store.mode='cloud';if(was!==store.role){stopTerr();applyRole()}
   showGate(null);startTerr();if(was&&was!==store.role&&ROL[was])toast(`Tu rol ahora es: ${ROL[store.role]}`,3500);if(ready)render()}
-function stopTerr(){for(const u of store.unsub)u();store.unsub=[];store.loaded=false}
+function stopTerr(){for(const u of store.unsub)u();store.unsub=[];store.loaded=false;if(store.formas.size){store.formas=new Map();applyShapes()}}
 function applyRole(){document.body.classList.toggle('ro',!canEdit());$('addpin').hidden=!canEdit();menuUI()}
 function reqAccess(inv){const u=store.user;if(!u)return;const d={nombre:(u.displayName||u.email||'').slice(0,100),email:(u.email||'').slice(0,200),foto:(u.photoURL||'').slice(0,500),rol:'pendiente',desde:Date.now()};if(inv)d.inv=inv;
   showGate('wait');FBX.setDoc(FBX.doc(store.db,`congregaciones/${CID}/miembros/${u.uid}`),d).then(()=>{try{localStorage.removeItem(INVK)}catch(e){}}).catch(()=>{toast('No se pudo enviar la solicitud. Revisa tu conexión.',3500);showGate('ask')})}
@@ -492,12 +512,12 @@ $('people').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   else{const p=(store.people||[]).find(x=>x.id===id);FBX.deleteDoc(mref(id)).then(()=>toast(k==='out'?`${(p&&p.nombre)||'Persona'} ya no tiene acceso`:'Solicitud rechazada')).catch(()=>toast('No se pudo.'));if(k==='no'&&p&&p.inv&&(store.invs||[]).some(i=>i.id===p.inv))FBX.deleteDoc(iref(p.inv)).catch(()=>{})}
   renderPeople()});
 /* side menu */
-const ICO={map:'<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',add:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>',up:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',inst:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>'};
+const ICO={pen:'<path d="M4 20h4L19.5 8.5a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',map:'<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',add:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>',up:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',inst:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>'};
 const di=(k,ic,l,x='')=>`<button type="button" class="di" data-d="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[ic]}</svg>${l}${x}</button>`;
 let drPrev=null;
 function menuUI(){const dot=document.querySelector('.mdot');if(dot)dot.hidden=!(isAdmin()&&store.nPend);if(!$('drawer').hidden)renderDrawer()}
 function renderDrawer(){let h=di('map','map','Mapa de territorios');
-  if(isAdmin())h+=di('people','people','Personas',store.nPend?`<i class="badge" aria-label="${store.nPend} solicitudes">${store.nPend}</i>`:'')+di('invite','add','Invitar a alguien');
+  if(isAdmin())h+=di('draw','pen','Dibujar territorio nuevo');if(isAdmin())h+=di('people','people','Personas',store.nPend?`<i class="badge" aria-label="${store.nPend} solicitudes">${store.nPend}</i>`:'')+di('invite','add','Invitar a alguien');
   if(cloud()&&canEdit()){const n=localM().size;if(n)h+=di('migrate','up',`Subir ${n} marcas de este teléfono`)}
   if(!standalone&&instEv)h+=di('install','inst','Instalar la app');else if(!standalone&&isIOS)h+=`<p class="hint small" style="padding:8px 12px">Para tenerla como app: toca Compartir y luego «Agregar a inicio».</p>`;
   $('dlist').innerHTML=h;const u=store.user;
@@ -512,6 +532,7 @@ $('drawer').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if
   if(k==='map'){closeDrawer();if(cur||selPin){selPin=null;reset()}return}
   if(k==='people'||k==='invite'){drPrev=null;openPeople(k==='invite');return}
   if(k==='migrate'){closeDrawer();migrate();return}
+  if(k==='draw'){drPrev=null;closeDrawer();edStart(null);return}
   if(k==='install'){closeDrawer();doInstall();return}
   if(k==='logout'){drPrev=null;closeDrawer();logout()}});
 /* move marks saved only on this phone into the congregation */
@@ -585,14 +606,15 @@ function renderTerr(){const t=TT[cur],s=stats(cur);
  const pins=[...store.m.entries()].filter(([k,v])=>v.k==='p'&&inT(cur,[v.x,v.y]));
  body.innerHTML=`<div class="th"><span class="sw" style="background:color-mix(in srgb, ${t.c} 40%, var(--paper));border-color:${t.r}">${cur}</span><div><h2>Territorio ${cur}</h2><p class="hint">${s.done} de ${s.total} completas${s.half?` · ${s.half} a medias`:''}${s.last?` · último: ${fmtD(s.last)}`:''}</p></div></div>
  ${bar(s)}
- <div class="row"><button type="button" data-go="${cur===1?45:cur-1}" aria-label="Territorio anterior">‹ ${cur===1?45:cur-1}</button><button type="button" data-all>Ver todos</button><button type="button" data-go="${cur===45?1:cur+1}" aria-label="Territorio siguiente">${cur===45?1:cur+1} ›</button></div>
+ <div class="row"><button type="button" data-go="${nextT(-1)}" aria-label="Territorio anterior">‹ ${nextT(-1)}</button><button type="button" data-all>Ver todos</button><button type="button" data-go="${nextT(1)}" aria-label="Territorio siguiente">${nextT(1)} ›</button></div>
  <h3>Manzanas</h3>
  <div class="blocks">${Array.from({length:t.nb},(_,i)=>i+1).map(n=>{const m=mark(cur,n);const v=m?m.st:'todo';return`<button type="button" class="blk s-${v}" data-b="${n}" aria-pressed="${selBlock===n}" aria-label="Manzana ${n}: ${ST[v]}">${n}</button>`}).join('')}</div>
  <p class="hint small">${canEdit()?'Toca un número aquí o en el mapa para marcarlo.':'Toca un número para ver su estado.'}</p>
  ${ed}
  <div class="row"><button type="button" data-allst="done">Marcar todo completo</button><button type="button" data-allst="todo">Reiniciar</button></div>
  ${pins.length?`<h3>${cloud()?'Puntos':'Tus puntos'}</h3><ul class="pins">${pins.map(([k,v])=>`<li><button type="button" data-pin="${esc(k)}"><span class="dot" style="background:${PT[v.ty]?PT[v.ty][1]:'#777'}">${esc(PT[v.ty]?PT[v.ty][0]:'•')}</span>${esc(PT[v.ty]?PT[v.ty][2]:'Punto')}${v.addr?` · ${esc(v.addr)}`:''}${v.note?` · ${esc(v.note)}`:''}</button></li>`).join('')}</ul>`:''}
- <details class="leg"><summary>${st.length} calles</summary><ul class="streets">${st.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`;
+ <details class="leg"><summary>${st.length} calles</summary><ul class="streets">${st.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
+ ${isAdmin()?`<div class="ed"><h3>Bordes del territorio</h3>${t.isNew||t.edited?`<p class="hint small">${t.isNew?'Territorio agregado en Senda.':'Bordes cambiados en Senda.'}${(store.formas.get(cur)||{}).por?` Último cambio: ${esc(store.formas.get(cur).por)}.`:''}</p>`:''}<div class="row"><button type="button" data-edgeo>Editar bordes</button>${t.edited&&!t.isNew?`<button type="button" data-edorig>Volver a la forma original</button>`:''}${t.isNew?`<button type="button" class="danger" data-eddel>Borrar territorio</button>`:''}</div></div>`:''}`;
 }
 function renderPin(){const v=store.m.get(selPin);
  const ttl=v.ty==='notocar'?(v.fp?'Casa NO PASAR':'NO PASAR'):'Tu punto';$('peek').textContent=ttl;
@@ -606,6 +628,9 @@ function renderPin(){const v=store.m.get(selPin);
 let delArm=0;
 body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if('people' in b.dataset){$('people').hidden=false;renderPeople();return}
+ if('edgeo' in b.dataset){edStart(cur);return}
+ if(('edorig' in b.dataset||'eddel' in b.dataset)&&cur){const k='edorig' in b.dataset?3:4;if(delArm!==k){delArm=k;b.textContent=k===3?'¿Seguro? Volver al original':'¿Seguro? Borrar';setTimeout(()=>{if(delArm===k){delArm=0;render()}},3000);return}delArm=0;
+   const n=cur;store.formas.delete(n);FBX.deleteDoc(FBX.doc(store.db,`congregaciones/${CID}/formas/${n}`)).catch(e=>toast(e&&e.code==='permission-denied'?'Solo los ancianos pueden cambiar territorios.':'No se pudo guardar. Revisa tu conexión.',4000));applyShapes();toast(k===3?`El territorio ${n} volvió a su forma original.`:`Territorio ${n} borrado.`,3000);return}
  if('logout' in b.dataset){logout();return}
  if('migrate' in b.dataset){migrate();return}
  if('install' in b.dataset){doInstall();return}
@@ -649,6 +674,51 @@ function inRing(p,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){cons
 function inT(t,p){const g=TT[t].geom;const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;return polys.some(pl=>inRing(p,pl[0])&&!pl.slice(1).some(h=>inRing(p,h)))}
 const terrAt=p=>{for(const t of Object.values(TT)){const b=t.bb;if(p[0]<b[0][0]-1e-4||p[0]>b[1][0]+1e-4||p[1]<b[0][1]-1e-4||p[1]>b[1][1]+1e-4)continue;if(inT(t.n,p))return t.n}return 0};
 function applyMatch(){if(!ready)return;for(const t of Object.values(TT)){const d=(!!match&&!match.has(t.n))||!passF(t.n);map.setFeatureState({source:'terr',id:t.n},{dim:d});map.setFeatureState({source:'tl',id:t.n},{dim:d})}}
+let ED=null;
+/* ---------- territory shapes: the original map, plus the borders an elder drew or changed (Firestore "formas") ---------- */
+let ORIG=null,FADE0=null;const NB0={};
+const NS=()=>Object.keys(TT).map(Number).sort((a,b)=>a-b);
+const nextT=d=>{const ns=NS(),i=ns.indexOf(cur);return ns[(i+d+ns.length)%ns.length]};
+const KX=Math.cos(LAT*Math.PI/180)*111320,KY=110540;
+const partsOf=g=>g.type==='Polygon'?[g.coordinates]:g.coordinates;
+const sArea=r=>{let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][0]-r[i][0])*(r[j][1]+r[i][1]);return a/2};
+/* push a ring outward by d metres (mitred corners, kept short at sharp tips) */
+function offRing(r,d){r=r.slice(0,-1);if(sArea(r)<0)r=r.slice().reverse();if(!d)return[...r,r[0]];const n=r.length,o=r[0],M=r.map(p=>[(p[0]-o[0])*KX,(p[1]-o[1])*KY]),out=[];
+ for(let i=0;i<n;i++){const a=M[(i-1+n)%n],b=M[i],c=M[(i+1)%n];const n1=nrm(b[0]-a[0],b[1]-a[1]),n2=nrm(c[0]-b[0],c[1]-b[1]);let mx=n1[0]+n2[0],my=n1[1]+n2[1];const k=1+n1[0]*n2[0]+n1[1]*n2[1];
+  if(k<1e-6){mx=n1[0];my=n1[1]}else{mx/=k;my/=k}const L=Math.hypot(mx,my);if(L>2.5){mx*=2.5/L;my*=2.5/L}out.push([o[0]+(b[0]+mx*d)/KX,o[1]+(b[1]+my*d)/KY])}
+ out.push(out[0]);return out}
+function nrm(dx,dy){const L=Math.hypot(dx,dy)||1;return[dy/L,-dx/L]}
+const FO=[[0,.2],[16,.24],[37,.3],[60,.38],[95,.5],[130,.66],[170,1]];
+function mkFade(g){const box=FADE0['1'][0].geometry.coordinates[0],sb=Math.sign(sArea(box));
+ return FO.map(([d,o])=>({type:'Feature',properties:{o},geometry:{type:'Polygon',coordinates:[box,...partsOf(g).map(p=>{const h=offRing(p[0],d);return Math.sign(sArea(h))===sb?h.slice().reverse():h})]}}))}
+function hull(pts){pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+ for(const p of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+ for(const p of pts.slice().reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+ const h=lo.slice(0,-1).concat(up.slice(0,-1));h.push(h[0]);return h}
+const inGeom=(g,p)=>partsOf(g).some(pl=>inRing(p,pl[0])&&!pl.slice(1).some(h=>inRing(p,h)));
+/* a point well inside the shape for its number */
+function labelPt(g){const ps=partsOf(g);let big=ps[0];for(const p of ps)if(Math.abs(sArea(p[0]))>Math.abs(sArea(big[0])))big=p;const r=big[0];
+ let cx=0,cy=0;for(const p of r.slice(0,-1)){cx+=p[0];cy+=p[1]}cx/=r.length-1;cy/=r.length-1;
+ const edge=p=>{let m=1e9;for(let i=0;i<r.length-1;i++)m=Math.min(m,segD([p[0]*KX,p[1]*KY],[r[i][0]*KX,r[i][1]*KY],[r[i+1][0]*KX,r[i+1][1]*KY]).d);return m};
+ let best=inRing([cx,cy],r)?[cx,cy]:null,bd=best?edge(best)*1.4:-1;const b=bbOf({coordinates:r});
+ for(let i=1;i<20;i++)for(let j=1;j<20;j++){const p=[b[0][0]+(b[1][0]-b[0][0])*i/20,b[0][1]+(b[1][1]-b[0][1])*j/20];if(!inRing(p,r))continue;const d=edge(p);if(d>bd){bd=d;best=p}}
+ return best||r[0]}
+const r6=x=>Math.round(x*1e6)/1e6;
+function applyShapes(){if(!ORIG)return;const F=store.formas||new Map();
+ const ns=new Set([...Object.keys(ORIG),...F.keys()].map(Number));const terr=[],tl=[];let wide=false;
+ for(const k of Object.keys(TT))if(!ns.has(+k))delete TT[k];
+ for(const n of [...ns].sort((a,b)=>a-b)){const o=ORIG[n],f=F.get(n);let g=o&&o.geom;
+  if(f){try{const x=JSON.parse(f.g);if(x&&/Polygon$/.test(x.type))g=x}catch(e){}}
+  if(!g){delete TT[n];continue}
+  const c=(f&&f.c)||(o&&o.c)||'#c9c9c9',r=(f&&f.r)||(o&&o.r)||'#666666',s=f&&typeof f.s==='string'?f.s:(o?o.s:'');
+  TT[n]={n,c,r,s,geom:g,bb:bbOf(g),nb:NB0[n]||0,edited:!!f,isNew:!o};
+  terr.push({type:'Feature',properties:{n,c,r},geometry:g});
+  tl.push({type:'Feature',properties:{n,c,r},geometry:{type:'Point',coordinates:f||!o.tl?labelPt(g):o.tl}});
+  D.fade[n]=f?mkFade(g):FADE0[n];
+  if(f&&!wide)for(const p of partsOf(g))for(const v of p[0])if(FADE0.all.some(x=>inGeom(x.geometry,v))){wide=true;break}}
+ D.terr.terr={type:'FeatureCollection',features:terr};D.terr.tl={type:'FeatureCollection',features:tl};
+ D.fade.all=wide?mkFade({type:'Polygon',coordinates:[hull(terr.flatMap(t=>partsOf(t.geometry).flatMap(p=>p[0])))]}):FADE0.all;
+ buildIndex();if(ready){map.getSource('terr').setData(D.terr.terr);map.getSource('tl').setData(D.terr.tl);afterShapes()}if(ready)changed();else if(body)render()}
 /* ---------- search ---------- */
 let SI=null;
 function buildIndex(){const streets=new Map();for(const f of D.base.roads.features){const n=f.properties.n;if(!n)continue;const k=norm(n);let e=streets.get(k);if(!e){e={n,bb:[[1e9,1e9],[-1e9,-1e9]],ts:new Set()};streets.set(k,e)}for(const c of f.geometry.coordinates){e.bb[0][0]=Math.min(e.bb[0][0],c[0]);e.bb[0][1]=Math.min(e.bb[0][1],c[1]);e.bb[1][0]=Math.max(e.bb[1][0],c[0]);e.bb[1][1]=Math.max(e.bb[1][1],c[1])}}
@@ -694,17 +764,18 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
  catch(e){$('loadt').textContent='No se pudo cargar el mapa. Recarga la página.';return}
  const b64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
  maplibregl.addProtocol('glyph',async p=>{const m=p.url.match(/^glyph:\/\/([^/]+)\/(\d+-\d+)/);const fs=m&&decodeURIComponent(m[1]).split(',')[0];const d=m&&D.glyphs[fs]&&D.glyphs[fs][m[2]];return{data:d?b64(d):new ArrayBuffer(0)}});
- for(const f of D.terr.terr.features){const n=f.properties.n;TT[n]={n,c:f.properties.c,r:f.properties.r,geom:f.geometry,bb:bbOf(f.geometry),nb:0}}
- for(const s of D.terr.streets)TT[s.t].s=s.s;
- for(const f of D.terr.tl.features){const t=TT[f.properties.n];f.properties.c=t.c;f.properties.r=t.r}
- for(const f of D.terr.bn.features){const t=TT[f.properties.t];t.nb=Math.max(t.nb,f.properties.n);const m=mark(f.properties.t,f.properties.n);f.properties.st=m?m.st:'todo'}
- buildIndex();
+ const O={};for(const f of D.terr.terr.features){const n=f.properties.n;O[n]={c:f.properties.c,r:f.properties.r,geom:f.geometry,s:''}}
+ for(const s of D.terr.streets)O[s.t].s=s.s;
+ for(const f of D.terr.tl.features)O[f.properties.n].tl=f.geometry.coordinates;
+ for(const f of D.terr.bn.features){NB0[f.properties.t]=Math.max(NB0[f.properties.t]||0,f.properties.n);const m=mark(f.properties.t,f.properties.n);f.properties.st=m?m.st:'todo'}
+ FADE0={...D.fade};ORIG=O;applyShapes();
  let A=[1e9,1e9,-1e9,-1e9];for(const t of Object.values(TT)){A=[Math.min(A[0],t.bb[0][0]),Math.min(A[1],t.bb[0][1]),Math.max(A[2],t.bb[1][0]),Math.max(A[3],t.bb[1][1])]}
  const FULL=[[A[0],A[1]],[A[2],A[3]]];
  render();
  map=new maplibregl.Map({container:'map',style:style(),bounds:FULL,fitBoundsOptions:{padding:pad()},attributionControl:false,maxZoom:20.5,minZoom:11.5,
    maxBounds:[[A[0]-.07,A[1]-.06],[A[2]+.07,A[3]+.06]],dragRotate:false,pitchWithRotate:false,touchPitch:false,keyboard:true,fadeDuration:200});
  map.touchZoomRotate.disableRotation();
+ if(CFG.emulador){window.__map=map;window.__TT=TT}
  const addImgs=force=>{const one=(id,fill,stroke)=>{if(force&&map.hasImage(id))map.removeImage(id);if(!map.hasImage(id)){const b=boxImage(fill,stroke);map.addImage(id,b.img,b.opt)}};
    for(const t of Object.values(TT))one('bn-'+t.n,P.box,isDark()?t.c:t.r);one('bn-done','#2e9b57','#1f6e3d');if(!map.hasImage('beam')){const S=2,R=64*S,c=document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d');const g=x.createRadialGradient(R,R,0,R,R,R);g.addColorStop(0,'rgba(66,135,245,.85)');g.addColorStop(.6,'rgba(66,135,245,.35)');g.addColorStop(1,'rgba(66,135,245,0)');x.fillStyle=g;x.beginPath();x.moveTo(R,R);x.arc(R,R,R,-Math.PI/2-.55,-Math.PI/2+.55);x.closePath();x.fill();map.addImage('beam',x.getImageData(0,0,R*2,R*2),{pixelRatio:S})}one('bn-half','#f2b632','#b07a10')};
  map.on('styleimagemissing',e=>{if(e.id.startsWith('bn-'))addImgs()});
@@ -715,9 +786,10 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    fromHash()});
  function setFillK(k){map.setPaintProperty('tfill','fill-opacity',fillOp(k));map.setPaintProperty('tline','line-opacity',['*',k,['case',['boolean',['feature-state','dim'],false],.2,1]])}
  const setHov=n=>{if(n===hov)return;if(hov){map.setFeatureState({source:'terr',id:hov},{hov:false});map.setFeatureState({source:'tl',id:hov},{hov:false})}hov=n;if(n){map.setFeatureState({source:'terr',id:n},{hov:true});map.setFeatureState({source:'tl',id:n},{hov:true})}};
- map.on('mousemove',e=>{if(pinMode){map.getCanvas().style.cursor='crosshair';return}const hit=map.queryRenderedFeatures(e.point,{layers:['pin-c','bn','tfill'].filter(l=>map.getLayer(l))});const f=hit.find(h=>h.layer.id==='tfill');const n=f?f.properties.n:null;setHov(n&&n!==cur?n:null);map.getCanvas().style.cursor=hit.some(h=>h.layer.id!=='tfill')||(n&&n!==cur)?'pointer':''});
+ map.on('mousemove',e=>{if(ED){map.getCanvas().style.cursor='crosshair';return}if(pinMode){map.getCanvas().style.cursor='crosshair';return}const hit=map.queryRenderedFeatures(e.point,{layers:['pin-c','bn','tfill'].filter(l=>map.getLayer(l))});const f=hit.find(h=>h.layer.id==='tfill');const n=f?f.properties.n:null;setHov(n&&n!==cur?n:null);map.getCanvas().style.cursor=hit.some(h=>h.layer.id!=='tfill')||(n&&n!==cur)?'pointer':''});
  map.on('mouseout',()=>setHov(null));
  map.on('click',e=>{
+   if(ED){edTap(e);return}
    if(pinMode){const id=newPin([e.lngLat.lng,e.lngLat.lat]);setPinMode(false);toast(store.m.get(id).fp?'Casa marcada como NO PASAR. Revisa el número y agrega una nota si quieres.':'Punto agregado. Elige el tipo y escribe una nota.',3500);return}
    const box=[[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]];
    const p=map.queryRenderedFeatures(box,{layers:['pin-c']})[0];if(p){selPin=p.properties.id;render();openSheet(true);return}
@@ -734,7 +806,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    const t0=performance.now();let last=0;const st=now=>{if(my!==brTok)return;if(now-last>33){last=now;const k=Math.min(1,(now-t0)/700),w=(1-Math.cos((now-t0)/2600*2*Math.PI))/2;
      const dk=isDark();glowO=k*(dk?.1+.32*w:.15+.55*w);pulseF=k*(dk?.06:.12)*w;map.setPaintProperty('sel-glow','line-opacity',glowO);map.setPaintProperty('sel-pulse','fill-opacity',pulseF)}requestAnimationFrame(st)};requestAnimationFrame(st)}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)brTok++;else if(cur&&drawP>=1)breathe(true)});
- function refreshSel(){breathe(false);for(const l of ['tfill','tline-h','tline','tn-c','tn-t'])map.setFilter(l,cur?['==',['get','n'],cur]:null);map.setFilter('bn',['==',['get','t'],cur||-1]);map.setFilter('sel-pulse',['==',['get','n'],cur||-1]);map.setFilter('mz-st',['==',['get','t'],cur||-1]);map.setFilter('mz-line',['==',['get','t'],cur||-1]);map.setPaintProperty('mz-line','line-color',selColor());mzSel();
+ function refreshSel(){breathe(false);for(const l of ['tfill','tline-h','tline','tn-c','tn-t'])map.setFilter(l,terrF());map.setFilter('bn',['==',['get','t'],cur||-1]);map.setFilter('sel-pulse',['==',['get','n'],cur||-1]);map.setFilter('mz-st',['==',['get','t'],cur||-1]);map.setFilter('mz-line',['==',['get','t'],cur||-1]);map.setPaintProperty('mz-line','line-color',selColor());mzSel();
    map.setPaintProperty('tn-c','circle-radius',['interpolate',['linear'],['zoom'],12,['case',['==',['get','n'],cur||-1],17,['boolean',['feature-state','hov'],false],12,9],15,['case',['==',['get','n'],cur||-1],18,['boolean',['feature-state','hov'],false],15.5,12.5]]);
    map.setLayoutProperty('tn-t','text-size',['interpolate',['linear'],['zoom'],12,['case',['==',['get','n'],cur||-1],17,10],15,['case',['==',['get','n'],cur||-1],18,13]])}
  window.focus_=focus;
@@ -750,14 +822,112 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    render();document.title='Territorios Ochagavía';
    if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
  map.on('moveend',e=>{if(e.tok){if(e.tok!==tok)return;busy=false;if(e.kind==='focus'&&cur===e.n){drawSel();setTimeout(()=>{if(cur===e.n)showBn(true)},250)}}});
- map.on('zoomend',()=>{if(cur&&!busy&&map.getZoom()<focusZoom-1.15)reset()});
+ map.on('zoomend',()=>{if(cur&&!busy&&!ED&&map.getZoom()<focusZoom-1.15)reset()});
  /* zoomed in close: the territory in the middle of the screen takes the focus */
  const AUTOZ=15.6;
- map.on('moveend',e=>{if(e.tok||busy||pinMode||map.getZoom()<AUTOZ)return;const p=pad(),c=map.getCanvas(),W=c.clientWidth,H=c.clientHeight;
+ map.on('moveend',e=>{if(e.tok||busy||pinMode||ED||map.getZoom()<AUTOZ)return;const p=pad(),c=map.getCanvas(),W=c.clientWidth,H=c.clientHeight;
    const ll=map.unproject([(p.left+W-p.right)/2,(p.top+H-p.bottom)/2]);const t=terrAt([ll.lng,ll.lat]);if(t&&t!==cur)focus(t,false,true)});
  $('zin').onclick=()=>map.zoomIn({duration:250});$('zout').onclick=()=>map.zoomOut({duration:250});
  const setPinMode=on=>{pinMode=on;$('addpin').setAttribute('aria-pressed',String(on));map.getCanvas().style.cursor=on?'crosshair':'';if(on)toast('Toca el mapa donde quieras poner el punto.',0);else toastEl.hidden=true};
  $('addpin').onclick=()=>setPinMode(!pinMode);
+ /* ---------- drawing a new territory or changing a border (elders only, saved in Firestore "formas") ---------- */
+ {let drag=null,skip=false,lastTouch=0,cArm=0;
+  const fc=f=>({type:'FeatureCollection',features:f});
+  const edPad=()=>{const h=$('edbar').getBoundingClientRect().height||220;return wide()?{top:70,bottom:70,left:420,right:70}:{top:70,bottom:Math.round(h)+20,left:24,right:70}};
+  const push=()=>{ED.hist.push(JSON.stringify([ED.parts,ED.closed]));if(ED.hist.length>80)ED.hist.shift()};
+  const paint=()=>{if(!ED||!ready)return;const pf=[],vf=[],mf=[];
+   ED.parts.forEach((r,pi)=>{if(ED.closed&&r.length>=3)pf.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[...r,r[0]]]}});else if(r.length>=2)pf.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:r}});
+    r.forEach((p,i)=>vf.push({type:'Feature',properties:{s:ED.sel&&ED.sel[0]===pi&&ED.sel[1]===i?1:0,f:!ED.closed&&i===0&&r.length>=3?1:0},geometry:{type:'Point',coordinates:p}}));
+    if(ED.closed)r.forEach((p,i)=>{const q=r[(i+1)%r.length];mf.push({type:'Feature',properties:{},geometry:{type:'Point',coordinates:[(p[0]+q[0])/2,(p[1]+q[1])/2]}})})});
+   map.getSource('edp').setData(fc(pf));map.getSource('edv').setData(fc(vf));map.getSource('edm').setData(fc(mf))};
+  const filters=()=>{for(const l of ['tfill','tline-h','tline','tn-c','tn-t'])map.setFilter(l,terrF())};
+  /* what is under the finger: a corner, or a "+" in the middle of a side */
+  const hit=pt=>{let best=null,bd=24;ED.parts.forEach((r,pi)=>r.forEach((p,i)=>{const s=map.project(p),d=Math.hypot(s.x-pt.x,s.y-pt.y);if(d<bd){bd=d;best={k:'v',p:pi,i}}}));
+   if(best||!ED.closed)return best;bd=20;
+   ED.parts.forEach((r,pi)=>r.forEach((p,i)=>{const q=r[(i+1)%r.length],m=[(p[0]+q[0])/2,(p[1]+q[1])/2],s=map.project(m),d=Math.hypot(s.x-pt.x,s.y-pt.y);if(d<bd){bd=d;best={k:'m',p:pi,i,ll:m}}}));return best};
+  /* stick to a neighbour's corner (or its border) so territories meet without gaps */
+  const snap=pt=>{const ll=map.unproject(pt),own=[r6(ll.lng),r6(ll.lat)];if(!ED.snap)return own;const vb=map.getBounds(),W=vb.getWest(),E=vb.getEast(),S0=vb.getSouth(),N=vb.getNorth();
+   let bv=null,bd=16,bq=null,be=11;
+   for(const t of Object.values(TT)){if(t.n===ED.n)continue;const b=t.bb;if(b[1][0]<W||b[0][0]>E||b[1][1]<S0||b[0][1]>N)continue;
+    for(const pl of partsOf(t.geom))for(const r of pl){const S=r.map(v=>map.project(v));
+     for(let i=0;i<r.length;i++){const d=Math.hypot(S[i].x-pt.x,S[i].y-pt.y);if(d<bd){bd=d;bv=r[i]}
+      if(i<r.length-1){const s=segD([pt.x,pt.y],[S[i].x,S[i].y],[S[i+1].x,S[i+1].y]);if(s.d<be){be=s.d;bq=s.q}}}}}
+   if(bv)return bv.slice();if(bq){const l=map.unproject(bq);return[r6(l.lng),r6(l.lat)]}return own};
+  const crosses=()=>{const segs=[];for(const r of ED.parts)for(let i=0;i<r.length;i++)segs.push([r[i],r[(i+1)%r.length]]);
+   const o=(a,b,c)=>Math.sign((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));const eq=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+   for(let i=0;i<segs.length;i++)for(let j=i+1;j<segs.length;j++){const[a,b]=segs[i],[c,d]=segs[j];if(eq(a,c)||eq(a,d)||eq(b,c)||eq(b,d))continue;
+    if(o(a,b,c)!==o(a,b,d)&&o(c,d,a)!==o(c,d,b)&&o(a,b,c)&&o(a,b,d))return true}return false};
+  const palette=()=>{const m=new Map();for(const n of Object.keys(ORIG))m.set(ORIG[n].c,[ORIG[n].c,ORIG[n].r]);return[...m.values()]};
+  const near=()=>{const b=bbOf({coordinates:ED.parts}),k=.002,s=new Set();for(const t of Object.values(TT)){const q=t.bb;if(q[0][0]<b[1][0]+k&&q[1][0]>b[0][0]-k&&q[0][1]<b[1][1]+k&&q[1][1]>b[0][1]-k)s.add(t.c)}return s};
+  /* up to 8 clearly different colours of the map's palette, the ones least like the neighbours first */
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),cd=(a,b)=>{const x=rgb(a),y=rgb(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
+  const colors=()=>{const nr=[...near()],all=palette().map(c=>({c,d:Math.min(999,...nr.map(n=>cd(c[0],n)))})).sort((a,b)=>b.d-a.d),out=[];
+   for(const x of all){if(out.length>=8)break;if(out.every(o=>cd(o[0],x.c[0])>34))out.push(x.c)}return out};
+  function edRender(){const el=$('edbar');if(!ED){el.hidden=true;return}el.hidden=false;
+   const nv=ED.parts.reduce((a,r)=>a+r.length,0);let h=`<div class="edt"><b>${ED.isNew?'Territorio nuevo':'Editando territorio '+ED.n}</b><span>${nv} ${nv===1?'punto':'puntos'}</span></div>`;
+   if(ED.step==='save'){h+=`<label class="fl">Número<input id="ednum" type="number" inputmode="numeric" min="1" max="999" value="${esc(ED.num)}"></label>
+    <label class="fl">Calles<input id="edst" maxlength="600" placeholder="Ej: Lago Ranco, Nueva Dos" value="${esc(ED.st)}" autocomplete="off"></label>
+    <div class="fl">Color<div class="sws" role="group" aria-label="Color">${ED.cols.map((c,i)=>`<button type="button" class="swc" data-edcol="${i}" style="--c:${c[0]};--r:${c[1]}" aria-pressed="${ED.col===i}" aria-label="Color ${i+1}"></button>`).join('')}</div></div>
+    <p class="hint small">Al guardar se ve al instante en el teléfono de todos.</p>
+    <div class="row"><button type="button" data-edback>Atrás</button><button type="button" class="dark" data-edsave>Guardar y publicar</button></div>`}
+   else{const r0=ED.parts[0];h+=`<p class="hint">${!ED.closed?(r0.length<3?'Toca el mapa en cada esquina del territorio, en orden. Mueve el mapa con dos dedos.':'Sigue tocando esquinas. Para terminar toca el primer punto o «Listo».'):'Arrastra un punto para moverlo. Toca un <b>+</b> para agregar una esquina en ese lado.'}</p>`;
+    if(ED.sel)h+=`<div class="row"><button type="button" class="danger" data-eddelv>Quitar este punto</button></div>`;
+    h+=`<div class="row"><button type="button" data-edundo${ED.hist.length?'':' disabled'}>Deshacer</button><button type="button" data-edcancel>${cArm?'¿Seguro? Descartar':'Cancelar'}</button></div>`;
+    h+=!ED.closed?`<div class="row"><button type="button" class="dark" data-edclose${r0.length>=3?'':' disabled'}>Listo, cerrar forma</button></div>`:`<div class="row"><button type="button" class="dark" data-edsave>${ED.isNew?'Siguiente':'Guardar cambios'}</button></div>`;
+    h+=`<label class="snap"><input type="checkbox" id="edsnap"${ED.snap?' checked':''}> Pegar a los bordes de los vecinos</label>`}
+   el.innerHTML=h}
+  const close=()=>{if(ED.parts[0].length<3)return;push();ED.closed=true;ED.sel=null;paint();edRender();toast('Forma cerrada. Ajusta los puntos si hace falta.')};
+  function end(){ED=null;cArm=0;document.body.classList.remove('editing');$('edbar').hidden=true;map.getCanvas().style.cursor='';
+   for(const s of ['edp','edv','edm'])map.getSource(s).setData(fc([]))}
+  edStart=function(n){if(!isAdmin()||!ready||ED)return;if(n&&!TT[n])return;closeDrawer();if(pinMode)setPinMode(false);
+   if(!n&&cur)reset(true);
+   ED={n:n||null,isNew:!n,parts:n?partsOf(TT[n].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[[]],closed:!!n,sel:null,hist:[],step:'edit',snap:true,num:'',st:'',col:0,cols:[]};
+   document.body.classList.add('editing');edRender();
+   breathe(false);showBn(false);selBlock=null;selPin=null;map.getSource('sel').setData(selData(null));filters();map.getSource('fade').setData(fc([]));
+   map.getCanvas().style.cursor='crosshair';paint();
+   if(n)map.easeTo({...map.cameraForBounds(TT[n].bb,{padding:edPad()}),duration:reduce?0:600});else toast('Toca el mapa en cada esquina del territorio nuevo.',3500)};
+  function finish(n){end();if(n&&TT[n]){cur=null;focus(n)}else{refreshSel();setFade('all');render()}}
+  afterShapes=function(){if(ED){filters();if(ED.n&&!TT[ED.n]){toast('Otro anciano borró este territorio.',3500);finish(null)}return}
+   if(cur&&!TT[cur]){reset();return}
+   refreshSel();map.getSource('fade').setData(fc(D.fade[cur?String(cur):'all']||[]));if(cur){map.getSource('sel').setData(selData(cur));if(drawP>=1)breathe(true)}};
+  function save(){const parts=ED.parts.filter(r=>r.length>=3);if(!parts.length){toast('Faltan esquinas: un territorio necesita al menos 3.');return}
+   if(crosses()){toast('Los bordes se cruzan. Mueve los puntos para que la forma no se doble.',3500);return}
+   if(ED.isNew&&ED.step!=='save'){const ns=NS();ED.step='save';ED.num=String(ns.length?ns[ns.length-1]+1:1);ED.cols=colors();ED.col=0;edRender();return}
+   let n=ED.n;if(ED.isNew){n=parseInt(ED.num,10);if(!(n>=1&&n<=999)){toast('Escribe un número de territorio entre 1 y 999.');return}if(TT[n]){toast(`El territorio ${n} ya existe. Elige otro número.`,3000);return}}
+   const ring=r=>[...r,r[0]].map(v=>[r6(v[0]),r6(v[1])]);
+   const g=parts.length===1?{type:'Polygon',coordinates:[ring(parts[0])]}:{type:'MultiPolygon',coordinates:parts.map(r=>[ring(r)])};
+   const t=TT[n],c=ED.isNew?ED.cols[ED.col]:[t.c,t.r];
+   const d={g:JSON.stringify(g),c:c[0],r:c[1],s:ED.isNew?ED.st.trim().slice(0,600):(t.s||''),por:((store.user&&store.user.displayName)||'').slice(0,100),ts:Date.now()};
+   const isNew=ED.isNew;store.formas.set(n,d);
+   FBX.setDoc(FBX.doc(store.db,`congregaciones/${CID}/formas/${n}`),d).catch(e=>toast(e&&e.code==='permission-denied'?'Solo los ancianos pueden cambiar territorios.':'No se pudo guardar. Revisa tu conexión.',4000));
+   end();applyShapes();finish(n);toast(isNew?`Territorio ${n} creado. Ya lo ven todos.`:`Bordes del territorio ${n} guardados. Ya los ven todos.`,3500)}
+  $('edbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ED)return;const k=b.dataset;
+   if('edcancel' in k){if(ED.hist.length&&!cArm){cArm=1;edRender();setTimeout(()=>{if(cArm){cArm=0;edRender()}},3000);return}const n=ED.n;finish(n);return}
+   if(!('edcancel' in k))cArm=0;
+   if('edundo' in k){const h=ED.hist.pop();if(h){const[p,c]=JSON.parse(h);ED.parts=p;ED.closed=c;ED.sel=null}}
+   else if('edclose' in k){close();return}
+   else if('eddelv' in k&&ED.sel){const r=ED.parts[ED.sel[0]];if(ED.closed&&r.length<=3){toast('Un territorio necesita al menos 3 esquinas.');return}push();r.splice(ED.sel[1],1);ED.sel=null}
+   else if('edsave' in k){save();return}
+   else if('edback' in k)ED.step='edit';
+   else if(k.edcol){ED.col=+k.edcol}
+   paint();edRender()});
+  $('edbar').addEventListener('input',e=>{if(!ED)return;if(e.target.id==='ednum')ED.num=e.target.value;else if(e.target.id==='edst')ED.st=e.target.value});
+  $('edbar').addEventListener('change',e=>{if(ED&&e.target.id==='edsnap')ED.snap=e.target.checked});
+  const down=e=>{if(!ED||ED.step==='save')return;const t=e.originalEvent.touches;if(t){lastTouch=performance.now();if(t.length>1){drag=null;return}}else if(performance.now()-lastTouch<800)return;
+   const h=hit(e.point);if(!h)return;e.preventDefault();
+   if(h.k==='m'){push();ED.parts[h.p].splice(h.i+1,0,[r6(h.ll[0]),r6(h.ll[1])]);ED.sel=[h.p,h.i+1];drag={p:h.p,i:h.i+1,moved:true,pushed:true,x:e.point.x,y:e.point.y};paint();edRender()}
+   else drag={p:h.p,i:h.i,moved:false,pushed:false,x:e.point.x,y:e.point.y}};
+  const move=e=>{if(!drag||!ED)return;if(!drag.moved&&Math.hypot(e.point.x-drag.x,e.point.y-drag.y)<6)return;if(!drag.pushed){push();drag.pushed=true}drag.moved=true;
+   ED.parts[drag.p][drag.i]=snap(e.point);ED.sel=[drag.p,drag.i];paint()};
+  const up=e=>{if(!drag||!ED)return;const d=drag;drag=null;skip=true;setTimeout(()=>skip=false,400);
+   if(!d.moved){if(!ED.closed&&d.p===0&&d.i===0&&ED.parts[0].length>=3){close();return}ED.sel=ED.sel&&ED.sel[0]===d.p&&ED.sel[1]===d.i?null:[d.p,d.i]}
+   paint();edRender()};
+  map.on('mousedown',down);map.on('touchstart',down);map.on('mousemove',move);map.on('touchmove',move);map.on('mouseup',up);map.on('touchend',up);
+  edTap=function(e){if(skip||!ED||ED.step==='save')return;
+   if(!ED.closed){push();ED.parts[ED.parts.length-1].push(snap(e.point));ED.sel=null;paint();edRender();return}
+   if(ED.sel){ED.sel=null;paint();edRender()}};
+  map.on('styledata',()=>{if(ED)paint()});}
+
  /* ---------- where am I (works where the page may use the phone's location) ---------- */
  {const btn=$('locate');const blocked=!navigator.geolocation||(document.featurePolicy&&!document.featurePolicy.allowsFeature('geolocation'));
   if(blocked)btn.hidden=true;
@@ -784,8 +954,8 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
     else stop()};
   map.on('dragstart',()=>{if(follow){follow=false;setBtn()}});
   if(!reduce)anim(1e9,()=>{if(meFC.features.length){meHalo=.12+.14*(1+Math.sin(performance.now()/450))/2;map.setPaintProperty('me-halo','circle-opacity',meHalo)}});}
- const step=d=>{if(!cur)return;const n=((cur-1+d+45)%45)+1;const h=d>0?$('hr'):$('hl');h.classList.add('on');setTimeout(()=>h.classList.remove('on'),420);focus(n)};
- document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(e.key==='Escape'){if(pinMode)setPinMode(false);else if(selBlock){selBlock=null;render()}else if(cur)reset()}else if(cur&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();e.stopPropagation();step(e.key==='ArrowRight'?1:-1)}},true);
+ const step=d=>{if(!cur||ED)return;const n=nextT(d);const h=d>0?$('hr'):$('hl');h.classList.add('on');setTimeout(()=>h.classList.remove('on'),420);focus(n)};
+ document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(ED)return;if(e.key==='Escape'){if(pinMode)setPinMode(false);else if(selBlock){selBlock=null;render()}else if(cur)reset()}else if(cur&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();e.stopPropagation();step(e.key==='ArrowRight'?1:-1)}},true);
  let sw=null;const cv=map.getCanvasContainer();
  cv.addEventListener('touchstart',e=>{sw=cur&&e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()}:null},{passive:true});
  cv.addEventListener('touchmove',e=>{if(e.touches.length>1)sw=null},{passive:true});
@@ -796,7 +966,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
  new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 })();
-var focus=()=>{},reset=()=>{};
+var focus=()=>{},reset=()=>{},edStart=()=>{},edTap=()=>{},afterShapes=()=>{};
 
 }
 

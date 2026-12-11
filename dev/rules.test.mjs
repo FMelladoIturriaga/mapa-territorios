@@ -92,3 +92,21 @@ test('cada uno ve su ficha; solo admin ve las demás', async () => {
   await assertFails(getDoc(doc(as('cond1'), C + '/miembros/admin1')));
   await assertSucceeds(getDoc(doc(as('admin1'), C + '/miembros/cond1')));
 });
+const forma = { g: JSON.stringify({ type: 'Polygon', coordinates: [[[-70.66, -33.48], [-70.65, -33.48], [-70.65, -33.49], [-70.66, -33.48]]] }), c: '#faa497', r: '#914238', s: 'Calle Uno, Calle Dos', por: 'Admin', ts: 1 };
+test('solo ancianos dibujan o cambian bordes; todos los aprobados los ven', async () => {
+  await assertFails(setDoc(doc(as('cond1'), C + '/formas/46'), forma));
+  await assertFails(setDoc(doc(as(null), C + '/formas/46'), forma));
+  await assertSucceeds(setDoc(doc(as('admin1'), C + '/formas/46'), forma));
+  await assertSucceeds(setDoc(doc(as('dev1'), C + '/formas/14'), forma));
+  await assertSucceeds(getDoc(doc(as('cond1'), C + '/formas/46')));
+  await assertFails(getDoc(doc(as('otro'), C + '/formas/46')));
+  await assertFails(deleteDoc(doc(as('cond1'), C + '/formas/14')));
+  await assertSucceeds(deleteDoc(doc(as('admin1'), C + '/formas/14')));
+});
+test('bordes: sin campos raros, colores válidos y número de territorio', async () => {
+  await assertFails(setDoc(doc(as('admin1'), C + '/formas/47'), { ...forma, x: 1 }));
+  await assertFails(setDoc(doc(as('admin1'), C + '/formas/47'), { ...forma, c: 'red' }));
+  await assertFails(setDoc(doc(as('admin1'), C + '/formas/abc'), forma));
+  await assertFails(setDoc(doc(as('admin1'), C + '/formas/0'), forma));
+  await assertFails(setDoc(doc(as('admin1'), C + '/formas/47'), { ...forma, g: 'x'.repeat(60001) }));
+});
