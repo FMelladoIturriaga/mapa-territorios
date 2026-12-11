@@ -1,0 +1,64 @@
+// Pruebas de las reglas de seguridad (npm run test:rules)
+import { test, before, after } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { doc, setDoc, getDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+
+let env;
+const C = 'congregaciones/ochagavia';
+before(async () => {
+  env = await initializeTestEnvironment({ projectId: 'demo-territorios', firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, C + '/miembros/admin1'), { nombre: 'Admin', email: 'a@x', foto: '', rol: 'admin', desde: 1 });
+    await setDoc(doc(db, C + '/miembros/cond1'), { nombre: 'Cond', email: 'c@x', foto: '', rol: 'conductor', desde: 1 });
+    await setDoc(doc(db, C + '/miembros/pub1'), { nombre: 'Pub', email: 'p@x', foto: '', rol: 'publicador', desde: 1 });
+    await setDoc(doc(db, C + '/miembros/pend1'), { nombre: 'Pend', email: 'e@x', foto: '', rol: 'pendiente', desde: 1 });
+    await setDoc(doc(db, C + '/territorios/14'), { m: { 'b-14-1': { k: 'b', t: 14, n: 1, st: 'done' } } });
+    await setDoc(doc(db, 'config/app'), { minBuild: 1 });
+  });
+});
+after(() => env.cleanup());
+const as = uid => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
+const terr = uid => doc(as(uid), C + '/territorios/14');
+const mark = { m: { 'b-14-2': { k: 'b', t: 14, n: 2, st: 'half' } } };
+
+test('sin sesión no ve territorios, pero sí la versión mínima', async () => {
+  await assertFails(getDoc(terr(null)));
+  await assertSucceeds(getDoc(doc(as(null), 'config/app')));
+});
+test('pendiente no ve territorios', async () => { await assertFails(getDoc(terr('pend1'))); });
+test('desconocido no ve territorios', async () => { await assertFails(getDoc(terr('otro'))); });
+test('publicador ve pero no marca', async () => {
+  await assertSucceeds(getDoc(terr('pub1')));
+  await assertFails(setDoc(terr('pub1'), mark, { merge: true }));
+});
+test('conductor y admin marcan', async () => {
+  await assertSucceeds(setDoc(terr('cond1'), mark, { merge: true }));
+  await assertSucceeds(setDoc(terr('admin1'), mark, { merge: true }));
+});
+test('nadie agrega campos raros ni borra territorios', async () => {
+  await assertFails(setDoc(terr('cond1'), { otro: 1 }, { merge: true }));
+  await assertFails(deleteDoc(terr('admin1')));
+});
+test('persona nueva solo puede crearse como pendiente', async () => {
+  await assertFails(setDoc(doc(as('nuevo'), C + '/miembros/nuevo'), { nombre: 'N', email: 'n@x', foto: '', rol: 'admin', desde: 1 }));
+  await assertFails(setDoc(doc(as('nuevo'), C + '/miembros/otro'), { nombre: 'N', email: 'n@x', foto: '', rol: 'pendiente', desde: 1 }));
+  await assertSucceeds(setDoc(doc(as('nuevo'), C + '/miembros/nuevo'), { nombre: 'N', email: 'n@x', foto: '', rol: 'pendiente', desde: 1 }));
+});
+test('nadie se sube el rol a sí mismo', async () => {
+  await assertFails(updateDoc(doc(as('pub1'), C + '/miembros/pub1'), { rol: 'admin' }));
+  await assertFails(updateDoc(doc(as('admin1'), C + '/miembros/admin1'), { rol: 'publicador' }));
+});
+test('solo admin aprueba y quita personas', async () => {
+  await assertFails(updateDoc(doc(as('cond1'), C + '/miembros/pend1'), { rol: 'conductor' }));
+  await assertFails(updateDoc(doc(as('admin1'), C + '/miembros/pend1'), { rol: 'jefe' }));
+  await assertSucceeds(updateDoc(doc(as('admin1'), C + '/miembros/pend1'), { rol: 'publicador' }));
+  await assertFails(deleteDoc(doc(as('cond1'), C + '/miembros/pub1')));
+  await assertSucceeds(deleteDoc(doc(as('admin1'), C + '/miembros/pub1')));
+});
+test('cada uno ve su ficha; solo admin ve las demás', async () => {
+  await assertSucceeds(getDoc(doc(as('pend1'), C + '/miembros/pend1')));
+  await assertFails(getDoc(doc(as('cond1'), C + '/miembros/admin1')));
+  await assertSucceeds(getDoc(doc(as('admin1'), C + '/miembros/cond1')));
+});
