@@ -75,12 +75,25 @@ try {
   if (!(await hasClass(A.p, 4, 's-done'))) fail('sin conexión la marca no se ve en el propio teléfono');
   await A.p.waitForSelector('#net:not([hidden])', { timeout: 8000 });
   step(`sin conexión, Felipe marca la manzana 4 y ve el aviso: "${await A.p.textContent('#net')}"`);
-  await B.p.waitForTimeout(2500);
+  await A.p.waitForSelector('#offdlg:not([hidden])', { timeout: 8000 });
+  step(`aparece la ventana "${await A.p.textContent('#offt')}": "${await A.p.textContent('#offp')}"`);
+  await A.p.screenshot({ path: '/tmp/e2e-sin-internet.png' });
+  await A.p.click('#offok');
+  if (!(await A.p.locator('#offdlg').isHidden())) fail('"Entendido" no cerró la ventana');
+  await B.p.waitForTimeout(1000);
   if (await hasClass(B.p, 4, 's-done')) fail('Ana recibió la marca aunque Felipe estaba sin conexión');
+  await admin(db => setDoc(doc(db, C + '/territorios/14'), { m: { 'b-14-5': { k: 'b', t: 14, n: 5, st: 'done', d: '2026-12-11', ts: Date.now(), por: 'Otro hermano', uid: 'otro' } } }, { mergeFields: ['m.b-14-5'] }));
   await A.ctx.setOffline(false);
   await A.p.evaluate(() => dispatchEvent(new Event('online')));
   const t1 = Date.now(); await waitClass(B.p, 4, 's-done', 30000);
   step(`al volver la conexión, la marca llega sola a Ana (${Date.now() - t1} ms)`);
+  await A.p.waitForSelector('#back:not([hidden])', { timeout: 30000 });
+  const bt = await A.p.textContent('#backp');
+  if (!/Se envió tu cambio/.test(bt) || !/Llegó 1 marca nueva/.test(bt)) fail('texto de conexión recuperada inesperado: ' + bt);
+  else step(`a Felipe le aparece "Conexión recuperada": "${bt}"`);
+  await A.p.waitForTimeout(400); await A.p.screenshot({ path: '/tmp/e2e-recuperada.png' });
+  await A.p.waitForSelector('#back', { state: 'hidden', timeout: 9000 });
+  step('el aviso se cierra solo');
 
   await admin(db => setDoc(doc(db, 'config/app'), { minBuild: 99 }));
   await A.p.waitForSelector('#upd:not([hidden])', { timeout: 10000 });
@@ -99,6 +112,8 @@ try {
   await A.p.evaluate(() => location.hash = '#territorio-14'); await waitClass(A.p, 4, 's-done', 30000);
   step('sin internet, la app abre igual desde el teléfono, con la sesión y las marcas guardadas');
   await A.ctx.setOffline(false);
+  await A.p.evaluate(() => dispatchEvent(new Event('online')));
+  await A.p.waitForSelector('#offdlg', { state: 'hidden', timeout: 30000 });
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   const q = await ph.newPage(); await q.goto(URL0); await q.waitForSelector('#gbody [data-login]', { timeout: 30000 }); await q.waitForTimeout(1500);
   await q.screenshot({ path: '/tmp/e2e-login-phone.png' });
