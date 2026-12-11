@@ -359,11 +359,20 @@ function buildIndex(){const streets=new Map();for(const f of D.base.roads.featur
  for(const[k,e]of streets)for(const t of Object.values(TT))if(norm(t.s||'').split(', ').some(x=>x&&(x===k||k.includes(x)||x.includes(k))))e.ts.add(t.n);
  SI={streets:[...streets.entries()],hn:D.base.hn.features.map(f=>({s:f.properties.s,ks:norm(f.properties.s||''),h:f.properties.h,p:f.geometry.coordinates}))}}
 let results=[],ri=-1;
+/* estimate where a house number falls on a street from the numbers the map does know */
+function interp(k,N){if(!(N>0))return null;const all=SI.hn.filter(a=>a.ks===k).map(a=>({n:parseInt(a.h,10),p:a.p})).filter(a=>a.n>0);
+ const kx=Math.cos(LAT*Math.PI/180)*111320,dist=(p,q)=>Math.hypot((p[0]-q[0])*kx,(p[1]-q[1])*110540);
+ const tryWith=L=>{L=L.slice().sort((a,b)=>a.n-b.n);let lo=null,hi=null;for(const a of L){if(a.n<=N)lo=a;if(a.n>=N&&!hi)hi=a}
+   if(lo&&hi&&hi.n!==lo.n){if(dist(lo.p,hi.p)>900)return null;const f=(N-lo.n)/(hi.n-lo.n);return[lo.p[0]+f*(hi.p[0]-lo.p[0]),lo.p[1]+f*(hi.p[1]-lo.p[1])]}
+   const two=lo&&!hi?L.slice(-2):!lo&&hi?L.slice(0,2):null;if(!two||two.length<2||two[1].n===two[0].n)return null;
+   const f=(N-two[0].n)/(two[1].n-two[0].n),q=[two[0].p[0]+f*(two[1].p[0]-two[0].p[0]),two[0].p[1]+f*(two[1].p[1]-two[0].p[1])];
+   const near=lo&&!hi?two[1].p:two[0].p;return dist(q,near)<=120?q:null};
+ return tryWith(all.filter(a=>a.n%2===N%2))||tryWith(all)}
 function search(){const raw=q.value.trim();$('qx').hidden=!raw;if(!raw){res.hidden=true;results=[];return}
  const v=norm(raw);results=[];
  const num=(v.match(/\d+/)||[''])[0],words=v.replace(/\d+/g,'').replace(/[#,]/g,' ').trim();
  if(/^\d{1,2}$/.test(v)&&TT[+v])results.push({k:'t',label:`Territorio ${+v}`,sub:'Abrir territorio',n:+v});
- if(words){for(const[k,e]of SI.streets)if(k.includes(words)&&results.length<9){if(num){const hs=SI.hn.filter(a=>a.ks.includes(words)&&a.h.startsWith(num)).slice(0,5);for(const a of hs)results.push({k:'a',label:`${a.s} ${a.h}`,sub:(t=>t?`Territorio ${t}`:'Fuera de los territorios')(terrAt(a.p)),p:a.p})}
+ if(words){for(const[k,e]of SI.streets)if(k.includes(words)&&results.length<9){if(num){const ex=SI.hn.filter(a=>a.ks===k&&a.h===num);if(!ex.length){const ip=interp(k,+num);if(ip)results.push({k:'a',label:`${e.n} ${num}`,sub:`Ubicación aproximada · ${(t=>t?`Territorio ${t}`:'Fuera de los territorios')(terrAt(ip))}`,p:ip})}const hs=ex.concat(SI.hn.filter(a=>a.ks.includes(words)&&a.h.startsWith(num)&&a.h!==num)).slice(0,5);for(const a of hs)results.push({k:'a',label:`${a.s} ${a.h}`,sub:(t=>t?`Territorio ${t}`:'Fuera de los territorios')(terrAt(a.p)),p:a.p})}
    else results.push({k:'s',label:e.n,sub:e.ts.size?`Territorio${e.ts.size>1?'s':''} ${[...e.ts].sort((a,b)=>a-b).join(', ')}`:'Fuera de los territorios',e})}}
  const seen=new Set();results=results.filter(r=>{const id=r.k+r.label;if(seen.has(id))return false;seen.add(id);return true}).slice(0,8);
  res.innerHTML=results.length?results.map((r,i)=>`<button type="button" role="option" data-i="${i}"${i===ri?' aria-selected="true"':''}><b>${esc(r.label)}</b><span>${esc(r.sub)}</span></button>`).join(''):`<p class="hint">Sin resultados. Prueba con el nombre de la calle${num?' y un número que exista':''}.</p>`;
