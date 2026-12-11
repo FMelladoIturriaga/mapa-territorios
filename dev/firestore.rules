@@ -1,7 +1,8 @@
 rules_version = '2';
 // Reglas de seguridad de la app de territorios.
 // Niveles: pendiente (no ve nada), publicador (solo ve), conductor = Capitán (ve y marca),
-// admin = Anciano (además invita, acepta, cambia niveles y expulsa).
+// admin = Anciano (además invita, acepta, cambia niveles y expulsa),
+// dev = lo mismo que admin, pero nadie puede cambiarle el nivel ni expulsarlo desde la app.
 service cloud.firestore {
   match /databases/{db}/documents {
 
@@ -21,9 +22,9 @@ service cloud.firestore {
           ? get(/databases/$(db)/documents/congregaciones/$(cid)/miembros/$(request.auth.uid)).data.rol
           : 'ninguno';
       }
-      function aprobado() { return rol() in ['publicador', 'conductor', 'admin']; }
-      function puedeMarcar() { return rol() in ['conductor', 'admin']; }
-      function admin() { return rol() == 'admin'; }
+      function aprobado() { return rol() in ['publicador', 'conductor', 'admin', 'dev']; }
+      function puedeMarcar() { return rol() in ['conductor', 'admin', 'dev']; }
+      function admin() { return rol() in ['admin', 'dev']; }
 
       allow read: if aprobado();
       allow write: if false;
@@ -39,11 +40,11 @@ service cloud.firestore {
           && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 100
           && (!('inv' in request.resource.data) || (request.resource.data.inv is string && request.resource.data.inv.size() <= 40));
         // Solo un admin cambia el rol de OTRA persona (así nadie se queda sin admin por error).
-        allow update: if admin() && !propio()
+        allow update: if admin() && !propio() && resource.data.rol != 'dev'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol'])
           && request.resource.data.rol in ['pendiente', 'publicador', 'conductor', 'admin'];
         // Expulsar a alguien o rechazar su solicitud (para volver tiene que pedir acceso de nuevo).
-        allow delete: if admin() && !propio();
+        allow delete: if admin() && !propio() && resource.data.rol != 'dev';
       }
 
       // Invitaciones: solo los ancianos las crean, ven y anulan. El enlace solo sugiere el nivel;

@@ -12,6 +12,7 @@ Sin configurar Firebase funciona como siempre: las marcas quedan solo en el tel�
 | Publicador | Ver territorios, manzanas, puntos y marcas en vivo |
 | Capitán (`conductor`) | Además marcar manzanas, agregar puntos y casas NO PASAR |
 | Anciano (`admin`) | Todo lo anterior y además invitar, aceptar solicitudes, cambiar niveles y expulsar (menú ☰ → Personas) |
+| Dev (`dev`) | Lo mismo que Anciano, pero nadie puede cambiarle el nivel ni expulsarlo desde la app. Se asigna solo desde la consola de Firebase. |
 
 Invitaciones: el anciano crea un enlace con el nivel ya elegido (menú ☰ → Invitar a alguien). Quien lo abre y entra con Google envía su solicitud sola; el anciano la acepta con un toque. Sin enlace, la persona toca "Pedir acceso". Expulsar borra su ficha: pierde el acceso al instante y tiene que pedirlo de nuevo.
 
