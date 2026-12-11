@@ -13,6 +13,7 @@ before(async () => {
     await setDoc(doc(db, C + '/miembros/admin1'), { nombre: 'Admin', email: 'a@x', foto: '', rol: 'admin', desde: 1 });
     await setDoc(doc(db, C + '/miembros/cond1'), { nombre: 'Cond', email: 'c@x', foto: '', rol: 'conductor', desde: 1 });
     await setDoc(doc(db, C + '/miembros/pub1'), { nombre: 'Pub', email: 'p@x', foto: '', rol: 'publicador', desde: 1 });
+    await setDoc(doc(db, C + '/miembros/dev1'), { nombre: 'Dev', email: 'd@x', foto: '', rol: 'dev', desde: 1 });
     await setDoc(doc(db, C + '/miembros/pend1'), { nombre: 'Pend', email: 'e@x', foto: '', rol: 'pendiente', desde: 1 });
     await setDoc(doc(db, C + '/territorios/14'), { m: { 'b-14-1': { k: 'b', t: 14, n: 1, st: 'done' } } });
     await setDoc(doc(db, 'config/app'), { minBuild: 1 });
@@ -75,6 +76,16 @@ test('solo los ancianos crean, ven y anulan invitaciones', async () => {
   await assertFails(updateDoc(doc(as('admin1'), C + '/invitaciones/c1'), { rol: 'admin' }));
   await assertFails(deleteDoc(doc(as('cond1'), C + '/invitaciones/c1')));
   await assertSucceeds(deleteDoc(doc(as('admin1'), C + '/invitaciones/c1')));
+});
+test('dev tiene los permisos de anciano y nadie lo cambia ni lo expulsa', async () => {
+  await assertSucceeds(setDoc(terr('dev1'), mark, { merge: true }));
+  await assertSucceeds(getDoc(doc(as('dev1'), C + '/miembros/cond1')));
+  await assertSucceeds(setDoc(doc(as('dev1'), C + '/invitaciones/d1'), { rol: 'publicador', nombre: '', por: 'Dev', creada: 1 }));
+  await assertFails(updateDoc(doc(as('admin1'), C + '/miembros/dev1'), { rol: 'publicador' }));
+  await assertFails(deleteDoc(doc(as('admin1'), C + '/miembros/dev1')));
+  await assertFails(updateDoc(doc(as('admin1'), C + '/miembros/cond1'), { rol: 'dev' }));
+  await assertFails(setDoc(doc(as('admin1'), C + '/invitaciones/d2'), { rol: 'dev', nombre: '', por: 'A', creada: 1 }));
+  await assertFails(updateDoc(doc(as('dev1'), C + '/miembros/dev1'), { rol: 'admin' }));
 });
 test('cada uno ve su ficha; solo admin ve las demás', async () => {
   await assertSucceeds(getDoc(doc(as('pend1'), C + '/miembros/pend1')));

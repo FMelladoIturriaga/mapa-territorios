@@ -329,9 +329,10 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=8;
+const LS='ocha-marcas-v1',BUILD=9;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
-const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano'};
+const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
+const ADM=['admin','dev'];
 const NIV={publicador:'Ve el mapa y las manzanas, sin marcar.',conductor:'Además marca manzanas y puntos para todo el grupo.',admin:'Todos los permisos: invita, acepta, cambia niveles y expulsa.'};
 const INVK='senda-inv';
 try{const u=new URL(location.href),c=u.searchParams.get('inv');if(c){if(/^[a-z0-9]{6,40}$/.test(c))localStorage.setItem(INVK,c);u.searchParams.delete('inv');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}
@@ -341,8 +342,8 @@ const localM=()=>{try{return new Map(Object.entries(JSON.parse(localStorage.getI
 store.m=localM();
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(store.m)))}catch(e){}};
 const cloud=()=>store.mode==='cloud';
-const canEdit=()=>!cloud()||store.role==='conductor'||store.role==='admin';
-const isAdmin=()=>cloud()&&store.role==='admin';
+const canEdit=()=>!cloud()||store.role==='conductor'||ADM.includes(store.role);
+const isAdmin=()=>cloud()&&ADM.includes(store.role);
 const roOK=()=>{if(canEdit())return true;toast('Solo capitanes y ancianos pueden marcar.');return false};
 const terrOf=v=>{if(v.k==='b')return v.t;const p=[v.x,v.y];for(const t of Object.values(TT))if(inT(t.n,p))return t.n;return 0};
 const tref=t=>FBX.doc(store.db,`congregaciones/${CID}/territorios/${t}`);
@@ -372,14 +373,14 @@ function startTerr(){if(store.unsub.length)return;const A=FBX;
     store.cache=s.metadata.fromCache;store.pend=s.metadata.hasPendingWrites;if(!store.cache)store.lastSync=Date.now();
     if(s.docChanges().length||!store.loaded){store.loaded=true;const m=new Map();for(const d of s.docs){const o=d.data().m||{};for(const k in o)m.set(k,o[k])}store.m=m;changed()}
     netUI();document.dispatchEvent(new CustomEvent('terr-sync',{detail:{cache:store.cache,pend:store.pend,n:store.m.size}}))},e=>{if(e.code==='permission-denied')return;toast('Se perdió la conexión con la congregación.',3500)}));
-  if(store.role==='admin')store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/miembros`),s=>{store.people=s.docs.map(d=>({id:d.id,...d.data()}));store.nPend=store.people.filter(p=>p.rol==='pendiente').length;if(!$('people').hidden)renderPeople();menuUI()},()=>{}));
-  if(store.role==='admin')store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/invitaciones`),s=>{store.invs=s.docs.map(d=>({id:d.id,...d.data()}));if(!$('people').hidden)renderPeople()},()=>{}))}
+  if(ADM.includes(store.role))store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/miembros`),s=>{store.people=s.docs.map(d=>({id:d.id,...d.data()}));store.nPend=store.people.filter(p=>p.rol==='pendiente').length;if(!$('people').hidden)renderPeople();menuUI()},()=>{}));
+  if(ADM.includes(store.role))store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/invitaciones`),s=>{store.invs=s.docs.map(d=>({id:d.id,...d.data()}));if(!$('people').hidden)renderPeople()},()=>{}))}
 function onMember(s){const was=store.role;
   if(!s.exists()){if(s.metadata.fromCache){showGate('wait');return}
     const inv=invCode();if(inv&&was!=='pendiente'){reqAccess(inv);return}
     store.outWas=was;store.role=null;stopTerr();store.m=new Map();changed();applyRole();showGate(was?'out':'ask');return}
   store.role=s.data().rol;
-  const ok=['publicador','conductor','admin'].includes(store.role);
+  const ok=['publicador','conductor','admin','dev'].includes(store.role);
   if(!ok){stopTerr();store.m=new Map();changed();showGate('pend');return}
   store.mode='cloud';if(was!==store.role){stopTerr();applyRole()}
   showGate(null);startTerr();if(was&&was!==store.role&&ROL[was])toast(`Tu rol ahora es: ${ROL[store.role]}`,3500);if(ready)render()}
@@ -464,7 +465,7 @@ function renderPeople(){const me=store.user&&store.user.uid,ps=(store.people||[]
   const armB=(k,id,l)=>arm===k+id?`<button type="button" class="danger" data-${k}="${esc(id)}">¿Seguro?</button>`:`<button type="button" class="danger" data-${k}="${esc(id)}">${l}</button>`;
   let h='';
   if(req.length)h+=`<h3>Solicitudes (${req.length})</h3><ul class="pl">${req.map(p=>{const iv=p.inv&&invs.find(i=>i.id===p.inv);return`<li class="np"><div><b>${esc(p.nombre||'Sin nombre')}</b><span class="hint small">${esc(p.email||'')}</span><span class="hint small">${iv?`Invitación de ${esc(iv.por||'un anciano')} como ${ROL[iv.rol]}`:'Pidió acceso sin invitación'}</span></div><div class="acts">${lvSel('data-req',p.id,iv?iv.rol:'publicador',p.nombre||'')}<button type="button" class="dark" data-ok="${esc(p.id)}">Aceptar</button>${armB('no',p.id,'Rechazar')}</div></li>`}).join('')}</ul>`;
-  h+=`<h3>Miembros (${mem.length})</h3><ul class="pl">${mem.map(p=>`<li><div><b>${esc(p.nombre||'Sin nombre')}${p.id===me?' (tú)':''}</b><span class="hint small">${esc(p.email||'')}</span></div><div class="acts">${p.id===me?`<span class="hint small">${ROL[p.rol]||''}</span>`:lvSel('data-uid',p.id,p.rol,p.nombre||'')+armB('out',p.id,'Expulsar')}</div></li>`).join('')||'<li class="hint">Todavía no hay miembros.</li>'}</ul>`;
+  h+=`<h3>Miembros (${mem.length})</h3><ul class="pl">${mem.map(p=>`<li><div><b>${esc(p.nombre||'Sin nombre')}${p.id===me?' (tú)':''}</b><span class="hint small">${esc(p.email||'')}</span></div><div class="acts">${p.id===me||p.rol==='dev'?`<span class="hint small">${ROL[p.rol]||''}</span>`:lvSel('data-uid',p.id,p.rol,p.nombre||'')+armB('out',p.id,'Expulsar')}</div></li>`).join('')||'<li class="hint">Todavía no hay miembros.</li>'}</ul>`;
   if(free.length)h+=`<h3>Invitaciones sin usar</h3><ul class="pl">${free.map(i=>`<li><div><b>${esc(i.nombre||'Sin nombre')}</b><span class="hint small">${ROL[i.rol]||''} · ${fmtDay(i.creada)}</span></div><div class="acts"><button type="button" data-copy="${esc(i.id)}">Copiar enlace</button>${armB('anular',i.id,'Anular')}</div></li>`).join('')}</ul>`;
   h+=`<p class="hint small">Publicador: ${NIV.publicador} Capitán: ${NIV.conductor} Anciano: ${NIV.admin} Expulsar quita el acceso al instante; para volver, la persona tiene que pedirlo de nuevo.</p>`;
   $('plists').innerHTML=h}
