@@ -413,11 +413,11 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    map.setPaintProperty('tn-c','circle-radius',['interpolate',['linear'],['zoom'],12,['case',['==',['get','n'],cur||-1],17,['boolean',['feature-state','hov'],false],12,9],15,['case',['==',['get','n'],cur||-1],18,['boolean',['feature-state','hov'],false],15.5,12.5]]);
    map.setLayoutProperty('tn-t','text-size',['interpolate',['linear'],['zoom'],12,['case',['==',['get','n'],cur||-1],17,10],15,['case',['==',['get','n'],cur||-1],18,13]])}
  window.focus_=focus;
- focus=function(n,fromHash){const t=TT[n];if(!t)return;if(cur!==n)selBlock=null;cur=n;selPin=null;setHov(null);busy=true;
+ focus=function(n,fromHash,stay){const t=TT[n];if(!t)return;if(cur!==n)selBlock=null;cur=n;selPin=null;setHov(null);busy=!stay;
    showBn(false);refreshSel();drawP=0;map.setPaintProperty('sel','line-gradient',grad(selColor(),0));map.setPaintProperty('sel-h','line-gradient',grad(P.halo,0));
    setFade(String(n));
-   const cam=map.cameraForBounds(t.bb,{padding:pad()});focusZoom=cam.zoom;
-   const my=++tok;map.flyTo({...cam,duration:reduce?0:1000,curve:1.2,essential:true},{tok:my,kind:'focus',n});
+   const cam=map.cameraForBounds(t.bb,{padding:pad()});focusZoom=stay?Math.min(cam.zoom,map.getZoom()):cam.zoom;
+   const my=++tok;if(stay){drawSel();setTimeout(()=>{if(cur===n&&tok===my)showBn(true)},250)}else map.flyTo({...cam,duration:reduce?0:1000,curve:1.2,essential:true},{tok:my,kind:'focus',n});
    render();document.title=`Territorio ${n} · Territorios Ochagavía`;
    if(!fromHash&&location.hash!=='#territorio-'+n)history.replaceState(null,'','#territorio-'+n)};
  reset=function(keepView){if(!cur)return;cur=null;selBlock=null;busy=true;showBn(false);refreshSel();map.getSource('sel').setData(selData(null));setFade('all');
@@ -426,6 +426,10 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
  map.on('moveend',e=>{if(e.tok){if(e.tok!==tok)return;busy=false;if(e.kind==='focus'&&cur===e.n){drawSel();setTimeout(()=>{if(cur===e.n)showBn(true)},250)}}});
  map.on('zoomend',()=>{if(cur&&!busy&&map.getZoom()<focusZoom-1.15)reset()});
+ /* zoomed in close: the territory in the middle of the screen takes the focus */
+ const AUTOZ=15.6;
+ map.on('moveend',e=>{if(e.tok||busy||pinMode||map.getZoom()<AUTOZ)return;const p=pad(),c=map.getCanvas(),W=c.clientWidth,H=c.clientHeight;
+   const ll=map.unproject([(p.left+W-p.right)/2,(p.top+H-p.bottom)/2]);const t=terrAt([ll.lng,ll.lat]);if(t&&t!==cur)focus(t,false,true)});
  $('zin').onclick=()=>map.zoomIn({duration:250});$('zout').onclick=()=>map.zoomOut({duration:250});
  const setPinMode=on=>{pinMode=on;$('addpin').setAttribute('aria-pressed',String(on));map.getCanvas().style.cursor=on?'crosshair':'';if(on)toast('Toca el mapa donde quieras poner el punto.',0);else toastEl.hidden=true};
  $('addpin').onclick=()=>setPinMode(!pinMode);
