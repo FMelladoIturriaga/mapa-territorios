@@ -1,0 +1,58 @@
+rules_version = '2';
+// Reglas de seguridad de la app de territorios.
+// Roles: pendiente (no ve nada), publicador (solo ve), conductor (ve y marca), admin (además aprueba personas).
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // Versión mínima de la app: todos pueden leerla, nadie la escribe desde la app (se cambia en la consola).
+    match /config/app {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /congregaciones/{cid} {
+      function miembro() {
+        return request.auth != null
+          && exists(/databases/$(db)/documents/congregaciones/$(cid)/miembros/$(request.auth.uid));
+      }
+      function rol() {
+        return miembro()
+          ? get(/databases/$(db)/documents/congregaciones/$(cid)/miembros/$(request.auth.uid)).data.rol
+          : 'ninguno';
+      }
+      function aprobado() { return rol() in ['publicador', 'conductor', 'admin']; }
+      function puedeMarcar() { return rol() in ['conductor', 'admin']; }
+      function admin() { return rol() == 'admin'; }
+
+      allow read: if aprobado();
+      allow write: if false;
+
+      match /miembros/{uid} {
+        function propio() { return request.auth != null && request.auth.uid == uid; }
+        // Cada persona ve su propia ficha (para saber su rol); los admin ven a todos.
+        allow read: if propio() || admin();
+        // Al entrar por primera vez cada uno se crea a sí mismo, siempre como "pendiente".
+        allow create: if propio()
+          && request.resource.data.rol == 'pendiente'
+          && request.resource.data.keys().hasOnly(['nombre', 'email', 'foto', 'rol', 'desde'])
+          && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 100;
+        // Solo un admin cambia el rol de OTRA persona (así nadie se queda sin admin por error).
+        allow update: if admin() && !propio()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol'])
+          && request.resource.data.rol in ['pendiente', 'publicador', 'conductor', 'admin'];
+        // Quitar a alguien de la congregación (puede volver a pedir acceso y queda pendiente).
+        allow delete: if admin() && !propio();
+      }
+
+      // Un documento por territorio con todas sus marcas en el mapa "m".
+      match /territorios/{t} {
+        allow read: if aprobado();
+        allow create, update: if puedeMarcar()
+          && request.resource.data.keys().hasOnly(['m'])
+          && request.resource.data.m is map
+          && request.resource.data.m.size() <= 3000;
+        allow delete: if false;
+      }
+    }
+  }
+}

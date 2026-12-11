@@ -5,7 +5,14 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Territorios Ochagavía</title>
-<link rel="artifact-thumbnail" href="thumb.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f4f2ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121514" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Territorios">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <meta name="claude:search" content="Herramienta personal para organizar los 45 territorios de predicación de una congregación sobre las calles reales: números de manzana, marcar manzanas completas o a medias con fecha y nota, puntos propios, búsqueda por calle y dirección, filtros por avance.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -117,6 +124,27 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
 .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;line-height:1;color:#fff;font:800 10px "Schibsted Grotesk",sans-serif;flex:none}
 .streets{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:6px 0 0;list-style:none}
 .streets li{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13.5px}
+#gate,#upd{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#upd{z-index:50}
+.gcard{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.15)}
+.gcard h1{margin:0;font-size:22px}.gcard p{margin:0;line-height:1.45}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;min-height:48px}
+#net{position:fixed;top:64px;left:12px;z-index:12;padding:5px 12px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mut);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#net.off{border-color:#d9a13a;color:light-dark(#8a5a00,#f2c46b)}
+#people{position:fixed;inset:0;z-index:35;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.35)}
+.pcard{background:var(--paper);color:var(--ink);border-radius:16px;max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+#plist{list-style:none;margin:0;padding:0}
+#plist li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#plist li>div{display:flex;flex-direction:column;flex:1;min-width:160px}
+#plist li.np{background:color-mix(in srgb,#f2b632 14%,transparent);margin:0 -8px;padding:10px 8px;border-radius:10px}
+#plist select{font:15px "Schibsted Grotesk",sans-serif;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:0 8px}
+.acct{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
+.acb{display:flex;gap:6px}.acb button{min-height:36px;padding:0 10px;font-size:14px}
+.badge{font-style:normal;background:#c62828;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:4px}
+.inst{width:100%}
+.ro [data-nopass],.ro [data-allst]{display:none}
+#updgo{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#gate[hidden],#upd[hidden],#people[hidden],#net[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -141,6 +169,11 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
  <div class="body" id="body"></div>
 </section>
 <div class="attr">© OpenStreetMap</div>
+<div id="net" role="status" hidden></div>
+<div id="gate" hidden><div class="gcard" id="gbody"></div></div>
+<div id="upd" hidden role="alertdialog" aria-modal="true" aria-labelledby="updt"><div class="gcard"><h1 id="updt">Hay una actualización</h1><p>Para seguir usando la app hay que actualizarla. Tus marcas no se pierden.</p><button type="button" class="gbtn" id="updgo">Actualizar</button></div></div>
+<div id="people" hidden role="dialog" aria-modal="true" aria-labelledby="ptitle"><div class="pcard"><div class="edh"><h3 id="ptitle">Personas de la congregación</h3><button type="button" class="x" data-pclose aria-label="Cerrar">×</button></div><p class="hint small">Publicador: solo ve. Conductor: ve y marca. Administrador: además aprueba personas. Quien entra por primera vez queda Pendiente.</p><ul id="plist"></ul></div></div>
+<script src="firebase-config.js"></script>
 <script src="maplibre-gl.js"></script>
 <script>
 {
@@ -236,18 +269,102 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.slice(2)}`};
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
-/* ---------- storage: your account (db) or this device ---------- */
-const LS='ocha-marcas-v1';
-const store={m:new Map(),mode:'local',col:null};
-try{store.m=new Map(Object.entries(JSON.parse(localStorage.getItem(LS)||'{}')))}catch(e){}
+/* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
+const LS='ocha-marcas-v1',BUILD=2;
+const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
+const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Conductor',admin:'Administrador'};
+const store={m:new Map(),mode:'local',role:null,user:null,db:null,auth:null,cache:false,pend:false,lastSync:0,unsub:[],nPend:0};
+const localM=()=>{try{return new Map(Object.entries(JSON.parse(localStorage.getItem(LS)||'{}')))}catch(e){return new Map()}};
+store.m=localM();
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(store.m)))}catch(e){}};
-function put(id,doc){store.m.set(id,doc);if(store.mode==='db')store.col.doc(id).set(doc).catch(()=>toast('No se pudo guardar. Revisa tu conexión.'));else saveLocal();changed()}
-function del(id){store.m.delete(id);if(store.mode==='db')store.col.doc(id).delete().catch(()=>toast('No se pudo borrar.'));else saveLocal();changed()}
-(async()=>{try{if(!window.claude||!claude.use)return;const db=await claude.use('db');if(!db)return;const u=await claude.use('user');const id=u&&await u.id();if(!id)return;
-  const col=db.collection('data/users/'+id);store.col=col;
-  col.onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;const local=store.mode==='local'?store.m:null;store.mode='db';store.m=new Map(s.docs.map(d=>[d.id,d.data()]));
-    if(local&&local.size&&!s.docs.length){for(const[k,v]of local){store.m.set(k,v);col.doc(k).set(v).catch(()=>{})}}
-    changed()},()=>{})}catch(e){}})();
+const cloud=()=>store.mode==='cloud';
+const canEdit=()=>!cloud()||store.role==='conductor'||store.role==='admin';
+const isAdmin=()=>cloud()&&store.role==='admin';
+const roOK=()=>{if(canEdit())return true;toast('Solo conductores y administradores pueden marcar.');return false};
+const terrOf=v=>{if(v.k==='b')return v.t;const p=[v.x,v.y];for(const t of Object.values(TT))if(inT(t.n,p))return t.n;return 0};
+const tref=t=>FBX.doc(store.db,`congregaciones/${CID}/territorios/${t}`);
+const cloudErr=e=>{toast(e&&e.code==='permission-denied'?'No tienes permiso para marcar.':'No se pudo guardar. Revisa tu conexión.',3500)};
+function cloudSet(id,v){const t=terrOf(v),val={...v,por:(store.user&&store.user.displayName)||'',uid:store.user?store.user.uid:''};
+  FBX.setDoc(tref(t),{m:{[id]:val}},{mergeFields:[new FBX.FieldPath('m',id)]}).catch(cloudErr)}
+function cloudDel(id,v){FBX.updateDoc(tref(terrOf(v)),new FBX.FieldPath('m',id),FBX.deleteField()).catch(cloudErr)}
+function persist(id){const v=store.m.get(id);if(cloud()){if(v)cloudSet(id,v)}else saveLocal()}
+function put(id,doc){if(!roOK()){render();return}store.m.set(id,doc);if(cloud())cloudSet(id,doc);else saveLocal();changed()}
+function del(id){if(!roOK()){render();return}const v=store.m.get(id);store.m.delete(id);if(cloud()){if(v)cloudDel(id,v)}else saveLocal();changed()}
+/* gate: login / waiting for approval */
+const gate=$('gate'),gbody=$('gbody');
+function showGate(kind){if(!kind){gate.hidden=true;return}gate.hidden=false;const u=store.user;
+  if(kind==='login')gbody.innerHTML=`<h1>Territorios Ochagavía</h1><p>Entra con tu cuenta de Google para ver los territorios de la congregación y las marcas del grupo en vivo.</p><button type="button" class="gbtn" data-login><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4.1H24v7.7h12c-.3 2-1.6 4.9-4.6 6.9l7.1 5.5C42.8 36.6 45 31 45 24.5z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-7.1-5.5c-1.9 1.3-4.4 2.2-7.5 2.2-5.8 0-10.6-3.8-12.4-9.1l-7.3 5.7C7.9 41.1 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.6 28.2c-.5-1.4-.7-2.8-.7-4.2s.3-2.9.7-4.2l-7.3-5.7C2.8 17.1 2 20.4 2 24s.8 6.9 2.3 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.7c4.1 0 6.9 1.8 8.5 3.3l6.3-6.1C35 4.3 30 2 24 2 15.4 2 7.9 6.9 4.3 14.1l7.3 5.7c1.8-5.3 6.6-9.1 12.4-9.1z"/></svg>Entrar con Google</button>${installHint()}`;
+  else if(kind==='pend')gbody.innerHTML=`<h1>Esperando aprobación</h1><p>Hola${u&&u.displayName?', '+esc(u.displayName.split(' ')[0]):''}. Tu solicitud llegó. Un administrador de la congregación tiene que aprobarte; cuando lo haga, esta pantalla se abre sola.</p><p class="hint small">${esc(u&&u.email||'')}</p><button type="button" data-logout>Salir</button>`;
+  else gbody.innerHTML=`<h1>Territorios Ochagavía</h1><p>Conectando…</p>`}
+gate.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('login' in b.dataset)login(b);else if('logout' in b.dataset)logout();else if('install' in b.dataset)doInstall()});
+async function login(b){b.disabled=true;const A=FBX,pr=new A.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
+  try{await A.signInWithPopup(store.auth,pr)}catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))return A.signInWithRedirect(store.auth,pr);if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')toast('No se pudo entrar. Intenta de nuevo.',3500)}finally{b.disabled=false}}
+function stopCloud(){for(const u of store.unsub)u();store.unsub=[];if(store.memUnsub){store.memUnsub();store.memUnsub=null}if(store.peopleUnsub){store.peopleUnsub();store.peopleUnsub=null}}
+async function logout(){stopCloud();store.role=null;store.m=new Map();try{await FBX.signOut(store.auth)}catch(e){}changed();showGate('login')}
+function startTerr(){if(store.unsub.length)return;const A=FBX;
+  store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/territorios`),{includeMetadataChanges:true},s=>{
+    store.cache=s.metadata.fromCache;store.pend=s.metadata.hasPendingWrites;if(!store.cache)store.lastSync=Date.now();
+    if(s.docChanges().length||!store.loaded){store.loaded=true;const m=new Map();for(const d of s.docs){const o=d.data().m||{};for(const k in o)m.set(k,o[k])}store.m=m;changed()}
+    netUI();document.dispatchEvent(new CustomEvent('terr-sync',{detail:{cache:store.cache,pend:store.pend,n:store.m.size}}))},e=>{if(e.code==='permission-denied')return;toast('Se perdió la conexión con la congregación.',3500)}));
+  if(store.role==='admin')store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/miembros`),s=>{store.people=s.docs.map(d=>({id:d.id,...d.data()}));store.nPend=store.people.filter(p=>p.rol==='pendiente').length;if(!$('people').hidden)renderPeople();if(ready&&!cur&&!selPin)render()},()=>{}))}
+function onMember(s){const was=store.role;
+  if(!s.exists()){store.role='pendiente';if(!s.metadata.fromCache){const u=store.user;FBX.setDoc(s.ref,{nombre:(u.displayName||u.email||'').slice(0,100),email:u.email||'',foto:u.photoURL||'',rol:'pendiente',desde:Date.now()}).catch(()=>{})}}
+  else store.role=s.data().rol;
+  const ok=['publicador','conductor','admin'].includes(store.role);
+  if(!ok){stopTerr();store.m=new Map();changed();showGate('pend');return}
+  if(was!==store.role){stopTerr();applyRole()}
+  store.mode='cloud';showGate(null);startTerr();if(was&&was!==store.role&&ROL[was])toast(`Tu rol ahora es: ${ROL[store.role]}`,3500);if(ready)render()}
+function stopTerr(){for(const u of store.unsub)u();store.unsub=[];store.loaded=false}
+function applyRole(){document.body.classList.toggle('ro',!canEdit());$('addpin').hidden=!canEdit()}
+async function initCloud(){if(!CFG.firebase)return;showGate('wait');
+  try{await new Promise((ok,ko)=>{if(window.FBX)return ok();const s=document.createElement('script');s.src='fb.js?v='+BUILD;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}catch(e){gbody.innerHTML='<h1>Sin conexión</h1><p>Se necesita internet la primera vez que abres la app.</p>';return}
+  const A=FBX,app=A.initializeApp(CFG.firebase);
+  store.auth=A.initializeAuth(app,{persistence:[A.indexedDBLocalPersistence,A.browserLocalPersistence],popupRedirectResolver:A.browserPopupRedirectResolver});
+  store.db=A.initializeFirestore(app,{localCache:A.persistentLocalCache({tabManager:A.persistentMultipleTabManager()})});
+  if(CFG.emulador){A.connectAuthEmulator(store.auth,'http://127.0.0.1:9099',{disableWarnings:true});A.connectFirestoreEmulator(store.db,'127.0.0.1',8080);window.__emuLogin=j=>A.signInWithCredential(store.auth,A.GoogleAuthProvider.credential(JSON.stringify(j)))}
+  A.getRedirectResult(store.auth).catch(()=>toast('No se pudo entrar. Intenta de nuevo.',3500));
+  A.onSnapshot(A.doc(store.db,'config/app'),s=>{const v=s.exists()&&s.data().minBuild;if(v>BUILD)needUpd()},()=>{});
+  A.onAuthStateChanged(store.auth,u=>{store.user=u;if(store.memUnsub){store.memUnsub();store.memUnsub=null}
+    if(!u){stopTerr();store.role=null;store.mode='local';store.m=new Map();changed();showGate('login');return}
+    showGate('wait');store.memUnsub=A.onSnapshot(A.doc(store.db,`congregaciones/${CID}/miembros/${u.uid}`),onMember,()=>showGate('pend'))})}
+/* connection status */
+let netT=0;
+function netUI(){const el=$('net');clearTimeout(netT);if(!cloud()){el.hidden=true;return}
+  const off=!navigator.onLine||store.cache,hm=store.lastSync?new Date(store.lastSync).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
+  const txt=off?`Sin conexión${hm?` · actualizado a las ${hm}`:''}${store.pend?' · cambios por enviar':''}`:store.pend?'Enviando cambios…':'';
+  if(!txt){el.hidden=true;return}netT=setTimeout(()=>{el.textContent=txt;el.classList.toggle('off',off);el.hidden=false},off?2500:1200)}
+addEventListener('online',netUI);addEventListener('offline',netUI);
+/* mandatory updates */
+let updShown=false;
+function needUpd(){if(updShown)return;updShown=true;$('upd').hidden=false}
+async function checkUpd(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.build>BUILD)needUpd()}catch(e){}}
+$('updgo').onclick=async()=>{const b=$('updgo');b.disabled=true;b.textContent='Actualizando…';
+  if(store.db)await Promise.race([FBX.waitForPendingWrites(store.db).catch(()=>{}),new Promise(r=>setTimeout(r,6000))]);
+  try{for(const k of await caches.keys())if(k.startsWith('app-'))await caches.delete(k);const g=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(g)await g.unregister()}catch(e){}
+  const u=new URL(location.href);u.searchParams.set('u',Date.now());location.replace(u)};
+{const u=new URL(location.href);if(u.searchParams.has('u')){u.searchParams.delete('u');history.replaceState(null,'',u)}}
+checkUpd();setInterval(checkUpd,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});addEventListener('online',checkUpd);
+if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* install */
+let instEv=null;const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(ready&&!cur&&!selPin)render();if(!gate.hidden&&gbody.querySelector('[data-login]'))showGate('login')});
+function installHint(){if(standalone)return'';if(instEv)return'<button type="button" data-install class="inst">Instalar la app en este equipo</button>';if(isIOS)return'<p class="hint small">Para tenerla como app en iPhone: toca Compartir y luego «Agregar a inicio».</p>';return''}
+async function doInstall(){if(!instEv)return;instEv.prompt();await instEv.userChoice.catch(()=>{});instEv=null;render()}
+/* people (admins) */
+function renderPeople(){const me=store.user&&store.user.uid,ps=(store.people||[]).slice().sort((a,b)=>(a.rol==='pendiente'?0:1)-(b.rol==='pendiente'?0:1)||String(a.nombre).localeCompare(b.nombre));
+  $('plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.rol==='pendiente'?'np':''}"><div><b>${esc(p.nombre||'Sin nombre')}</b><span class="hint small">${esc(p.email||'')}${p.id===me?' · tú':''}</span></div>${p.id===me?`<span class="hint small">${ROL[p.rol]}</span>`:`<select data-uid="${esc(p.id)}" aria-label="Rol de ${esc(p.nombre||'')}">${Object.entries(ROL).map(([k,l])=>`<option value="${k}"${p.rol===k?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="danger" data-quitar="${esc(p.id)}" aria-label="Quitar a ${esc(p.nombre||'')}">Quitar</button>`}</li>`).join(''):'<li>No hay personas todavía.</li>'}
+$('people').addEventListener('change',e=>{const s=e.target.closest('select[data-uid]');if(!s)return;FBX.updateDoc(FBX.doc(store.db,`congregaciones/${CID}/miembros/${s.dataset.uid}`),{rol:s.value}).then(()=>toast('Rol actualizado')).catch(()=>toast('No se pudo cambiar el rol.'))});
+let quitArm=null;
+$('people').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('pclose' in b.dataset){$('people').hidden=true;return}
+  if(b.dataset.quitar){if(quitArm!==b.dataset.quitar){quitArm=b.dataset.quitar;b.textContent='¿Seguro?';setTimeout(()=>{quitArm=null;renderPeople()},3000);return}quitArm=null;FBX.deleteDoc(FBX.doc(store.db,`congregaciones/${CID}/miembros/${b.dataset.quitar}`)).then(()=>toast('Persona quitada')).catch(()=>toast('No se pudo quitar.'))}});
+/* move marks saved only on this phone into the congregation */
+function migrate(){const loc=localM();let n=0;for(const[k,v]of loc){const c=store.m.get(k);if(!c||(v.ts||0)>(c.ts||0)){store.m.set(k,v);cloudSet(k,v);n++}}
+  try{localStorage.setItem(LS+'-respaldo',localStorage.getItem(LS)||'{}');localStorage.removeItem(LS)}catch(e){}changed();toast(n?`${n} marcas subidas a la congregación.`:'Ya estaban todas en la congregación.',3500)}
+function acctHTML(){let h='';if(cloud()&&store.user){h+=`<div class="acct"><span><b>${esc(store.user.displayName||store.user.email||'')}</b> · ${ROL[store.role]||''}</span><span class="acb">${isAdmin()?`<button type="button" data-people>Personas${store.nPend?` <i class="badge">${store.nPend}</i>`:''}</button>`:''}<button type="button" data-logout>Salir</button></span></div>`;
+  if(canEdit()){const n=localM().size;if(n)h+=`<div class="cand"><div><b>${n} marcas guardadas solo en este teléfono</b><span class="hint small">Súbelas para que el grupo las vea.</span></div><button type="button" class="nopbtn mig" data-migrate>Subir</button></div>`}}
+  return h+installHint()}
+const editing=()=>{const a=document.activeElement;return a&&body.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
+initCloud();
 const mark=(t,n)=>store.m.get(`b-${t}-${n}`);
 const pinsFC=()=>({type:'FeatureCollection',features:[...store.m.entries()].filter(([k,v])=>v&&v.k==='p').map(([k,v])=>({type:'Feature',properties:{id:k,ty:v.ty,addr:v.addr||''},geometry:{type:'Point',coordinates:[v.x,v.y]}}))});
 const unflat=a=>{const r=[];for(let i=0;i+1<a.length;i+=2)r.push([a[i],a[i+1]]);return r};
@@ -275,13 +392,13 @@ function trimHouse(ring,p,street){const kx=Math.cos(LAT*Math.PI/180)*111320,ky=1
   const as=R.map(alo),minA=Math.min(...as),maxA=Math.max(...as),pa=alo([0,0]);
   if(R.length>=3&&maxA-minA>20){R=clipPoly(R,v=>alo(v)-(pa-8));R=clipPoly(R,v=>(pa+8)-alo(v))}
   if(R.length<3)return ring;const o=R.map(toLL);o.push(o[0]);return o}
-function newPin(p,ty,addr){let fp=houseNear(p);const ad=addr||addrNear(p);if(fp){const st=(ad.match(/^(.*\D)\s+\d+\s*$/)||[])[1];fp=trimHouse(fp,p,st&&SI.streets.some(([k])=>k===norm(st.trim()))?st.trim():null)}const id='p-'+Date.now().toString(36);
+function newPin(p,ty,addr){if(!roOK())return null;let fp=houseNear(p);const ad=addr||addrNear(p);if(fp){const st=(ad.match(/^(.*\D)\s+\d+\s*$/)||[])[1];fp=trimHouse(fp,p,st&&SI.streets.some(([k])=>k===norm(st.trim()))?st.trim():null)}const id='p-'+Date.now().toString(36);
   put(id,{k:'p',x:+p[0].toFixed(6),y:+p[1].toFixed(6),ty:ty||(fp?'notocar':'volver'),note:'',addr:addr||addrNear(p),fp:fp?fp.flatMap(c=>[+c[0].toFixed(6),+c[1].toFixed(6)]):null,ts:Date.now()});
   selPin=id;addrCand=null;render();openSheet(true);return id}
 function stats(t){const T=TT[t];let done=0,half=0,last='';for(let n=1;n<=T.nb;n++){const m=mark(t,n);if(m){if(m.st==='done')done++;else if(m.st==='half')half++;if(m.d&&m.d>last)last=m.d}}return{done,half,total:T.nb,last}}
 let map,ready=false;
 function changed(){if(!ready)return;for(const f of D.terr.bn.features){const m=mark(f.properties.t,f.properties.n);f.properties.st=m?m.st:'todo'}
-  map.getSource('bn').setData(D.terr.bn);for(const f of D.mz.features){const m=mark(f.properties.t,f.properties.n);f.properties.st=m?m.st:'todo'}map.getSource('mz').setData(D.mz);map.getSource('pins').setData(pinsFC());map.getSource('nop').setData(nopFC());applyMatch();render()}
+  map.getSource('bn').setData(D.terr.bn);for(const f of D.mz.features){const m=mark(f.properties.t,f.properties.n);f.properties.st=m?m.st:'todo'}map.getSource('mz').setData(D.mz);map.getSource('pins').setData(pinsFC());map.getSource('nop').setData(nopFC());applyMatch();if(!editing())render()}
 /* ---------- panel ---------- */
 const PT={volver:['V','#1a73e8','Volver'],notocar:['X','#c62828','No pasar'],perro:['Pe','#8d6e63','Perro'],otro:['•','#6a4fb3','Otro']};
 const ST={todo:'Pendiente',half:'A medias',done:'Completa'};
@@ -295,21 +412,22 @@ function render0(){mzSel();
  if(cur)return renderTerr();
  let D0=0,H0=0,N0=0;for(const t of Object.values(TT)){const s=stats(t.n);D0+=s.done;H0+=s.half;N0+=s.total}
  $('peek').textContent=`${D0} de ${N0} manzanas completas`;
- body.innerHTML=`<div class="ph"><h1>Territorios Ochagavía</h1><p class="hint">${D0} de ${N0} manzanas completas${H0?` · ${H0} a medias`:''}</p></div>
+ body.innerHTML=`<div class="ph"><h1>Territorios Ochagavía</h1><p class="hint">${D0} de ${N0} manzanas completas${H0?` · ${H0} a medias`:''}</p></div>${acctHTML()}
  <div class="chips" role="group" aria-label="Filtrar territorios">${Object.entries(FIL).map(([k,v])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${filt===k}">${v}</button>`).join('')}</div>
  <div class="grid">${Object.values(TT).map(t=>{const s=stats(t.n);const dim=(match&&!match.has(t.n))||!passF(t.n);return`<button type="button" class="tb${dim?' dim':''}" data-n="${t.n}" style="--c:${t.c};--r:${t.r}" aria-label="Territorio ${t.n}, ${s.done} de ${s.total} completas"><span>${t.n}</span>${bar(s)}</button>`}).join('')}</div>
  <details class="leg"><summary>Lugares de interés y marcas</summary><div class="legend">${LEG.map(k=>PK[k]).map(k=>`<span><span class="dot" style="background:${k[1]}">${esc(k[0])}</span>${esc(k[2])}</span>`).join('')}${Object.values(PT).map(k=>`<span><span class="dot" style="background:${k[1]}">${esc(k[0])}</span>Tu punto: ${esc(k[2])}</span>`).join('')}</div></details>
- <p class="note">${store.mode==='db'?'Tus marcas son privadas y se guardan en tu cuenta, así las ves en el teléfono y en el computador.':'Tus marcas se guardan en este dispositivo.'} Territorios según el mapa de la congregación (Rev. 2, 2019). Calles © colaboradores de OpenStreetMap.</p>`;
+ <p class="note">${cloud()?'Las marcas se comparten en vivo con la congregación.':'Tus marcas se guardan en este dispositivo.'} Territorios según el mapa de la congregación (Rev. 2, 2019). Calles © colaboradores de OpenStreetMap.</p>`;
 }
 function renderTerr(){const t=TT[cur],s=stats(cur);
  $('peek').textContent=`Territorio ${cur} · ${s.done}/${s.total} completas`;
  const st=(t.s||'').split(', ').filter(Boolean);
  let ed='';
  if(selBlock){const m=mark(cur,selBlock)||{};const v=m.st||'todo';
+  if(!canEdit())ed=`<div class="ed" id="ed"><div class="edh"><h3>Manzana ${selBlock}</h3><button type="button" class="x" data-close aria-label="Cerrar">×</button></div><p><b>${ST[v]}</b>${m.d?` · ${fmtD(m.d)}`:''}</p>${m.note?`<p class="hint">${esc(m.note)}</p>`:''}${m.por?`<p class="hint small">Marcó: ${esc(m.por)}</p>`:''}</div>`;else
   ed=`<div class="ed" id="ed"><div class="edh"><h3>Manzana ${selBlock}</h3><button type="button" class="x" data-close aria-label="Cerrar">×</button></div>
   <div class="seg" role="group" aria-label="Estado">${Object.entries(ST).map(([k,l])=>`<button type="button" data-st="${k}" class="s-${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>
   <label class="fl">Fecha<input type="date" id="bd" value="${esc(m.d||'')}" max="${today()}"></label>
-  <label class="fl">Nota<textarea id="bnote" maxlength="200" rows="2" placeholder="Ej: volver en la tarde">${esc(m.note||'')}</textarea></label></div>`}
+  <label class="fl">Nota<textarea id="bnote" maxlength="200" rows="2" placeholder="Ej: volver en la tarde">${esc(m.note||'')}</textarea></label>${m.por?`<p class="hint small">Última marca: ${esc(m.por)}</p>`:''}</div>`}
  const pins=[...store.m.entries()].filter(([k,v])=>v.k==='p'&&inT(cur,[v.x,v.y]));
  body.innerHTML=`<div class="th"><span class="sw" style="background:color-mix(in srgb, ${t.c} 40%, var(--paper));border-color:${t.r}">${cur}</span><div><h2>Territorio ${cur}</h2><p class="hint">${s.done} de ${s.total} completas${s.half?` · ${s.half} a medias`:''}${s.last?` · último: ${fmtD(s.last)}`:''}</p></div></div>
  ${bar(s)}
@@ -319,11 +437,12 @@ function renderTerr(){const t=TT[cur],s=stats(cur);
  <p class="hint small">Toca un número aquí o en el mapa para marcarlo.</p>
  ${ed}
  <div class="row"><button type="button" data-allst="done">Marcar todo completo</button><button type="button" data-allst="todo">Reiniciar</button></div>
- ${pins.length?`<h3>Tus puntos</h3><ul class="pins">${pins.map(([k,v])=>`<li><button type="button" data-pin="${esc(k)}"><span class="dot" style="background:${PT[v.ty]?PT[v.ty][1]:'#777'}">${esc(PT[v.ty]?PT[v.ty][0]:'•')}</span>${esc(PT[v.ty]?PT[v.ty][2]:'Punto')}${v.addr?` · ${esc(v.addr)}`:''}${v.note?` · ${esc(v.note)}`:''}</button></li>`).join('')}</ul>`:''}
+ ${pins.length?`<h3>${cloud()?'Puntos':'Tus puntos'}</h3><ul class="pins">${pins.map(([k,v])=>`<li><button type="button" data-pin="${esc(k)}"><span class="dot" style="background:${PT[v.ty]?PT[v.ty][1]:'#777'}">${esc(PT[v.ty]?PT[v.ty][0]:'•')}</span>${esc(PT[v.ty]?PT[v.ty][2]:'Punto')}${v.addr?` · ${esc(v.addr)}`:''}${v.note?` · ${esc(v.note)}`:''}</button></li>`).join('')}</ul>`:''}
  <details class="leg"><summary>${st.length} calles</summary><ul class="streets">${st.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`;
 }
 function renderPin(){const v=store.m.get(selPin);
  const ttl=v.ty==='notocar'?(v.fp?'Casa NO PASAR':'NO PASAR'):'Tu punto';$('peek').textContent=ttl;
+ if(!canEdit()){body.innerHTML=`<div class="ed"><div class="edh"><h3>${ttl}</h3><button type="button" class="x" data-closepin aria-label="Cerrar">×</button></div><p><b>${esc(PT[v.ty]?PT[v.ty][2]:'Punto')}</b>${v.addr?` · ${esc(v.addr)}`:''}</p>${v.note?`<p class="hint">${esc(v.note)}</p>`:''}${v.por?`<p class="hint small">Marcó: ${esc(v.por)}</p>`:''}</div>`;return}
  body.innerHTML=`<div class="ed"><div class="edh"><h3>${ttl}</h3><button type="button" class="x" data-closepin aria-label="Cerrar">×</button></div>
  <div class="seg" role="group" aria-label="Tipo">${Object.entries(PT).map(([k,p])=>`<button type="button" data-ty="${k}" aria-pressed="${v.ty===k}">${p[2]}</button>`).join('')}</div>
  <label class="fl">Dirección o número de casa<input id="paddr" maxlength="60" value="${esc(v.addr||'')}" placeholder="Ej: Cayumapu 2776" autocomplete="off"></label>
@@ -332,6 +451,10 @@ function renderPin(){const v=store.m.get(selPin);
  <div class="row"><button type="button" data-closepin>Listo</button><button type="button" class="danger" data-delpin>Borrar punto</button></div></div>`}
 let delArm=0;
 body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if('people' in b.dataset){$('people').hidden=false;renderPeople();return}
+ if('logout' in b.dataset){logout();return}
+ if('migrate' in b.dataset){migrate();return}
+ if('install' in b.dataset){doInstall();return}
  if('nopass' in b.dataset&&addrCand){newPin(addrCand.p,'notocar',addrCand.label);toast('Casa marcada como NO PASAR.')}
  else if(b.dataset.f){filt=b.dataset.f;applyMatch();render()}
  else if(b.dataset.n&&b.classList.contains('tb'))focus(+b.dataset.n);
@@ -351,8 +474,8 @@ body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
 });
 body.addEventListener('change',e=>{if(e.target.id==='bd'&&selBlock){const id=`b-${cur}-${selBlock}`,m=store.m.get(id)||{st:'done'};put(id,{k:'b',t:cur,n:selBlock,st:m.st==='todo'?'done':m.st,d:e.target.value,note:m.note||'',ts:Date.now()})}});
 let noteT=0;
-body.addEventListener('input',e=>{const el=e.target;if(el.id==='bnote'&&selBlock){clearTimeout(noteT);const t=cur,n=selBlock;noteT=setTimeout(()=>{const id=`b-${t}-${n}`,m=store.m.get(id)||{st:'todo',d:''};const v=el.value.trim();if(!v&&m.st==='todo')del(id);else{store.m.set(id,{k:'b',t,n,st:m.st||'todo',d:m.d||'',note:v,ts:Date.now()});if(store.mode==='db')store.col.doc(id).set(store.m.get(id)).catch(()=>toast('No se pudo guardar.'));else saveLocal()}},700)}
- if((el.id==='pnote'||el.id==='paddr')&&selPin){clearTimeout(noteT);const id=selPin,fld=el.id==='pnote'?'note':'addr';noteT=setTimeout(()=>{const v=store.m.get(id);if(!v)return;store.m.set(id,{...v,[fld]:el.value.trim(),ts:Date.now()});if(fld==='addr'&&ready)map.getSource('pins').setData(pinsFC());if(store.mode==='db')store.col.doc(id).set(store.m.get(id)).catch(()=>toast('No se pudo guardar.'));else saveLocal()},700)}});
+body.addEventListener('input',e=>{const el=e.target;if(el.id==='bnote'&&selBlock){clearTimeout(noteT);const t=cur,n=selBlock;noteT=setTimeout(()=>{const id=`b-${t}-${n}`,m=store.m.get(id)||{st:'todo',d:''};const v=el.value.trim();if(!v&&m.st==='todo')del(id);else{store.m.set(id,{k:'b',t,n,st:m.st||'todo',d:m.d||'',note:v,ts:Date.now()});persist(id)}},700)}
+ if((el.id==='pnote'||el.id==='paddr')&&selPin){clearTimeout(noteT);const id=selPin,fld=el.id==='pnote'?'note':'addr';noteT=setTimeout(()=>{const v=store.m.get(id);if(!v)return;store.m.set(id,{...v,[fld]:el.value.trim(),ts:Date.now()});if(fld==='addr'&&ready)map.getSource('pins').setData(pinsFC());persist(id)},700)}});
 /* sheet open/close (phone) */
 const openSheet=o=>{const h0=sheet.getBoundingClientRect().height,was=sheet.classList.contains('open');sheet.style.height='';sheet.classList.toggle('open',o);$('handle').setAttribute('aria-expanded',String(o));$('hcue').textContent=o?'Ver mapa':'Ver panel';
  if(ready&&cur&&!wide()&&was!==o)setTimeout(()=>{const dh=sheet.getBoundingClientRect().height-h0;if(Math.abs(dh)>40)map.panBy([0,dh/2],{duration:reduce?0:350})},330)};
