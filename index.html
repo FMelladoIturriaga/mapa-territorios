@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Territorios Ochagavía</title>
+<title>Senda · Territorios Ochagavía</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f4f2ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121514" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Territorios">
+<meta name="apple-mobile-web-app-title" content="Senda">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="claude:search" content="Herramienta personal para organizar los 45 territorios de predicación de una congregación sobre las calles reales: números de manzana, marcar manzanas completas o a medias con fecha y nota, puntos propios, búsqueda por calle y dirección, filtros por avance.">
@@ -270,7 +270,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=2;
+const LS='ocha-marcas-v1',BUILD=3;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Conductor',admin:'Administrador'};
 const store={m:new Map(),mode:'local',role:null,user:null,db:null,auth:null,cache:false,pend:false,lastSync:0,unsub:[],nPend:0};
@@ -293,9 +293,9 @@ function del(id){if(!roOK()){render();return}const v=store.m.get(id);store.m.del
 /* gate: login / waiting for approval */
 const gate=$('gate'),gbody=$('gbody');
 function showGate(kind){if(!kind){gate.hidden=true;return}gate.hidden=false;const u=store.user;
-  if(kind==='login')gbody.innerHTML=`<h1>Territorios Ochagavía</h1><p>Entra con tu cuenta de Google para ver los territorios de la congregación y las marcas del grupo en vivo.</p><button type="button" class="gbtn" data-login><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4.1H24v7.7h12c-.3 2-1.6 4.9-4.6 6.9l7.1 5.5C42.8 36.6 45 31 45 24.5z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-7.1-5.5c-1.9 1.3-4.4 2.2-7.5 2.2-5.8 0-10.6-3.8-12.4-9.1l-7.3 5.7C7.9 41.1 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.6 28.2c-.5-1.4-.7-2.8-.7-4.2s.3-2.9.7-4.2l-7.3-5.7C2.8 17.1 2 20.4 2 24s.8 6.9 2.3 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.7c4.1 0 6.9 1.8 8.5 3.3l6.3-6.1C35 4.3 30 2 24 2 15.4 2 7.9 6.9 4.3 14.1l7.3 5.7c1.8-5.3 6.6-9.1 12.4-9.1z"/></svg>Entrar con Google</button>${installHint()}`;
+  if(kind==='login')gbody.innerHTML=`<h1>Senda</h1><p class="hint">Territorios Ochagavía</p><p>Entra con tu cuenta de Google para ver los territorios de la congregación y las marcas del grupo en vivo.</p><button type="button" class="gbtn" data-login><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4.1H24v7.7h12c-.3 2-1.6 4.9-4.6 6.9l7.1 5.5C42.8 36.6 45 31 45 24.5z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-7.1-5.5c-1.9 1.3-4.4 2.2-7.5 2.2-5.8 0-10.6-3.8-12.4-9.1l-7.3 5.7C7.9 41.1 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.6 28.2c-.5-1.4-.7-2.8-.7-4.2s.3-2.9.7-4.2l-7.3-5.7C2.8 17.1 2 20.4 2 24s.8 6.9 2.3 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.7c4.1 0 6.9 1.8 8.5 3.3l6.3-6.1C35 4.3 30 2 24 2 15.4 2 7.9 6.9 4.3 14.1l7.3 5.7c1.8-5.3 6.6-9.1 12.4-9.1z"/></svg>Entrar con Google</button>${installHint()}`;
   else if(kind==='pend')gbody.innerHTML=`<h1>Esperando aprobación</h1><p>Hola${u&&u.displayName?', '+esc(u.displayName.split(' ')[0]):''}. Tu solicitud llegó. Un administrador de la congregación tiene que aprobarte; cuando lo haga, esta pantalla se abre sola.</p><p class="hint small">${esc(u&&u.email||'')}</p><button type="button" data-logout>Salir</button>`;
-  else gbody.innerHTML=`<h1>Territorios Ochagavía</h1><p>Conectando…</p>`}
+  else gbody.innerHTML=`<h1>Senda</h1><p>Conectando…</p>`}
 gate.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('login' in b.dataset)login(b);else if('logout' in b.dataset)logout();else if('install' in b.dataset)doInstall()});
 async function login(b){b.disabled=true;const A=FBX,pr=new A.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
   try{await A.signInWithPopup(store.auth,pr)}catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))return A.signInWithRedirect(store.auth,pr);if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')toast('No se pudo entrar. Intenta de nuevo.',3500)}finally{b.disabled=false}}

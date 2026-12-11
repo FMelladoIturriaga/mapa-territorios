@@ -1,6 +1,6 @@
-# Mapa de territorios
+# Senda
 
-App web instalable (PWA) con los 45 territorios de la congregación sobre las calles reales: ubicación en vivo, marcas de manzanas y casas NO PASAR. Calles © colaboradores de OpenStreetMap; huellas de edificios de Overture Maps.
+Senda (Proverbios 4:18) es una app web instalable (PWA). Su primera parte es el mapa de territorios de la congregación Ochagavía: con los 45 territorios de la congregación sobre las calles reales: ubicación en vivo, marcas de manzanas y casas NO PASAR. Calles © colaboradores de OpenStreetMap; huellas de edificios de Overture Maps.
 
 Sin configurar Firebase funciona como siempre: las marcas quedan solo en el teléfono. Con Firebase configurado, las marcas se comparten en vivo con las personas aprobadas, según su rol.
 
@@ -16,6 +16,8 @@ Sin configurar Firebase funciona como siempre: las marcas quedan solo en el tel�
 Las reglas de seguridad (`dev/firestore.rules`) hacen cumplir esto en el servidor.
 
 ## Puesta en marcha (una vez)
+
+El proyecto Firebase `senda-ochagavia` ya está creado (pasos 1 a 6 hechos el 11 dic 2026). Referencia por si hay que repetirlo:
 
 1. Entra a <https://console.firebase.google.com> con tu cuenta de Google y crea un proyecto (plan Spark, gratis). Google Analytics no hace falta.
 2. **Authentication** → Comenzar → Método de acceso → **Google** → Habilitar.
