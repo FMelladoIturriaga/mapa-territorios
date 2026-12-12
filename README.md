@@ -79,3 +79,7 @@ En el computador, `http://localhost:8000/?emu=1` usa el emulador en vez del proy
 - `config/app`: `minBuild`.
 
 Las formas de los territorios y calles (`*.json`) están en este repositorio, que es público. Las marcas y las casas NO PASAR solo viven en Firestore, detrás del inicio de sesión.
+
+## Temas
+
+Menú ☰ → Configuración → Tema: **Oscuro** (por defecto, grises grafito sin tinte azul) o **Claro**. Se guarda en el teléfono (`localStorage` `senda-tema`) y se aplica antes de pintar la página. Los colores del mapa están en `PAL` (index.html) y los de la interfaz en las variables `light-dark()` de `:root`.
