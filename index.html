@@ -212,6 +212,7 @@ button:disabled{opacity:.45;cursor:default}
 .edmsg[hidden]{display:none}.edmsg.err{background:light-dark(#fde8e6,#5c1f1b);color:light-dark(#a3190f,#ffd7d2)}.edmsg.warn{background:light-dark(#fff3d6,#4a3a12);color:light-dark(#6b4c00,#ffe3a3)}
 .edcap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;padding:5px;background:var(--paper);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.26);max-width:calc(100vw - 24px);pointer-events:auto}
 .edcap .cb{width:46px;height:46px;min-height:46px;padding:0;border:0;border-radius:50%;background:transparent}.edcap .cb:disabled{opacity:.35}
+.edcap.arm [data-mzdel],.edcap.arm [data-terrdel]{background:#d93025;color:#fff}
 .edcap .cn{height:46px;min-height:46px;display:inline-flex;align-items:center;gap:6px;padding:0 16px;border:0;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent);font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .edcap .cn b{font-size:18px}.edcap .cl{padding:0 4px 0 12px;color:var(--mut);font-weight:700}
 .edcap input{width:84px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 18px "Schibsted Grotesk",sans-serif;padding:0 10px}
@@ -379,7 +380,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=13;
+const LS='ocha-marcas-v1',BUILD=14;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -945,7 +946,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
  $('addpin').onclick=()=>setPinMode(!pinMode);
  /* ---------- drawing a new territory or changing a border (elders only, saved in Firestore "formas"),
     and changing the blocks of a territory (saved in Firestore "manzanas") ---------- */
- {let drag=null,skip=false,lastTouch=0,cArm=0,mzArm=0,numPushed=false;
+ {let drag=null,skip=false,lastTouch=0,cArm=0,mzArm=0,tArm=0,numPushed=false;
   const fc=f=>({type:'FeatureCollection',features:f});
   const MZ=()=>ED&&ED.kind==='mz';
   const edPad=()=>{const f=$('edbar').querySelector('.edform'),h=f?f.getBoundingClientRect().height:110;return wide()?{top:70,bottom:70,left:420,right:70}:{top:70,bottom:Math.round(h)+20,left:24,right:70}};
@@ -1033,7 +1034,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
     else if(!ED.closed){capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">${r0.length} ${r0.length===1?'esquina':'esquinas'}</span>`+capB('data-edclose','check','Cerrar forma',r0.length<3);
      if(!msg)msg=r0.length<3?'Toca el mapa en cada esquina de la manzana':'Toca la primera esquina o ✓ para cerrar'}
     else if(ED.sel){capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">Punto seleccionado</span>`+capB('data-eddelv','trash','Quitar este punto')}
-    else{capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<button type="button" class="cn" data-mznumedit aria-label="Cambiar el número de la manzana ${esc(b.ns)}">Manzana <b>${esc(b.ns)||'?'}</b>${eic('pen',16)}</button>`+capB('data-edmore','dots','Más opciones');
+    else{capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<button type="button" class="cn" data-mznumedit aria-label="Cambiar el número de la manzana ${esc(b.ns)}">Manzana <b>${esc(b.ns)||'?'}</b>${eic('pen',16)}</button>`+capB('data-mzdel','trash','Borrar manzana')+capB('data-edmore','dots','Más opciones');
      if(!msg){if(ne){msg=esc(ne);mcls='err'}else if(!b.parts.length)msg='Sin forma dibujada · ⋯ para dibujarla';else msg='Arrastra los puntos · toca + para agregar uno'}}}
    else if(form){title=ED.info?`Territorio ${ED.n}`:'Territorio nuevo';saveDis=!!ED.numErr;
     formH=`<div class="edform">${ED.isNew?`<button type="button" class="edlink" data-edback>${eic('back',18)} Volver a la forma</button>`:''}
@@ -1047,11 +1048,13 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
     if(!ED.closed){capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">${nv} ${nv===1?'esquina':'esquinas'}</span>`+capB('data-edclose','check','Cerrar forma',r0.length<3);
      msg=r0.length<3?'Toca el mapa en cada esquina del territorio':'Toca la primera esquina o ✓ para cerrar'}
     else if(ED.sel)capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">Punto seleccionado</span>`+capB('data-eddelv','trash','Quitar este punto');
-    else{capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">${nv} puntos</span>`+capB('data-edmore','dots','Más opciones');msg='Arrastra los puntos · toca + para agregar uno'}}
+    else{capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">${nv} puntos</span>`+(ED.isNew?'':capB('data-terrdel','trash','Borrar territorio'))+capB('data-edmore','dots','Más opciones');msg='Arrastra los puntos · toca + para agregar uno'}}
+   if(mzArm&&mz&&ED.i>=0){msg=`Toca 🗑 otra vez para borrar la manzana ${esc(ED.blocks[ED.i].ns)} y sus marcas`;mcls='err'}
+   if(tArm&&!mz){msg=`Toca 🗑 otra vez para borrar el territorio ${ED.n} para todos`;mcls='err'}
    if(cArm){msg='Toca ✕ otra vez para descartar los cambios';mcls='err'}
    el.innerHTML=`<div class="edtop"><button type="button" class="edx" data-edcancel aria-label="${cArm?'Descartar cambios':'Cancelar'}">${eic('x')}</button><span class="edtt">${esc(title)}</span><button type="button" class="edsave" data-edsave${saveDis?' disabled':''}>${saveL}</button></div>`+
     (msg?`<div class="edmsg ${mcls}" id="${mcls==='err'&&ED.numEd?'mznumerr':'edmsg'}" role="${mcls?'alert':'status'}">${msg}</div>`:ED.numEd?'<div class="edmsg err" id="mznumerr" role="alert" hidden></div>':'')+
-    (capH?`<div class="edcap">${capH}</div>`:'')+formH;
+    (capH?`<div class="edcap${mzArm||tArm?' arm':''}">${capH}</div>`:'')+formH;
    el.classList.toggle('hasform',!!formH);
    if(ED.numEd){const i=$('mznum');if(i&&document.activeElement!==i){i.focus();i.select()}}}
   /* only the parts that change while typing a number, so the field keeps the focus */
@@ -1062,10 +1065,10 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    const s=document.querySelector('[data-edsave]');if(s)s.disabled=!!mzErr();paint()}
   const numDone=()=>{const b=ED.blocks[ED.i];if(!b||numErr(b,counts()))return false;ED.numEd=false;return true};
   function edMore(){if(MZ()){const b=ED.blocks[ED.i];if(!b)return;
-    openActs(`Manzana ${b.ns}`,'',[{attr:'data-edsnaptog',ic:'mag',label:'Pegar a bordes cercanos',tog:ED.snap},{attr:'data-mzshape',ic:'redraw',label:b.parts.length?'Dibujar de nuevo':'Dibujar su forma'},{attr:'data-mzdel',ic:'trash',label:'Borrar manzana',sub:'Se borran sus marcas',red:true,sep:true}],edAct)}
+    openActs(`Manzana ${b.ns}`,'',[{attr:'data-edsnaptog',ic:'mag',label:'Pegar a bordes cercanos',tog:ED.snap},{attr:'data-mzshape',ic:'redraw',label:b.parts.length?'Dibujar de nuevo':'Dibujar su forma'}],edAct)}
    else openActs(ED.isNew?'Territorio nuevo':`Bordes del territorio ${ED.n}`,'',[{attr:'data-edsnaptog',ic:'mag',label:'Pegar a los bordes de los vecinos',tog:ED.snap}],edAct)}
   const close=()=>{if(ED.parts[0].length<3)return;push();dirty();ED.closed=true;ED.sel=null;paint();edRender()};
-  function end(){closeActs();ED=null;cArm=0;mzArm=0;document.body.classList.remove('editing');$('edbar').hidden=true;map.getCanvas().style.cursor='';
+  function end(){closeActs();ED=null;cArm=0;mzArm=0;tArm=0;document.body.classList.remove('editing');$('edbar').hidden=true;map.getCanvas().style.cursor='';
    for(const s of ['edp','edv','edm','edb','edl'])map.getSource(s).setData(fc([]))}
   const begin=()=>{document.body.classList.add('editing');edRender();
    breathe(false);showBn(false);selBlock=null;selPin=null;map.getSource('sel').setData(selData(null));filters();
@@ -1136,10 +1139,12 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   /* every editor button, in the top bar, the capsule, the form or the ⋯ sheet */
   function edAct(b){if(!ED)return;const k=b.dataset,inSheet=!!b.closest('#acts');
    if('edcancel' in k){if(ED.hist.length&&!cArm){cArm=1;edRender();setTimeout(()=>{if(cArm){cArm=0;if(ED)edRender()}},3500);return}const n=ED.n;finish(n);return}
-   cArm=0;if(!('mzdel' in k))mzArm=0;if(!('edsave' in k)&&MZ())ED.warn=null;
+   cArm=0;if(!('mzdel' in k))mzArm=0;if(!('terrdel' in k))tArm=0;if(!('edsave' in k)&&MZ())ED.warn=null;
    if('edsnaptog' in k){ED.snap=!ED.snap;b.setAttribute('aria-checked',String(ED.snap));b.querySelector('.tg').classList.toggle('on',ED.snap);return}
-   if('mzdel' in k){const L=b.querySelector('span');if(!mzArm){mzArm=1;const o=L.innerHTML;L.innerHTML='¿Seguro? Toca otra vez<small>Se borran sus marcas</small>';setTimeout(()=>{if(mzArm){mzArm=0;L.innerHTML=o}},3500);return}
-    mzArm=0;closeActs();push();ED.blocks.splice(ED.i,1);selectBlock(-1);paint();edRender();return}
+   if('mzdel' in k){if(ED.i<0)return;if(!mzArm){mzArm=1;edRender();setTimeout(()=>{if(mzArm){mzArm=0;if(ED)edRender()}},3500);return}
+    mzArm=0;const ns=ED.blocks[ED.i].ns;push();ED.blocks.splice(ED.i,1);selectBlock(-1);paint();edRender();toast(`Manzana ${ns} quitada. Toca Guardar para confirmarlo, o Deshacer.`,3500);return}
+   if('terrdel' in k){if(MZ()||ED.isNew||!TT[ED.n])return;if(!tArm){tArm=1;edRender();setTimeout(()=>{if(tArm){tArm=0;if(ED)edRender()}},3500);return}
+    tArm=0;const n=ED.n,orig=!!ORIG[n];end();delTerr(n);toast(orig?`Territorio ${n} borrado. Puedes recuperarlo desde la lista de territorios.`:`Territorio ${n} borrado.`,4000);return}
    if(inSheet)closeActs();
    if('edundo' in k){undo();ED.numEd=false}
    else if('edclose' in k){close();return}
