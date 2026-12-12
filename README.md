@@ -22,6 +22,9 @@ Invitaciones: el anciano crea un enlace con el nivel ya elegido (menú ☰ → I
 - **Cambiar bordes:** en la ficha del territorio → Editar bordes. Se arrastran los puntos; un **+** a mitad de lado agrega una esquina; tocar un punto permite quitarlo. Hay Deshacer.
 - Los puntos se pegan a las esquinas y bordes de los territorios vecinos para no dejar huecos (se puede apagar).
 - Se guarda en Firestore (`formas`) y todos lo ven al instante. «Volver a la forma original» borra el cambio; un territorio nuevo se puede borrar.
+- **Manzanas:** en la ficha del territorio → Editar manzanas. Se toca una manzana para mover sus puntos, cambiar su número o borrarla; «Nueva manzana» dibuja otra. Los puntos se pegan al borde del territorio y a las otras manzanas.
+- **Validaciones:** no se puede guardar un número de territorio que ya existe, ni dos manzanas con el mismo número dentro de un territorio (número entre 1 y 999). Tampoco formas con bordes cruzados o con menos de 3 esquinas. Si una manzana queda fuera del territorio o pisa a otra, la app avisa y pregunta «¿Guardar igual?».
+- Al cambiar el número de una manzana, sus marcas se van con ella; una manzana borrada pierde sus marcas. «Volver a las manzanas originales» borra el cambio.
 - Un territorio nuevo parte sin números de manzana; las manzanas de los 45 siguen siendo las del mapa.
 
 Las reglas de seguridad (`dev/firestore.rules`) hacen cumplir esto en el servidor.
@@ -65,6 +68,7 @@ En el computador, `http://localhost:8000/?emu=1` usa el emulador en vez del proy
 - `congregaciones/{id}/miembros/{uid}`: nombre, correo, rol.
 - `congregaciones/{id}/territorios/{n}`: un documento por territorio con el mapa `m` de marcas (`b-{t}-{n}` manzanas, `p-…` puntos). El territorio 0 guarda los puntos fuera de los territorios.
 - `congregaciones/{id}/formas/{n}`: bordes dibujados o cambiados en la app (`g` = geometría GeoJSON como texto, `c`/`r` colores, `s` calles, `por`, `ts`). Si no existe, se usa la forma de `terr.json`.
+- `congregaciones/{id}/manzanas/{n}`: manzanas del territorio cambiadas en la app. `b` es un mapa con el número de manzana como clave (así no se puede repetir) y `{g: geometría como texto, p: [lng, lat] del número}` como valor; `por`, `ts`. Si no existe, se usan `mz.json` y los números de `terr.json`.
 - `config/app`: `minBuild`.
 
 Las formas de los territorios y calles (`*.json`) están en este repositorio, que es público. Las marcas y las casas NO PASAR solo viven en Firestore, detrás del inicio de sesión.

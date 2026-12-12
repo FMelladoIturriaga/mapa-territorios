@@ -101,6 +101,39 @@ try {
   await B.p.waitForFunction(g => JSON.stringify(window.__TT[14].geom) === g, g0, { timeout: 15000 });
   step('Felipe borra el 46 y devuelve el T14 a su forma original; Ana lo ve igual');
 
+  // editar manzanas (solo ancianos): renumerar con validación, dibujar una nueva y volver a las originales
+  if (await B.p.locator('[data-mzgo]').count()) fail('una Capitana ve "Editar manzanas"');
+  const bl14 = p => p.evaluate(() => window.__TT[14].bl.join(','));
+  const bl0 = await bl14(B.p);
+  await A.p.click('[data-mzgo]'); await A.p.waitForSelector('#edbar:not([hidden])'); await A.p.waitForTimeout(700);
+  const lab = n => A.p.evaluate(n => { const b = blocksOf(14).find(b => b.n === n), c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project(b.p); return [c.left + q.x, c.top + q.y]; }, n);
+  let xy = await lab(2); await A.p.mouse.click(xy[0], xy[1]);
+  await A.p.waitForSelector('#mznum');
+  if (await A.p.inputValue('#mznum') !== '2') fail('al tocar la manzana 2 no se abre su número');
+  await A.p.fill('#mznum', '3');
+  if (!/Ya hay una manzana 3/.test(await A.p.textContent('#mznumerr'))) fail('no avisa que la manzana 3 ya existe');
+  if (!(await A.p.locator('[data-edsave]').isDisabled())) fail('deja guardar con dos manzanas 3');
+  await A.p.screenshot({ path: '/tmp/e2e-mz-repetida.png' });
+  step('Felipe intenta llamar 3 a la manzana 2: la app avisa "Ya hay una manzana 3" y no deja guardar');
+  await A.p.fill('#mznum', '20');
+  if (!(await A.p.locator('#mznumerr').isHidden())) fail('el aviso sigue con un número libre');
+  await A.p.click('[data-mzok]');
+  await A.p.click('[data-mznew]');
+  const ctr = await A.p.evaluate(() => { const b = window.__TT[14].bb, c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project([(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2]); return [c.left + q.x, c.top + q.y]; });
+  for (const [dx, dy] of [[-30, -25], [30, -25], [30, 25], [-30, 25]]) { await A.p.mouse.click(ctr[0] + dx, ctr[1] + dy); await A.p.waitForTimeout(150); }
+  await A.p.click('[data-edclose]');
+  if (await A.p.inputValue('#mznum') !== '2') fail('el número sugerido para la manzana nueva no es 2 (el que quedó libre): ' + await A.p.inputValue('#mznum'));
+  await A.p.fill('#mznum', '99'); await A.p.click('[data-mzok]');
+  await A.p.screenshot({ path: '/tmp/e2e-mz-nueva.png' });
+  await A.p.click('[data-edsave]');
+  if (await A.p.locator('#edbar .edwarn').count()) { await A.p.screenshot({ path: '/tmp/e2e-mz-aviso.png' }); await A.p.click('[data-edsave]'); }
+  await B.p.waitForFunction(() => { const b = window.__TT[14].bl; return b.includes(20) && b.includes(99) && !b.includes(2); }, null, { timeout: 15000 });
+  await waitClass(B.p, 20, 's-half');
+  step('Felipe cambia la manzana 2 por 20 y dibuja la 99; Ana las ve al instante y la marca "a medias" sigue en la 20');
+  await A.p.waitForSelector('[data-mzorig]'); await A.p.click('[data-mzorig]'); await A.p.click('[data-mzorig]');
+  await B.p.waitForFunction(b => window.__TT[14].bl.join(',') === b, bl0, { timeout: 15000 });
+  step('Felipe vuelve el T14 a sus manzanas originales y Ana lo ve igual');
+
   await A.p.click('#menu'); await A.p.click('[data-d="people"]');
   await A.p.selectOption(`select[data-uid="${au}"]`, 'publicador');
   await A.p.click('[data-pclose]');
