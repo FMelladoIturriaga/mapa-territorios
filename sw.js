@@ -1,7 +1,7 @@
 // Service worker: guarda la app y el mapa en el teléfono para que abra rápido y funcione sin internet.
 // Al publicar una versión nueva, sube BUILD aquí, en index.html y en version.json (node dev/version.mjs lo hace).
 // Si cambian los archivos del mapa (*.json), sube también DATA.
-const BUILD = 22, APP = 'app-' + BUILD, DATA = 'datos-2', FONTS = 'fuentes';
+const BUILD = 23, APP = 'app-' + BUILD, DATA = 'datos-2', FONTS = 'fuentes', CALLES = 'calles';
 const APP_FILES = ['./', 'index.html', 'firebase-config.js', 'fb.js', 'maplibre-gl.js', 'maplibre-gl.css', 'clip.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const DATA_FILES = ['glyphs.json', 'terr.json', 'fade.json', 'base.json', 'mz.json', 'bld.json'];
 
@@ -17,7 +17,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (![APP, DATA, FONTS].includes(k)) await caches.delete(k);
+    for (const k of await caches.keys()) if (![APP, DATA, FONTS, CALLES].includes(k)) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -55,6 +55,31 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
+  // Calles de OpenFreeMap (OpenStreetMap, se actualizan cada semana). Cada versión tiene su propia dirección:
+  // los cuadritos se guardan tal cual, y la lista de la versión actual se renueva sola cuando hay internet.
+  if (url.hostname === 'tiles.openfreemap.org') {
+    if (url.pathname === '/planet') {
+      e.respondWith((async () => {
+        const c = await caches.open(CALLES);
+        try {
+          const r = await timeout(fetch(req), 5000);
+          if (r.ok) e.waitUntil(r.clone().json().then(tj => zona(tj, r.clone())).catch(() => {}));
+          return r;
+        } catch (err) { return (await c.match(OMT)) || Response.error(); }
+      })());
+      return;
+    }
+    if (url.pathname.endsWith('.pbf')) {
+      e.respondWith((async () => {
+        const c = await caches.open(CALLES), hit = await c.match(req);
+        if (hit) return hit;
+        const r = await fetch(req);
+        if (r.ok) c.put(req, r.clone());
+        return r;
+      })());
+    }
+    return;
+  }
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     e.respondWith((async () => {
       const c = await caches.open(FONTS), hit = await c.match(req);
@@ -63,3 +88,36 @@ self.addEventListener('fetch', e => {
     })());
   }
 });
+
+// Solo la zona de la congregación (con un margen) se guarda para usar sin señal; nada de otras comunas.
+// Cuando sale una versión nueva del mapa se bajan esos ~40 cuadritos en silencio y recién entonces se borran los viejos.
+const OMT = 'https://tiles.openfreemap.org/planet', ZONA = [-70.6815, -33.4938, -70.6562, -33.4763];
+let bajando = null;
+function zona(tj, resp) {
+  if (bajando) return bajando;
+  bajando = (async () => {
+    const c = await caches.open(CALLES), tpl = tj && tj.tiles && tj.tiles[0];
+    if (!tpl) return;
+    const old = await c.match(OMT), oldTpl = old ? ((await old.json()).tiles || [])[0] : null;
+    const tx = (lon, z) => Math.floor((lon + 180) / 360 * 2 ** z);
+    const ty = (lat, z) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z); };
+    const want = [];
+    for (let z = 0; z <= 14; z++) {
+      const m = z >= 12 ? 1 : 0;
+      for (let x = tx(ZONA[0], z) - m; x <= tx(ZONA[2], z) + m; x++)
+        for (let y = ty(ZONA[3], z) - m; y <= ty(ZONA[1], z) + m; y++) want.push(tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+    }
+    for (const u of want) {
+      if (await c.match(u)) continue;
+      const r = await fetch(u);
+      if (!r.ok) throw new Error('cuadrito ' + r.status);
+      await c.put(u, r);
+    }
+    await c.put(OMT, resp);
+    if (oldTpl && oldTpl !== tpl) {
+      const base = tpl.slice(0, tpl.indexOf('{z}'));
+      for (const k of await c.keys()) if (k.url.endsWith('.pbf') && !k.url.startsWith(base)) await c.delete(k);
+    }
+  })().finally(() => { bajando = null; });
+  return bajando;
+}
