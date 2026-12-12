@@ -355,7 +355,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=11;
+const LS='ocha-marcas-v1',BUILD=12;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -598,6 +598,7 @@ function render0(){mzSel();
  body.innerHTML=`<div class="ph"><h1>Territorios Ochagavía</h1><p class="hint">${D0} de ${N0} manzanas completas${H0?` · ${H0} a medias`:''}</p></div>
  <div class="chips" role="group" aria-label="Filtrar territorios">${Object.entries(FIL).map(([k,v])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${filt===k}">${v}</button>`).join('')}</div>
  <div class="grid">${Object.values(TT).map(t=>{const s=stats(t.n);const dim=(match&&!match.has(t.n))||!passF(t.n);return`<button type="button" class="tb${dim?' dim':''}" data-n="${t.n}" style="--c:${t.c};--r:${t.r}" aria-label="Territorio ${t.n}, ${s.done} de ${s.total} completas"><span>${t.n}</span>${bar(s)}</button>`}).join('')}</div>
+ ${isAdmin()&&deletedT().length?`<div class="ed"><h3>Territorios borrados</h3><p class="hint small">Tócalo para recuperarlo con su forma original.</p><div class="row wrap">${deletedT().map(n=>`<button type="button" data-restore="${n}">Recuperar ${n}</button>`).join('')}</div></div>`:''}
  <details class="leg"><summary>Lugares de interés y marcas</summary><div class="legend">${LEG.map(k=>PK[k]).map(k=>`<span><span class="dot" style="background:${k[1]}">${esc(k[0])}</span>${esc(k[2])}</span>`).join('')}${Object.values(PT).map(k=>`<span><span class="dot" style="background:${k[1]}">${esc(k[0])}</span>Tu punto: ${esc(k[2])}</span>`).join('')}</div></details>
  <p class="note">${cloud()?'Las marcas se comparten en vivo con la congregación.':'Tus marcas se guardan en este dispositivo.'} Territorios según el mapa de la congregación (Rev. 2, 2019). Calles © colaboradores de OpenStreetMap.</p>`;
 }
@@ -625,7 +626,9 @@ function renderTerr(){const t=TT[cur],s=stats(cur);
  ${isAdmin()?(()=>{const f=store.formas.get(cur),z=store.mzs.get(cur),who=[f&&f.por,z&&z.por].filter(Boolean);const info=[t.isNew?'Territorio agregado en Senda.':t.edited?'Bordes cambiados en Senda.':'',t.mzEd?'Manzanas cambiadas en Senda.':''].filter(Boolean).join(' ');
    return`<div class="ed"><h3>Editar territorio</h3>${info?`<p class="hint small">${info}${who.length?` Último cambio: ${esc(who[0])}.`:''}</p>`:''}
    <div class="row"><button type="button" data-edgeo>Editar bordes</button><button type="button" data-mzgo>Editar manzanas</button></div>
-   ${(t.edited&&!t.isNew)||t.mzEd||t.isNew?`<div class="row">${t.edited&&!t.isNew?`<button type="button" data-edorig>Volver a la forma original</button>`:''}${t.mzEd&&!t.isNew?`<button type="button" data-mzorig>Volver a las manzanas originales</button>`:''}${t.isNew?`<button type="button" class="danger" data-eddel>Borrar territorio</button>`:''}</div>`:''}</div>`})():''}`;
+   <div class="row"><button type="button" data-edinfo>Número, calles y color</button></div>
+   ${(t.edited&&!t.isNew)||(t.mzEd&&!t.isNew)?`<div class="row">${t.edited&&!t.isNew?`<button type="button" data-edorig>Volver a la forma original</button>`:''}${t.mzEd&&!t.isNew?`<button type="button" data-mzorig>Volver a las manzanas originales</button>`:''}</div>`:''}
+   <div class="row"><button type="button" class="danger" data-eddel>Borrar territorio</button></div></div>`})():''}`;
 }
 function renderPin(){const v=store.m.get(selPin);
  const ttl=v.ty==='notocar'?(v.fp?'Casa NO PASAR':'NO PASAR'):'Tu punto';$('peek').textContent=ttl;
@@ -641,10 +644,13 @@ body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
  if('people' in b.dataset){$('people').hidden=false;renderPeople();return}
  if('edgeo' in b.dataset){edStart(cur);return}
  if('mzgo' in b.dataset){mzStart(cur);return}
+ if(b.dataset.restore){restoreTerr(+b.dataset.restore);return}
  if('mzorig' in b.dataset&&cur){if(delArm!==5){delArm=5;b.textContent='¿Seguro? Volver al original';setTimeout(()=>{if(delArm===5){delArm=0;render()}},3000);return}delArm=0;
    const n=cur;store.mzs.delete(n);FBX.deleteDoc(FBX.doc(store.db,`congregaciones/${CID}/manzanas/${n}`)).catch(e=>toast(e&&e.code==='permission-denied'?'Solo los ancianos pueden cambiar territorios.':'No se pudo guardar. Revisa tu conexión.',4000));applyShapes();toast(`Las manzanas del territorio ${n} volvieron a las originales.`,3000);return}
- if(('edorig' in b.dataset||'eddel' in b.dataset)&&cur){const k='edorig' in b.dataset?3:4;if(delArm!==k){delArm=k;b.textContent=k===3?'¿Seguro? Volver al original':'¿Seguro? Borrar';setTimeout(()=>{if(delArm===k){delArm=0;render()}},3000);return}delArm=0;
-   const n=cur;store.formas.delete(n);if(k===4&&store.mzs.has(n)){store.mzs.delete(n);FBX.deleteDoc(FBX.doc(store.db,`congregaciones/${CID}/manzanas/${n}`)).catch(()=>{})}FBX.deleteDoc(FBX.doc(store.db,`congregaciones/${CID}/formas/${n}`)).catch(e=>toast(e&&e.code==='permission-denied'?'Solo los ancianos pueden cambiar territorios.':'No se pudo guardar. Revisa tu conexión.',4000));applyShapes();toast(k===3?`El territorio ${n} volvió a su forma original.`:`Territorio ${n} borrado.`,3000);return}
+ if(('edorig' in b.dataset||'eddel' in b.dataset)&&cur){const k='edorig' in b.dataset?3:4;if(delArm!==k){delArm=k;b.textContent=k===3?'¿Seguro? Volver al original':'¿Seguro? Borrar para todos';setTimeout(()=>{if(delArm===k){delArm=0;render()}},3000);return}delArm=0;
+   const n=cur,orig=!!ORIG[n];if(k===4){delTerr(n);toast(orig?`Territorio ${n} borrado. Puedes recuperarlo desde la lista de territorios.`:`Territorio ${n} borrado.`,4000);return}
+   store.formas.delete(n);FBX.deleteDoc(fdoc('formas',n)).catch(fsErr);applyShapes();toast(`El territorio ${n} volvió a su forma original.`,3000);return}
+ if('edinfo' in b.dataset){edInfo(cur);return}
  if('logout' in b.dataset){logout();return}
  if('migrate' in b.dataset){migrate();return}
  if('install' in b.dataset){doInstall();return}
@@ -722,6 +728,7 @@ function applyShapes(){if(!ORIG)return;const F=store.formas||new Map();
  const ns=new Set([...Object.keys(ORIG),...F.keys()].map(Number));const terr=[],tl=[];let wide=false;
  for(const k of Object.keys(TT))if(!ns.has(+k))delete TT[k];
  for(const n of [...ns].sort((a,b)=>a-b)){const o=ORIG[n],f=F.get(n);let g=o&&o.geom;
+  if(f&&f.g===''){delete TT[n];if(o)wide=true;continue}
   if(f){try{const x=JSON.parse(f.g);if(x&&/Polygon$/.test(x.type))g=x}catch(e){}}
   if(!g){delete TT[n];continue}
   const c=(f&&f.c)||(o&&o.c)||'#c9c9c9',r=(f&&f.r)||(o&&o.r)||'#666666',s=f&&typeof f.s==='string'?f.s:(o?o.s:'');
@@ -748,6 +755,33 @@ function blocksAll(){const bn=[],mz=[];
    if(b.g)mz.push({type:'Feature',properties:{t:t.n,n:b.n,st},geometry:b.g})}}
  D.terr.bn={type:'FeatureCollection',features:bn};D.mz={type:'FeatureCollection',features:mz};
  if(selBlock&&cur&&TT[cur]&&!TT[cur].bl.includes(selBlock))selBlock=null}
+/* ---------- deleting, recovering and renumbering territories (elders only) ---------- */
+const deletedT=()=>ORIG?[...store.formas].filter(([n,f])=>f&&f.g===''&&ORIG[n]).map(([n])=>n).sort((a,b)=>a-b):[];
+const who=()=>((store.user&&store.user.displayName)||'').slice(0,100);
+const fsErr=e=>toast(e&&e.code==='permission-denied'?'Solo los ancianos pueden cambiar territorios.':'No se pudo guardar. Revisa tu conexión.',4000);
+const fdoc=(c,n)=>FBX.doc(store.db,`congregaciones/${CID}/${c}/${n}`);
+const marksOf=n=>[...store.m.entries()].filter(([k,v])=>v&&v.k==='b'&&v.t===n);
+const pinsOf=n=>[...store.m.entries()].filter(([k,v])=>v&&v.k==='p'&&terrOf(v)===n);
+/* an original territory stays marked as deleted (g:'') so it can be recovered; one drawn in the app is removed */
+function delTerr(n){const t=TT[n];if(!t)return;
+ for(const[id]of marksOf(n))del(id);
+ if(ORIG[n]){const d={g:'',c:t.c,r:t.r,s:'',por:who(),ts:Date.now()};store.formas.set(n,d);FBX.setDoc(fdoc('formas',n),d).catch(fsErr)}
+ else{store.formas.delete(n);FBX.deleteDoc(fdoc('formas',n)).catch(fsErr)}
+ if(store.mzs.has(n)){store.mzs.delete(n);FBX.deleteDoc(fdoc('manzanas',n)).catch(()=>{})}
+ applyShapes()}
+function restoreTerr(n){if(TT[n]){toast(`Ya existe un territorio ${n}.`);return}store.formas.delete(n);FBX.deleteDoc(fdoc('formas',n)).catch(fsErr);applyShapes();toast(`Territorio ${n} recuperado con su forma original.`,3000)}
+/* another number: border, blocks, marks and points go with it; the old number becomes free */
+function renumTerr(n,m,d){const bl=blocksOf(n),mk=marksOf(n),pins=pinsOf(n);
+ for(const[id]of marksOf(m))del(id);for(const[id]of pins)del(id);
+ const B={};for(const b of bl)B[b.n]={g:b.g?JSON.stringify(b.g):'',p:b.p.map(r6)};
+ const z={b:B,por:d.por,ts:d.ts};
+ store.formas.set(m,d);FBX.setDoc(fdoc('formas',m),d).catch(fsErr);
+ store.mzs.set(m,z);FBX.setDoc(fdoc('manzanas',m),z).catch(fsErr);
+ if(ORIG[n]){const x={g:'',c:d.c,r:d.r,s:'',por:d.por,ts:d.ts};store.formas.set(n,x);FBX.setDoc(fdoc('formas',n),x).catch(fsErr)}else{store.formas.delete(n);FBX.deleteDoc(fdoc('formas',n)).catch(fsErr)}
+ if(store.mzs.has(n)){store.mzs.delete(n);FBX.deleteDoc(fdoc('manzanas',n)).catch(()=>{})}
+ applyShapes();
+ for(const[id,v]of mk){del(id);put(`b-${m}-${v.n}`,{...v,t:m,ts:Date.now()})}
+ for(const[id,v]of pins)put(id,{...v,ts:Date.now()})}
 /* ---------- search ---------- */
 let SI=null;
 function buildIndex(){const streets=new Map();for(const f of D.base.roads.features){const n=f.properties.n;if(!n)continue;const k=norm(n);let e=streets.get(k);if(!e){e={n,bb:[[1e9,1e9],[-1e9,-1e9]],ts:new Set()};streets.set(k,e)}for(const c of f.geometry.coordinates){e.bb[0][0]=Math.min(e.bb[0][0],c[0]);e.bb[0][1]=Math.min(e.bb[0][1],c[1]);e.bb[1][0]=Math.max(e.bb[1][0],c[0]);e.bb[1][1]=Math.max(e.bb[1][1],c[1])}}
@@ -829,7 +863,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    const f=map.queryRenderedFeatures(e.point,{layers:['tfill']})[0];
    if(selPin){selPin=null;render()}
    if(f&&f.properties.n!==cur)focus(f.properties.n);else if(!f&&cur)reset()});
- function setFade(key){anim(260,k=>{fadeK=1-ease(k)*.85;map.setPaintProperty('fade','fill-opacity',['*',['min',1,['*',['get','o'],1.3]],fadeK])},()=>{map.getSource('fade').setData({type:'FeatureCollection',features:D.fade[key]});anim(520,k=>{fadeK=.15+.85*ease(k);map.setPaintProperty('fade','fill-opacity',['*',['min',1,['*',['get','o'],1.3]],fadeK])})})}
+ function setFade(key){anim(260,k=>{fadeK=1-ease(k)*.85;map.setPaintProperty('fade','fill-opacity',['*',['min',1,['*',['get','o'],1.3]],fadeK])},()=>{map.getSource('fade').setData({type:'FeatureCollection',features:ED?(ED.kind==='mz'?D.fade[String(ED.n)]||[]:[]):D.fade[key]});anim(520,k=>{fadeK=.15+.85*ease(k);map.setPaintProperty('fade','fill-opacity',['*',['min',1,['*',['get','o'],1.3]],fadeK])})})}
  function drawSel(){const c=selColor();map.getSource('sel').setData(selData(cur));anim(1100,k=>{drawP=ease(k);map.setPaintProperty('sel','line-gradient',grad(c,drawP));map.setPaintProperty('sel-h','line-gradient',grad(P.halo,drawP))},()=>{if(cur)breathe(true)})}
  function showBn(on){bnOp=on?1:0;mzOp=bnOp;map.setPaintProperty('mz-line','line-opacity',mzOp*(isDark()?.55:.6));map.setPaintProperty('mz-sel','line-opacity',mzOp);map.setPaintProperty('mz-st','fill-opacity',['*',mzOp,['match',['get','st'],'done',.3,'half',.34,0]]);map.setLayoutProperty('bn','visibility',on?'visible':'none');map.setPaintProperty('bn','text-opacity',bnOp);map.setPaintProperty('bn','icon-opacity',bnOp)}
  function breathe(on){const my=++brTok;glowO=0;pulseF=0;map.setPaintProperty('sel-glow','line-opacity',0);map.setPaintProperty('sel-pulse','fill-opacity',0);if(!on||!cur)return;
@@ -938,13 +972,14 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    return out}
   function edRender(){const el=$('edbar');if(!ED){el.hidden=true;return}el.hidden=false;
    if(MZ())return mzRender(el);el.setAttribute('aria-label','Dibujar territorio');
-   const nv=ED.parts.reduce((a,r)=>a+r.length,0);let h=`<div class="edt"><b>${ED.isNew?'Territorio nuevo':'Editando territorio '+ED.n}</b><span>${nv} ${nv===1?'punto':'puntos'}</span></div>`;
+   const nv=ED.parts.reduce((a,r)=>a+r.length,0);let h=ED.info?`<div class="edt"><b>Territorio ${ED.n}</b><span>Número, calles y color</span></div>`:`<div class="edt"><b>${ED.isNew?'Territorio nuevo':'Editando territorio '+ED.n}</b><span>${nv} ${nv===1?'punto':'puntos'}</span></div>`;
    if(ED.step==='save'){h+=`<label class="fl">Número<input id="ednum" type="number" inputmode="numeric" min="1" max="999" value="${esc(ED.num)}"></label>
     <p class="ederr" id="ednumerr" role="alert"${ED.numErr?'':' hidden'}>${esc(ED.numErr||'')}</p>
+    ${ED.info?`<p class="hint small" id="ednumhint"${String(ED.num).trim()===String(ED.n)?' hidden':''}>Sus manzanas, marcas y puntos pasan al número nuevo.</p>`:''}
     <label class="fl">Calles<input id="edst" maxlength="600" placeholder="Ej: Lago Ranco, Nueva Dos" value="${esc(ED.st)}" autocomplete="off"></label>
     <div class="fl">Color<div class="sws" role="group" aria-label="Color">${ED.cols.map((c,i)=>`<button type="button" class="swc" data-edcol="${i}" style="--c:${c[0]};--r:${c[1]}" aria-pressed="${ED.col===i}" aria-label="Color ${i+1}"></button>`).join('')}</div></div>
     <p class="hint small">Al guardar se ve al instante en el teléfono de todos.</p>
-    <div class="row"><button type="button" data-edback>Atrás</button><button type="button" class="dark" data-edsave${ED.numErr?' disabled':''}>Guardar y publicar</button></div>`}
+    <div class="row">${ED.info?'<button type="button" data-edcancel>Cancelar</button>':'<button type="button" data-edback>Atrás</button>'}<button type="button" class="dark" data-edsave${ED.numErr?' disabled':''}>Guardar y publicar</button></div>`}
    else{const r0=ED.parts[0];h+=`<p class="hint">${!ED.closed?(r0.length<3?'Toca el mapa en cada esquina del territorio, en orden. Mueve el mapa con dos dedos.':'Sigue tocando esquinas. Para terminar toca el primer punto o «Listo».'):'Arrastra un punto para moverlo. Toca un <b>+</b> para agregar una esquina en ese lado.'}</p>`;
     if(ED.sel)h+=`<div class="row"><button type="button" class="danger" data-eddelv>Quitar este punto</button></div>`;
     h+=`<div class="row"><button type="button" data-edundo${ED.hist.length?'':' disabled'}>Deshacer</button><button type="button" data-edcancel>${cArm?'¿Seguro? Descartar':'Cancelar'}</button></div>`;
@@ -984,6 +1019,10 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    ED={kind:'t',n:n||null,isNew:!n,parts:n?partsOf(TT[n].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[[]],closed:!!n,sel:null,hist:[],step:'edit',snap:true,num:'',st:'',col:0,cols:[]};
    begin();map.getSource('fade').setData(fc([]));
    if(n)map.easeTo({...map.cameraForBounds(TT[n].bb,{padding:edPad()}),duration:reduce?0:600});else toast('Toca el mapa en cada esquina del territorio nuevo.',3500)};
+  edInfo=function(n){if(!isAdmin()||!ready||ED||!TT[n])return;closeDrawer();if(pinMode)setPinMode(false);const t=TT[n];
+   ED={kind:'t',info:true,n,isNew:false,parts:partsOf(t.geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),closed:true,sel:null,hist:[],step:'save',snap:true,num:String(n),numErr:'',st:t.s||'',col:0,cols:[]};
+   ED.cols=[[t.c,t.r],...colors().filter(c=>c[0]!==t.c)].slice(0,8);
+   begin();map.getSource('fade').setData(fc([]));map.easeTo({...map.cameraForBounds(t.bb,{padding:edPad()}),duration:reduce?0:600})};
   mzStart=function(t){if(!isAdmin()||!ready||ED||!TT[t])return;closeDrawer();if(pinMode)setPinMode(false);
    const bl=blocksOf(t).map(b=>({n:b.n,ns:String(b.n),o:b.n,g:b.g,p:b.p,parts:b.g?partsOf(b.g).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[],dirty:0}));
    ED={kind:'mz',n:t,blocks:bl,i:-1,parts:[],closed:true,sel:null,hist:[],step:'edit',snap:true,warn:null};
@@ -1003,6 +1042,11 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   const geomOf=parts=>parts.length===1?{type:'Polygon',coordinates:[ring(parts[0])]}:{type:'MultiPolygon',coordinates:parts.map(r=>[ring(r)])};
   const saveErr=e=>toast(e&&e.code==='permission-denied'?'Solo los ancianos pueden cambiar territorios.':'No se pudo guardar. Revisa tu conexión.',4000);
   function save(){if(MZ())return mzSave();
+   if(ED.info){const e=tNumErr(ED.num,ED.n);if(e){ED.numErr=e;edRender();toast(e,3000);return}
+    const n=ED.n,m=+ED.num,t=TT[n],c=ED.cols[ED.col]||[t.c,t.r];
+    const d={g:JSON.stringify(t.geom),c:c[0],r:c[1],s:ED.st.trim().slice(0,600),por:who(),ts:Date.now()};end();
+    if(m===n){store.formas.set(n,d);FBX.setDoc(fdoc('formas',n),d).catch(saveErr);applyShapes();finish(n);toast(`Territorio ${n} actualizado. Ya lo ven todos.`,3000)}
+    else{renumTerr(n,m,d);finish(m);toast(`El territorio ${n} ahora es el ${m}. Sus manzanas y marcas se fueron con él.`,4500)}return}
    const parts=ED.parts.filter(r=>r.length>=3);if(!parts.length){toast('Faltan esquinas: un territorio necesita al menos 3.');return}
    if(crosses()){toast('Los bordes se cruzan. Mueve los puntos para que la forma no se doble.',3500);return}
    if(ED.isNew&&ED.step!=='save'){const ns=NS();ED.step='save';ED.num=String(ns.length?ns[ns.length-1]+1:1);ED.numErr='';ED.cols=colors();ED.col=0;edRender();return}
@@ -1011,9 +1055,10 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    const t=TT[n],c=ED.isNew?ED.cols[ED.col]:[t.c,t.r];
    const d={g:JSON.stringify(g),c:c[0],r:c[1],s:ED.isNew?ED.st.trim().slice(0,600):(t.s||''),por:((store.user&&store.user.displayName)||'').slice(0,100),ts:Date.now()};
    const isNew=ED.isNew;store.formas.set(n,d);
+   if(isNew&&ORIG[n]){const z={b:{},por:d.por,ts:d.ts};store.mzs.set(n,z);FBX.setDoc(fdoc('manzanas',n),z).catch(saveErr)}
    FBX.setDoc(FBX.doc(store.db,`congregaciones/${CID}/formas/${n}`),d).catch(saveErr);
    end();applyShapes();finish(n);toast(isNew?`Territorio ${n} creado. Para agregar sus manzanas toca «Editar manzanas».`:`Bordes del territorio ${n} guardados. Ya los ven todos.`,isNew?5000:3500)}
-  const tNumErr=v=>{v=String(v).trim();if(!/^\d{1,3}$/.test(v)||+v<1)return 'Escribe un número de territorio entre 1 y 999.';if(TT[+v])return `Ya existe el territorio ${+v}. Elige otro número.`;return ''};
+  const tNumErr=(v,self)=>{v=String(v).trim();if(!/^\d{1,3}$/.test(v)||+v<1)return 'Escribe un número de territorio entre 1 y 999.';if(TT[+v]&&+v!==self)return `Ya existe el territorio ${+v}. Elige otro número.`;return ''};
   function mzSave(){if(ED.i>=0&&!ED.closed&&ED.parts[0].length>=3){push();dirty();ED.closed=true}
    const e=mzErr();if(e){if(e.i>=0&&e.i!==ED.i)selectBlock(e.i);ED.warn=null;paint();edRender();toast(e.m,4000);return}
    if(!ED.hist.length){const t=ED.n;finish(t);toast('Sin cambios en las manzanas.');return}
@@ -1047,7 +1092,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    else if('mzdel' in k){if(!mzArm){mzArm=1;edRender();setTimeout(()=>{if(mzArm){mzArm=0;if(ED)edRender()}},3000);return}mzArm=0;push();ED.blocks.splice(ED.i,1);selectBlock(-1)}
    paint();edRender()});
   $('edbar').addEventListener('input',e=>{if(!ED)return;const id=e.target.id;
-   if(id==='ednum'){ED.num=e.target.value;ED.numErr=String(ED.num).trim()?tNumErr(ED.num):'';const p=$('ednumerr');if(p){p.textContent=ED.numErr;p.hidden=!ED.numErr}const s=document.querySelector('[data-edsave]');if(s)s.disabled=!!ED.numErr}
+   if(id==='ednum'){ED.num=e.target.value;ED.numErr=String(ED.num).trim()?tNumErr(ED.num,ED.info?ED.n:0):'';const hh=$('ednumhint');if(hh)hh.hidden=String(ED.num).trim()===String(ED.n);const p=$('ednumerr');if(p){p.textContent=ED.numErr;p.hidden=!ED.numErr}const s=document.querySelector('[data-edsave]');if(s)s.disabled=!!ED.numErr}
    else if(id==='edst')ED.st=e.target.value;
    else if(id==='mznum'&&MZ()&&ED.i>=0){if(!numPushed){push();numPushed=true;const u=document.querySelector('[data-edundo]');if(u)u.disabled=false}ED.warn=null;ED.blocks[ED.i].ns=e.target.value.trim();mzNumUI()}});
   $('edbar').addEventListener('change',e=>{if(ED&&e.target.id==='edsnap')ED.snap=e.target.checked});
@@ -1106,7 +1151,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
  new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 })();
-var focus=()=>{},reset=()=>{},edStart=()=>{},mzStart=()=>{},edTap=()=>{},afterShapes=()=>{};
+var focus=()=>{},reset=()=>{},edStart=()=>{},edInfo=()=>{},mzStart=()=>{},edTap=()=>{},afterShapes=()=>{};
 
 }
 

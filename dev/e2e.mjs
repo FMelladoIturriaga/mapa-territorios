@@ -86,6 +86,7 @@ try {
   const cv = await A.p.evaluate(() => { const c = window.__map.getCanvas().getBoundingClientRect(); return [c.left + c.width / 2, c.top + c.height / 2 - 60]; });
   for (const [dx, dy] of [[-120, -80], [120, -90], [130, 70], [-110, 80]]) { await A.p.mouse.click(cv[0] + dx, cv[1] + dy); await A.p.waitForTimeout(150); }
   if (!/4 puntos/.test(await A.p.textContent('#edbar'))) fail('no se registraron los 4 toques: ' + await A.p.textContent('#edbar'));
+  if (await A.p.evaluate(() => (window.__map.getSource('fade').serialize().data.features || []).length)) fail('al dibujar un territorio nuevo vuelve la neblina'); else step('al dibujar un territorio nuevo no hay neblina en el mapa');
   await A.p.screenshot({ path: '/tmp/e2e-dibujar.png' });
   await A.p.click('[data-edclose]'); await A.p.click('[data-edsave]');
   if (await A.p.inputValue('#ednum') !== '46') fail('el número sugerido no es 46');
@@ -133,6 +134,34 @@ try {
   await A.p.waitForSelector('[data-mzorig]'); await A.p.click('[data-mzorig]'); await A.p.click('[data-mzorig]');
   await B.p.waitForFunction(b => window.__TT[14].bl.join(',') === b, bl0, { timeout: 15000 });
   step('Felipe vuelve el T14 a sus manzanas originales y Ana lo ve igual');
+
+  // número, calles y color; cambiar número; borrar y recuperar
+  if (await B.p.locator('[data-edinfo]').count()) fail('una Capitana ve "Número, calles y color"');
+  await A.p.click('[data-edinfo]'); await A.p.waitForSelector('#ednum');
+  await A.p.fill('#ednum', '13');
+  if (!/Ya existe el territorio 13/.test(await A.p.textContent('#ednumerr'))) fail('no avisa que el territorio 13 ya existe');
+  if (!(await A.p.locator('[data-edsave]').isDisabled())) fail('deja guardar con el número 13 repetido');
+  await A.p.screenshot({ path: '/tmp/e2e-t-repetido.png' });
+  step('Felipe intenta cambiar el T14 al número 13: la app avisa que ya existe y no deja guardar');
+  await A.p.fill('#ednum', '50'); await A.p.click('[data-edsave]');
+  await B.p.waitForFunction(() => window.__TT[50] && !window.__TT[14], null, { timeout: 15000 });
+  if (await B.p.evaluate(() => window.__TT[50].bl.join(',')) !== bl0) fail('las manzanas no se fueron con el territorio');
+  await B.p.evaluate(() => location.hash = '#territorio-50'); await waitClass(B.p, 1, 's-done');
+  step('Felipe cambia el T14 al número 50; Ana ve el 50 con las mismas manzanas y la manzana 1 sigue completa');
+  await A.p.waitForSelector('[data-edinfo]'); await A.p.click('[data-edinfo]'); await A.p.waitForSelector('#ednum');
+  await A.p.fill('#ednum', '14'); await A.p.click('[data-edsave]');
+  await B.p.waitForFunction(() => window.__TT[14] && !window.__TT[50], null, { timeout: 15000 });
+  await B.p.evaluate(() => location.hash = '#territorio-14'); await waitClass(B.p, 1, 's-done');
+  step('y lo devuelve al 14: todo vuelve igual');
+  await A.p.evaluate(() => location.hash = '#territorio-45'); await A.p.waitForSelector('[data-eddel]');
+  await A.p.click('[data-eddel]'); await A.p.click('[data-eddel]');
+  await B.p.waitForFunction(() => !window.__TT[45], null, { timeout: 15000 });
+  await A.p.waitForSelector('[data-restore="45"]', { timeout: 10000 });
+  await A.p.screenshot({ path: '/tmp/e2e-borrados.png' });
+  await A.p.click('[data-restore="45"]');
+  await B.p.waitForFunction(() => !!window.__TT[45], null, { timeout: 15000 });
+  step('Felipe borra el T45 (original) para todos y lo recupera desde la lista; Ana lo ve desaparecer y volver');
+  await B.p.evaluate(() => location.hash = '#territorio-14'); await B.p.waitForSelector('.blk[data-b="3"]');
 
   await A.p.click('#menu'); await A.p.click('[data-d="people"]');
   await A.p.selectOption(`select[data-uid="${au}"]`, 'publicador');
