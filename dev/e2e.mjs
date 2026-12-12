@@ -80,10 +80,10 @@ try {
 
   // dibujar y editar territorios (solo ancianos)
   if (await B.p.locator('[data-edmenu]').count()) fail('una Capitana ve el botón "Editar"');
-  const edit = async () => { await A.p.click('[data-edmenu]'); await A.p.waitForSelector('#edbar:not([hidden])'); await A.p.waitForTimeout(700); };
+  const edit = async () => { await A.p.click('[data-edmenu]'); await A.p.waitForSelector('#edbar:not([hidden])'); await A.p.waitForTimeout(700); await A.p.waitForFunction(() => !window.__map.isMoving()); };
   const menu = async (sel, n = 1) => { if (!(await A.p.locator('#edbar:not([hidden])').count())) await edit(); await A.p.click('#edbar [data-edmore]'); await A.p.waitForSelector('#acts:not([hidden]) ' + sel); for (let i = 0; i < n; i++) await A.p.click('#acts ' + sel); };
   const tapBorder = async n => { const xy = await A.p.evaluate(n => { const g = window.__TT[n].geom, r = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0], a = r[0], b = r[1], m = [a[0] + (b[0] - a[0]) * .3, a[1] + (b[1] - a[1]) * .3], c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project(m); return [c.left + q.x, c.top + q.y]; }, n);
-    await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('#edbar [data-terrdel]', { timeout: 5000 }); };
+    await A.p.waitForSelector('#toast', { state: 'hidden', timeout: 8000 }); await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('#edbar [data-terrdel]', { timeout: 5000 }); };
   await B.p.click('#menu'); if (await B.p.locator('[data-d="draw"]').count()) fail('una Capitana ve "Dibujar territorio nuevo"'); await B.p.keyboard.press('Escape');
   const geom14 = p => p.evaluate(() => JSON.stringify(window.__TT[14].geom));
   const g0 = await geom14(B.p);
@@ -170,6 +170,40 @@ try {
   await admin(db => deleteDoc(doc(db, C + '/manzanas/14')));
   await B.p.waitForFunction(b => window.__TT[14].bl.join(',') === b, bl0, { timeout: 15000 });
   step('las manzanas del T14 vuelven a las originales desde la consola y Ana lo ve');
+
+  // mover y centrar números (manzana y territorio)
+  const scr = (p, ll) => p.evaluate(ll => { const c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project(ll); return [c.left + q.x, c.top + q.y]; }, ll);
+  const dragTo = async (a, dx, dy) => { await A.p.mouse.move(a[0], a[1]); await A.p.mouse.down(); await A.p.mouse.move(a[0] + dx / 2, a[1] + dy / 2, { steps: 5 }); await A.p.mouse.move(a[0] + dx, a[1] + dy, { steps: 5 }); await A.p.mouse.up(); await A.p.waitForTimeout(300); };
+  const saveEd = async () => { await A.p.click('[data-edsave]'); await A.p.waitForTimeout(300); if (await A.p.locator('#edbar:not([hidden]) .edmsg.warn').count()) await A.p.click('[data-edsave]'); await A.p.waitForSelector('#edbar', { state: 'hidden' }); };
+  const p1 = await B.p.evaluate(() => blocksOf(14).find(b => b.n === 1).p);
+  await edit(); xy = await lab(1); await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('[data-mznumedit]');
+  await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('#mznum');
+  step('tocar el número de la manzana seleccionada abre el cambio de número');
+  await A.p.keyboard.press('Escape');
+  await dragTo(xy, 45, 35); await A.p.screenshot({ path: '/tmp/e2e-num-mover.png' });
+  await saveEd();
+  await B.p.waitForFunction(p => { const b = blocksOf(14).find(b => b.n === 1); return b.m === 1 && JSON.stringify(b.p) !== JSON.stringify(p); }, p1, { timeout: 15000 });
+  step('Felipe arrastra el número de la manzana 1 y Ana lo ve en su nuevo lugar');
+  await edit(); xy = await lab(1); await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('[data-mznumedit]');
+  await menu('[data-mzcenter]'); await saveEd();
+  await B.p.waitForFunction(() => { const b = blocksOf(14).find(b => b.n === 1); return !b.m; }, null, { timeout: 15000 });
+  step('«Centrar número» devuelve el número de la manzana 1 al medio y Ana lo ve');
+  const tl0 = await B.p.evaluate(() => JSON.stringify(window.__TT[14].lp));
+  if (tl0 !== 'null') fail('el T14 ya trae número movido: ' + tl0);
+  await edit(); await tapBorder(14);
+  const tlp = await A.p.evaluate(() => window.__map.getSource('edl').serialize().data.features.find(f => f.properties.t === 1).geometry.coordinates);
+  await dragTo(await scr(A.p, tlp), -50, 40); await A.p.screenshot({ path: '/tmp/e2e-num-territorio.png' });
+  await saveEd();
+  await B.p.waitForFunction(() => !!window.__TT[14].lp, null, { timeout: 15000 });
+  const tlB = await B.p.evaluate(() => window.__map.getSource('tl').serialize().data.features.find(f => f.properties.n === 14).geometry.coordinates);
+  const lpB = await B.p.evaluate(() => window.__TT[14].lp);
+  if (JSON.stringify(tlB) !== JSON.stringify(lpB)) fail('el número del T14 no se dibuja donde quedó');
+  step('Felipe arrastra el número del territorio 14 y Ana lo ve ahí');
+  await edit(); await tapBorder(14); await menu('[data-tlcenter]'); await saveEd();
+  await B.p.waitForFunction(() => !window.__TT[14].lp, null, { timeout: 15000 });
+  step('«Centrar número» del territorio lo devuelve al medio');
+  await admin(db => deleteDoc(doc(db, C + '/formas/14'))); await admin(db => deleteDoc(doc(db, C + '/manzanas/14')));
+  await B.p.waitForFunction(b => window.__TT[14].bl.join(',') === b && !window.__TT[14].edited, bl0, { timeout: 15000 });
 
   // número, calles y color; cambiar número; borrar y recuperar
   await menu('[data-edinfo]'); await A.p.waitForSelector('#ednum');
