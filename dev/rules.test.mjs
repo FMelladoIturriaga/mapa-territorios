@@ -110,3 +110,20 @@ test('bordes: sin campos raros, colores válidos y número de territorio', async
   await assertFails(setDoc(doc(as('admin1'), C + '/formas/0'), forma));
   await assertFails(setDoc(doc(as('admin1'), C + '/formas/47'), { ...forma, g: 'x'.repeat(60001) }));
 });
+const mzs = { b: { 1: { g: forma.g, p: [-70.655, -33.483] }, 2: { g: '', p: [-70.654, -33.484] } }, por: 'Admin', ts: 1 };
+test('solo ancianos cambian manzanas; todos los aprobados las ven', async () => {
+  await assertFails(setDoc(doc(as('cond1'), C + '/manzanas/14'), mzs));
+  await assertFails(setDoc(doc(as(null), C + '/manzanas/14'), mzs));
+  await assertSucceeds(setDoc(doc(as('admin1'), C + '/manzanas/14'), mzs));
+  await assertSucceeds(setDoc(doc(as('dev1'), C + '/manzanas/9'), mzs));
+  await assertSucceeds(getDoc(doc(as('cond1'), C + '/manzanas/14')));
+  await assertFails(getDoc(doc(as('otro'), C + '/manzanas/14')));
+  await assertFails(deleteDoc(doc(as('cond1'), C + '/manzanas/9')));
+  await assertSucceeds(deleteDoc(doc(as('admin1'), C + '/manzanas/9')));
+});
+test('manzanas: sin campos raros, número de territorio válido y "b" como mapa', async () => {
+  await assertFails(setDoc(doc(as('admin1'), C + '/manzanas/14'), { ...mzs, x: 1 }));
+  await assertFails(setDoc(doc(as('admin1'), C + '/manzanas/0'), mzs));
+  await assertFails(setDoc(doc(as('admin1'), C + '/manzanas/abc'), mzs));
+  await assertFails(setDoc(doc(as('admin1'), C + '/manzanas/14'), { ...mzs, b: '[]' }));
+});
