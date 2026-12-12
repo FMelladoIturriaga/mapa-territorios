@@ -381,7 +381,7 @@ function style(){
  L.push({id:'me',type:'circle',source:'me',paint:{'circle-color':'#1a73e8','circle-radius':7.5,'circle-stroke-color':'#ffffff','circle-stroke-width':2.5}});
  return{version:8,glyphs:'glyph://{fontstack}/{range}',sources:{
   area:{type:'geojson',data:D.base.area},lines:{type:'geojson',data:D.base.lines},bld:{type:'geojson',data:D.base.bld},roads:{type:'geojson',data:D.base.roads},
-  pts:{type:'geojson',data:D.base.pts},hn:{type:'geojson',data:D.base.hn},omt:{type:'vector',url:OMT},terr:{type:'geojson',data:D.terr.terr,promoteId:'n'},tl:{type:'geojson',data:D.terr.tl,promoteId:'n'},
+  pts:{type:'geojson',data:D.base.pts},hn:{type:'geojson',data:D.base.hn},omt:{type:'vector',tiles:['omt://{z}/{x}/{y}'],minzoom:0,maxzoom:14},terr:{type:'geojson',data:D.terr.terr,promoteId:'n'},tl:{type:'geojson',data:D.terr.tl,promoteId:'n'},
   bn:{type:'geojson',data:D.terr.bn},fade:{type:'geojson',data:{type:'FeatureCollection',features:D.fade.all}},sel:{type:'geojson',data:selData(cur),lineMetrics:true},hlpt:{type:'geojson',data:hlPt},pins:{type:'geojson',data:pinsFC()},nop:{type:'geojson',data:nopFC()},me:{type:'geojson',data:meFC},edp:{type:'geojson',data:{type:'FeatureCollection',features:[]}},edv:{type:'geojson',data:{type:'FeatureCollection',features:[]}},edm:{type:'geojson',data:{type:'FeatureCollection',features:[]}},edb:{type:'geojson',data:{type:'FeatureCollection',features:[]}},edl:{type:'geojson',data:{type:'FeatureCollection',features:[]}},nw:{type:'geojson',data:nwFC},mz:{type:'geojson',data:D.mz}},layers:L};
 }
 let tok=0,D={},TT={},cur=null,match=null,filt='all',hlStreet=null,hov=null,busy=false,focusZoom=0,selBlock=null,selPin=null,pinMode=false,pulseR=10;
@@ -410,7 +410,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=23;
+const LS='ocha-marcas-v1',BUILD=24;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -902,6 +902,14 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
  try{D.glyphs=await getJSON('glyphs.json','letras');D.terr=await getJSON('terr.json','territorios');D.fade=await getJSON('fade.json','bordes');D.base=await getJSON('base.json','calles');D.mz=await getJSON('mz.json','manzanas')}
  catch(e){$('loadt').textContent='No se pudo cargar el mapa. Recarga la página.';return}
  const b64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
+ /* map tiles are fetched here, on the page, so the service worker can keep the congregation's area for use without signal
+    (MapLibre's own workers would skip it). The current version's address comes from OpenFreeMap's index, once per visit */
+ /* a slow or missing connection never holds the map: each request gives up after a few seconds */
+ const tmo=(p,ms)=>Promise.race([p,new Promise((_,k)=>setTimeout(()=>k(new Error('sin respuesta')),ms))]);
+ let omtTpl=null;const omtT=()=>omtTpl||(omtTpl=tmo(fetch(OMT),7000).then(r=>r.json()).then(j=>j.tiles[0]).catch(e=>{omtTpl=null;throw e}));
+ maplibregl.addProtocol('omt',async(p,ac)=>{const m=p.url.match(/^omt:\/\/(\d+)\/(\d+)\/(\d+)/),t=await omtT();
+  const r=await tmo(fetch(t.replace('{z}',m[1]).replace('{x}',m[2]).replace('{y}',m[3]),{signal:ac&&ac.signal}),9000);
+  if(r.status===204||r.status===404)return{data:new ArrayBuffer(0)};if(!r.ok)throw new Error('cuadrito '+r.status);return{data:await r.arrayBuffer()}});
  maplibregl.addProtocol('glyph',async p=>{const m=p.url.match(/^glyph:\/\/([^/]+)\/(\d+-\d+)/);const fs=m&&decodeURIComponent(m[1]).split(',')[0];const d=m&&D.glyphs[fs]&&D.glyphs[fs][m[2]];return{data:d?b64(d):new ArrayBuffer(0)}});
  const O={};for(const f of D.terr.terr.features){const n=f.properties.n;O[n]={c:f.properties.c,r:f.properties.r,geom:f.geometry,s:''}}
  for(const s of D.terr.streets)O[s.t].s=s.s;
@@ -921,11 +929,13 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
  const addImgs=force=>{const one=(id,fill,stroke)=>{if(force&&map.hasImage(id))map.removeImage(id);if(!map.hasImage(id)){const b=boxImage(fill,stroke);map.addImage(id,b.img,b.opt)}};
    for(const t of Object.values(TT))one('bn-'+t.n,P.box,isDark()?t.c:t.r);one('bn-done','#2e9b57','#1f6e3d');if(!map.hasImage('beam')){const S=2,R=64*S,c=document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d');const g=x.createRadialGradient(R,R,0,R,R,R);g.addColorStop(0,'rgba(66,135,245,.85)');g.addColorStop(.6,'rgba(66,135,245,.35)');g.addColorStop(1,'rgba(66,135,245,0)');x.fillStyle=g;x.beginPath();x.moveTo(R,R);x.arc(R,R,R,-Math.PI/2-.55,-Math.PI/2+.55);x.closePath();x.fill();map.addImage('beam',x.getImageData(0,0,R*2,R*2),{pixelRatio:S})}one('bn-half','#f2b632','#b07a10')};
  map.on('styleimagemissing',e=>{if(e.id.startsWith('bn-'))addImgs()});
- map.on('load',()=>{addImgs();ready=true;hideLoad();if(gateKind==='wait')showGate('wait');changed();
+ /* the map is usable as soon as its own data is in: a slow connection for the street tiles never holds the loading screen */
+ const onLoad=()=>{if(ready)return;addImgs();ready=true;hideLoad();if(gateKind==='wait')showGate('wait');changed();
    getJSON('bld.json','casas').then(j=>{const sc=j.s,[ox,oy]=j.o,feats=[];for(const a of j.b){let x=a[0],y=a[1];const r=[[ox+x*sc,oy+y*sc]];for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];r.push([ox+x*sc,oy+y*sc])}r.push(r[0]);feats.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[r]}})}
      D.base.bld={type:'FeatureCollection',features:feats};map.getSource('bld').setData(D.base.bld)}).catch(()=>{});
    if(!reduce&&!location.hash){const z=map.getZoom(),c0=map.getCenter();map.jumpTo({zoom:z-.45,center:c0});setFillK(0);map.easeTo({zoom:z,center:c0,duration:1100,easing:ease});anim(1100,k=>setFillK(ease(k)))}
-   fromHash()});
+   fromHash()};
+ map.on('load',onLoad);map.once('styledata',()=>setTimeout(onLoad,2500));
  function setFillK(k){map.setPaintProperty('tfill','fill-opacity',fillOp(k));map.setPaintProperty('tline','line-opacity',['*',k,['case',['boolean',['feature-state','dim'],false],.2,1]])}
  const setHov=n=>{if(n===hov)return;if(hov){map.setFeatureState({source:'terr',id:hov},{hov:false});map.setFeatureState({source:'tl',id:hov},{hov:false})}hov=n;if(n){map.setFeatureState({source:'terr',id:n},{hov:true});map.setFeatureState({source:'tl',id:n},{hov:true})}};
  map.on('mousemove',e=>{if(ED){map.getCanvas().style.cursor='crosshair';return}if(pinMode){map.getCanvas().style.cursor='crosshair';return}const hit=map.queryRenderedFeatures(e.point,{layers:['pin-c','bn','tfill'].filter(l=>map.getLayer(l))});const f=hit.find(h=>h.layer.id==='tfill');const n=f?f.properties.n:null;setHov(n&&n!==cur?n:null);map.getCanvas().style.cursor=hit.some(h=>h.layer.id!=='tfill')||(n&&n!==cur)?'pointer':''});
