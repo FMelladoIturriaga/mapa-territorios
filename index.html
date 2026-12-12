@@ -381,7 +381,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=16;
+const LS='ocha-marcas-v1',BUILD=17;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -966,11 +966,13 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    ED.parts.forEach((r,pi)=>r.forEach((p,i)=>{const q=r[(i+1)%r.length],m=[(p[0]+q[0])/2,(p[1]+q[1])/2],s=map.project(m),d=Math.hypot(s.x-pt.x,s.y-pt.y);if(d<bd){bd=d;best={k:'m',p:pi,i,ll:m}}}));return best};
   /* the territory's own border under the finger (within 14 px) */
   const borderAt=pt=>{for(const r of ED.tparts){const S=r.map(v=>map.project(v));for(let i=0;i<S.length;i++){const a=S[i],b=S[(i+1)%S.length];if(segD([pt.x,pt.y],[a.x,a.y],[b.x,b.y]).d<14)return true}}return false};
-  /* the block under the finger (its shape, or its number when it has no shape) */
+  /* what a tap picks: a block (its shape, or its number when it has no shape), else the territory (its line or inside it) */
   const blockAt=pt=>{const ll=map.unproject(pt),p=[ll.lng,ll.lat];let best=-1,ba=Infinity,bd=26;
    ED.blocks.forEach((b,bi)=>{const lp=bLabel(b);if(lp){const s=map.project(lp),d=Math.hypot(s.x-pt.x,s.y-pt.y);if(d<bd){bd=d;best=bi;ba=-1}}});if(ba<0)return best;
    if(borderAt(pt))return -2;
-   ED.blocks.forEach((b,bi)=>{for(const r of ringsOf(b))if(inRing(p,r)){const a=Math.abs(sArea(r));if(a<ba){ba=a;best=bi}}});return best};
+   ED.blocks.forEach((b,bi)=>{for(const r of ringsOf(b))if(inRing(p,r)){const a=Math.abs(sArea(r));if(a<ba){ba=a;best=bi}}});
+   /* inside the territory but on no block (a park, a square): the territory itself */
+   if(best<0&&ED.tparts.some(r=>inRing(p,r)))return -2;return best};
   /* stick to a nearby corner (or border) so shapes meet without gaps: neighbours' borders, and for blocks also the
      territory's own border and the other blocks */
   const snapRings=()=>{const vb=map.getBounds(),W=vb.getWest(),E=vb.getEast(),S0=vb.getSouth(),N=vb.getNorth(),out=[];
