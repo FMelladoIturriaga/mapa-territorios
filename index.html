@@ -38,7 +38,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,sans-serif;overflow:hidden;height:100dvh;-webkit-tap-highlight-color:transparent}
 #map{position:fixed;inset:0;background:var(--land)}
-#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);color:var(--mut);font-weight:600;z-index:30}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);color:var(--mut);font-weight:600;z-index:30;transition:opacity .3s}#load.out{opacity:0;pointer-events:none}
 .mark{width:min(44vw,180px);height:auto;overflow:visible}
 .mark path{fill:none;stroke-dasharray:1;stroke-dashoffset:1;animation:mk-draw 3.2s cubic-bezier(.55,.1,.3,1) infinite both}
 .mark .k{stroke:var(--ink);stroke-width:14}.mark .g{stroke:var(--mut);stroke-width:7}
@@ -371,6 +371,13 @@ const tOnly=()=>{const f=terrF();return f?{filter:f}:{}};
 const selColor=()=>cur?(isDark()?TT[cur].c:TT[cur].r):'#000';
 function selData(n){const f=[];if(n){const g=TT[n].geom;const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;for(const p of polys)for(const r of p)f.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:r}})}return{type:'FeatureCollection',features:f}}
 function boxImage(fill,stroke){const s=2,w=26*s,h=26*s,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=fill;x.strokeStyle=stroke;x.lineWidth=1.6*s;x.beginPath();x.roundRect(3,3,w-6,h-6,4*s);x.fill();x.stroke();return{img:x.getImageData(0,0,w,h),opt:{pixelRatio:s,stretchX:[[14,w-14]],stretchY:[[14,h-14]],content:[12,12,w-12,h-12]}}}
+/* the loading screen closes only after the triangle finishes drawing: each line runs from wherever its loop is
+   to fully drawn, the whole mark stays a moment, then the screen fades out */
+function hideLoad(){if(load.hidden||load.dataset.out)return;if(reduce){load.hidden=true;return}load.dataset.out='1';
+ for(const p of load.querySelectorAll('.mark path')){const cs=getComputedStyle(p),off=Math.min(1,Math.max(0,parseFloat(cs.strokeDashoffset)||0)),op=cs.opacity,k=+(p.getAttribute('class').match(/d(\d)/)||[0,1])[1];
+  p.style.animation='none';p.style.strokeDashoffset=off;p.style.opacity=op;p.getBoundingClientRect();
+  p.style.transition=`stroke-dashoffset ${Math.round(180+520*off)}ms cubic-bezier(.3,.7,.2,1) ${(k-1)*70}ms,opacity .25s ${(k-1)*70}ms`;p.style.strokeDashoffset=0;p.style.opacity=1}
+ setTimeout(()=>{load.classList.add('out');setTimeout(()=>{load.hidden=true;if(gateKind==='wait')showGate('wait')},320)},1250)}
 const load=$('load'),body=$('body'),sheet=$('sheet'),q=$('q'),res=$('res'),toastEl=$('toast');
 const bbOf=g=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;const walk=x=>{if(typeof x[0]==='number'){a=Math.min(a,x[0]);c=Math.max(c,x[0]);b=Math.min(b,x[1]);d=Math.max(d,x[1])}else x.forEach(walk)};walk(g.coordinates);return[[a,b],[c,d]]};
 const anim=(dur,fn,done)=>{if(reduce||!dur){fn(1);done&&done();return}const t0=performance.now();const st=now=>{const k=Math.min(1,(now-t0)/dur);fn(k);if(k<1)requestAnimationFrame(st);else done&&done()};requestAnimationFrame(st)};
@@ -381,7 +388,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=17;
+const LS='ocha-marcas-v1',BUILD=18;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -878,7 +885,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
  const addImgs=force=>{const one=(id,fill,stroke)=>{if(force&&map.hasImage(id))map.removeImage(id);if(!map.hasImage(id)){const b=boxImage(fill,stroke);map.addImage(id,b.img,b.opt)}};
    for(const t of Object.values(TT))one('bn-'+t.n,P.box,isDark()?t.c:t.r);one('bn-done','#2e9b57','#1f6e3d');if(!map.hasImage('beam')){const S=2,R=64*S,c=document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d');const g=x.createRadialGradient(R,R,0,R,R,R);g.addColorStop(0,'rgba(66,135,245,.85)');g.addColorStop(.6,'rgba(66,135,245,.35)');g.addColorStop(1,'rgba(66,135,245,0)');x.fillStyle=g;x.beginPath();x.moveTo(R,R);x.arc(R,R,R,-Math.PI/2-.55,-Math.PI/2+.55);x.closePath();x.fill();map.addImage('beam',x.getImageData(0,0,R*2,R*2),{pixelRatio:S})}one('bn-half','#f2b632','#b07a10')};
  map.on('styleimagemissing',e=>{if(e.id.startsWith('bn-'))addImgs()});
- map.on('load',()=>{addImgs();ready=true;load.hidden=true;if(gateKind==='wait')showGate('wait');changed();
+ map.on('load',()=>{addImgs();ready=true;hideLoad();if(gateKind==='wait')showGate('wait');changed();
    getJSON('bld.json','casas').then(j=>{const sc=j.s,[ox,oy]=j.o,feats=[];for(const a of j.b){let x=a[0],y=a[1];const r=[[ox+x*sc,oy+y*sc]];for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];r.push([ox+x*sc,oy+y*sc])}r.push(r[0]);feats.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[r]}})}
      D.base.bld={type:'FeatureCollection',features:feats};map.getSource('bld').setData(D.base.bld)}).catch(()=>{});
    if(!reduce&&!location.hash){const z=map.getZoom(),c0=map.getCenter();map.jumpTo({zoom:z-.45,center:c0});setFillK(0);map.easeTo({zoom:z,center:c0,duration:1100,easing:ease});anim(1100,k=>setFillK(ease(k)))}
