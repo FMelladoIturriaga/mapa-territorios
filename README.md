@@ -23,6 +23,9 @@ Invitaciones: el anciano crea un enlace con el nivel ya elegido (menú ☰ → I
 - Los puntos se pegan a las esquinas y bordes de los territorios vecinos para no dejar huecos (se puede apagar).
 - Se guarda en Firestore (`formas`) y todos lo ven al instante. «Volver a la forma original» borra el cambio; un territorio nuevo se puede borrar.
 - **Manzanas:** en la ficha del territorio → Editar manzanas. Se toca una manzana para mover sus puntos, cambiar su número o borrarla; «Nueva manzana» dibuja otra. Los puntos se pegan al borde del territorio y a las otras manzanas.
+- **Número, calles y color:** en la ficha → «Número, calles y color». Si cambia el número, sus bordes, manzanas, marcas y puntos pasan al número nuevo.
+- **Borrar territorio:** cualquier territorio, con confirmación. Uno original queda guardado como borrado (`formas/{n}` con `g: ''`) y se recupera desde la lista de territorios («Territorios borrados»). Sus marcas se borran.
+- **Neblina:** al dibujar o editar se quita del mapa. Si se agregan territorios fuera de la zona original o se borra uno original, la neblina se recalcula alrededor de los territorios que quedan.
 - **Validaciones:** no se puede guardar un número de territorio que ya existe, ni dos manzanas con el mismo número dentro de un territorio (número entre 1 y 999). Tampoco formas con bordes cruzados o con menos de 3 esquinas. Si una manzana queda fuera del territorio o pisa a otra, la app avisa y pregunta «¿Guardar igual?».
 - Al cambiar el número de una manzana, sus marcas se van con ella; una manzana borrada pierde sus marcas. «Volver a las manzanas originales» borra el cambio.
 - Un territorio nuevo parte sin números de manzana; las manzanas de los 45 siguen siendo las del mapa.
