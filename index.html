@@ -264,7 +264,7 @@ button:disabled{opacity:.45;cursor:default}
 </section>
 <div id="edbar" role="region" aria-label="Editor" hidden></div>
 <div id="acts" hidden><div class="ascrim" data-actclose></div><div class="as" id="aslist" role="dialog" aria-modal="true" aria-label="Opciones"></div></div>
-<div class="attr">© OpenStreetMap</div>
+<div class="attr">© OpenStreetMap · OpenFreeMap</div>
 <div id="net" role="status" hidden></div>
 <div id="offdlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="offt" aria-describedby="offp"><div class="ocard"><span class="oic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.8"/><path d="M19 12.9a10 10 0 0 0-2.1-1.6"/><path d="M1.5 9.1a15 15 0 0 1 4.4-2.8"/><path d="M22.5 9.1A15 15 0 0 0 10.7 5"/><circle cx="12" cy="20" r=".6" fill="currentColor"/></svg></span><h2 id="offt">Sin internet</h2><p id="offp"></p><button type="button" id="offok">Entendido</button></div></div>
 <div id="back" role="status" aria-live="polite" hidden><span class="bic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>Conexión recuperada</b><span id="backp"></span></div><i id="backbar" aria-hidden="true"></i></div>
@@ -296,6 +296,21 @@ const W={M:20,T:16,P:16,S:13,E:11,m:8,t:8,p:8,s:8,e:8,R:8,U:8,L:6,D:5,sv:4.5,fw:
 const MIN={M:2.4,T:2,P:2,S:1.6,E:1.3,R:1,U:1,L:.8,D:.7,m:1,t:1,p:1,s:1,e:1,sv:.5,fw:.5};
 const ZS=[11,12,13,14,15,16,17,18,19,20,21];
 const wexp=(keys,extra=0,minScale=1)=>{const k=keys[0];const st=[];for(const z of ZS){const m=W[k]*2**z/MPP0;st.push(z,Math.max(MIN[k]*minScale,m)+(z>=14?extra:extra*.5))}return['interpolate',['exponential',2],['zoom'],...st]};
+/* the base map comes from OpenFreeMap (OpenStreetMap data, refreshed every week, no key). Its features are mapped
+   to Senda's own kinds of road, area and place, so the look stays the same */
+const OMT='https://tiles.openfreemap.org/planet';
+const NM=['coalesce',['get','name:es'],['get','name'],''];
+const rmp=(a,b)=>['case',['==',['get','ramp'],1],a,b];
+const KR=['match',['get','class'],'motorway',rmp('m','M'),'trunk',rmp('t','T'),'primary',rmp('p','P'),'secondary',rmp('s','S'),'tertiary',rmp('e','E'),
+ 'minor','R','service','sv','track','sv','busway','sv','path',['match',['get','subclass'],'pedestrian','D','fw'],''];
+const KLU=['match',['get','class'],['school','university','kindergarten','college'],'school','hospital','health',['commercial','retail'],'comm',['industrial','garages'],'ind',
+ 'pitch','pitch','stadium','sport','playground','play','track','track','cemetery','park',''];
+const has=w=>['>=',['index-of',w,NM],0];
+const KP=['match',['get','class'],'bus','bus','railway','metro',['school','college'],'edu','place_of_worship',['case',has('Reino'),'salon','church'],
+ ['restaurant','fast_food','cafe','bar','ice_cream','pub'],'food','grocery',['match',['get','subclass'],'supermarket','super','market'],
+ ['shop','bakery','butcher','clothing_store','hardware','shoes','beauty','books','car','furniture','gift','jewelry','laundry','mobile_phone','music','optician','pet','stationery','toys','florist','electronics','alcohol_shop','convenience'],'shop',
+ ['bank','atm'],'bank','pharmacy','pharm',['doctors','dentist','clinic'],'med','hospital','health','fuel','fuel','playground','play',
+ 'town_hall',['case',has('Municipal'),'muni','civic'],'police',['case',has('Carabineros'),'carab','police'],'fire_station','bomb',['post','library','community_centre'],'civic','marketplace','market',''];
 const CLS=[['fw',['fw']],['sv',['sv']],['D',['D']],['L',['L']],['U',['U','R']],['E',['E','e','m','t','p','s']],['S',['S']],['P',['P']],['T',['T']],['M',['M']]];
 const roadColor=(k,c)=>['M','T'].includes(k)?(c?P.rdmc:P.rdm):['P','S'].includes(k)?(c?P.rdtc:P.rdt):k==='fw'?(c?P.fwc:P.fw):(c?P.rdc:P.rd);
 const FS={r:['nsr'],m:['nsm'],i:['nsi']};
@@ -303,7 +318,11 @@ const fillOp=k=>{const c=['case',['boolean',['feature-state','hov'],false],P.hov
 function style(){
  const L=[];
  L.push({id:'bg',type:'background',paint:{'background-color':P.land}});
- L.push({id:'area',type:'fill',source:'area',paint:{'fill-color':['match',['get','k'],'park',P.park,'pitch',P.pitch,'sport',P.sport,'water',P.water,'school',P.school,'health',P.health,'comm',P.comm,'ind',P.ind,'civic',P.civic,'pool',P.pool,'parking',P.parking,'play',P.play,'track',P.track,P.park]}});
+ {const ac=k=>['match',k,'park',P.park,'pitch',P.pitch,'sport',P.sport,'water',P.water,'school',P.school,'health',P.health,'comm',P.comm,'ind',P.ind,'civic',P.civic,'pool',P.pool,'parking',P.parking,'play',P.play,'track',P.track,P.park];
+  L.push({id:'a-lc',type:'fill',source:'omt','source-layer':'landcover',filter:['in',['get','class'],['literal',['grass','wood']]],paint:{'fill-color':P.park,'fill-opacity':.7}});
+  L.push({id:'a-lu',type:'fill',source:'omt','source-layer':'landuse',filter:['!=',KLU,''],paint:{'fill-color':ac(KLU)}});
+  L.push({id:'a-pk',type:'fill',source:'omt','source-layer':'park',paint:{'fill-color':P.park}});
+  L.push({id:'a-w',type:'fill',source:'omt','source-layer':'water',paint:{'fill-color':['match',['get','class'],'swimming_pool',P.pool,P.water]}});}
  L.push({id:'tfill',type:'fill',source:'terr',...tOnly(),paint:{'fill-color':['get','c'],'fill-opacity':fillOp(1)}});
  L.push({id:'sel-pulse',type:'fill',source:'terr',filter:['==',['get','n'],cur||-1],paint:{'fill-color':['get','c'],'fill-opacity':pulseF}});
  L.push({id:'mz-st',type:'fill',source:'mz',filter:['==',['get','t'],cur||-1],paint:{'fill-color':['match',['get','st'],'done','#2e9b57','half','#f2b632','#000000'],'fill-opacity':['*',mzOp,['match',['get','st'],'done',.3,'half',.34,0]],'fill-opacity-transition':{duration:reduce?0:420}}});
@@ -313,11 +332,11 @@ function style(){
  L.push({id:'nop-line',type:'line',source:'nop',paint:{'line-color':'#b71c1c','line-width':['interpolate',['linear'],['zoom'],15,1,19,2.5]}});
  L.push({id:'mz-line',type:'line',source:'mz',filter:['==',['get','t'],cur||-1],layout:{'line-join':'round'},paint:{'line-offset':MZOFF,'line-color':selColor(),'line-opacity':mzOp*(isDark()?.55:.6),'line-width':['interpolate',['linear'],['zoom'],14,.7,17,1.4,19,2],'line-dasharray':[3,2],'line-opacity-transition':{duration:reduce?0:420}}});
  L.push({id:'mz-sel',type:'line',source:'mz',filter:['all',['==',['get','t'],cur||-1],['==',['get','n'],selBlock||-1]],layout:{'line-join':'round'},paint:{'line-offset':MZOFF,'line-color':isDark()?'#7cc0ea':'#0f5c8c','line-width':['interpolate',['linear'],['zoom'],14,2,18,3.5],'line-opacity':mzOp}});
- L.push({id:'river',type:'line',source:'lines',filter:['==',['get','k'],'river'],paint:{'line-color':P.water,'line-width':wexp(['M'])}});
- L.push({id:'rail',type:'line',source:'lines',filter:['==',['get','k'],'rail'],paint:{'line-color':P.rail,'line-width':['interpolate',['linear'],['zoom'],12,1,18,3]}});
- L.push({id:'railx',type:'line',source:'lines',minzoom:15,filter:['==',['get','k'],'rail'],paint:{'line-color':P.land,'line-width':['interpolate',['linear'],['zoom'],15,.8,18,1.6],'line-dasharray':[3,3]}});
- for(const[c,ks]of CLS)L.push({id:'rc-'+c,type:'line',source:'roads',minzoom:c==='fw'||c==='sv'?15:0,filter:['in',['get','k'],['literal',ks]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':roadColor(c,1),'line-width':wexp(ks,c==='fw'?1:2)}});
- for(const[c,ks]of CLS)L.push({id:'rf-'+c,type:'line',source:'roads',minzoom:c==='fw'||c==='sv'?15:0,filter:['in',['get','k'],['literal',ks]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':roadColor(c,0),'line-width':wexp(ks)}});
+ L.push({id:'river',type:'line',source:'omt','source-layer':'waterway',filter:['in',['get','class'],['literal',['river','canal','stream']]],paint:{'line-color':P.water,'line-width':wexp(['M'])}});
+ L.push({id:'rail',type:'line',source:'omt','source-layer':'transportation',filter:['all',['==',['get','class'],'rail'],['!=',['get','brunnel'],'tunnel']],paint:{'line-color':P.rail,'line-width':['interpolate',['linear'],['zoom'],12,1,18,3]}});
+ L.push({id:'railx',type:'line',source:'omt','source-layer':'transportation',minzoom:15,filter:['all',['==',['get','class'],'rail'],['!=',['get','brunnel'],'tunnel']],paint:{'line-color':P.land,'line-width':['interpolate',['linear'],['zoom'],15,.8,18,1.6],'line-dasharray':[3,3]}});
+ for(const[c,ks]of CLS)L.push({id:'rc-'+c,type:'line',source:'omt','source-layer':'transportation',minzoom:c==='fw'||c==='sv'?15:0,filter:['all',['in',KR,['literal',ks]],['!=',['get','brunnel'],'tunnel']],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':roadColor(c,1),'line-width':wexp(ks,c==='fw'?1:2)}});
+ for(const[c,ks]of CLS)L.push({id:'rf-'+c,type:'line',source:'omt','source-layer':'transportation',minzoom:c==='fw'||c==='sv'?15:0,filter:['all',['in',KR,['literal',ks]],['!=',['get','brunnel'],'tunnel']],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':roadColor(c,0),'line-width':wexp(ks)}});
  L.push({id:'tree',type:'circle',source:'pts',minzoom:16,filter:['==',['get','k'],'tree'],paint:{'circle-color':P.tree,'circle-opacity':.9,'circle-radius':['interpolate',['exponential',2],['zoom'],16,2.2*2**16/MPP0,21,2.2*2**21/MPP0]}});
  L.push({id:'tline-h',type:'line',source:'terr',...tOnly(),layout:{'line-join':'round'},paint:{'line-color':P.halo,'line-opacity':['case',['boolean',['feature-state','dim'],false],.15,.8],'line-width':['case',['boolean',['feature-state','hov'],false],6,3.6]}});
  L.push({id:'tline',type:'line',source:'terr',...tOnly(),layout:{'line-join':'round'},paint:{'line-color':isDark()?['get','c']:['get','r'],'line-opacity':['case',['boolean',['feature-state','dim'],false],.2,1],'line-width':['case',['boolean',['feature-state','hov'],false],3.6,1.8]}});
@@ -326,16 +345,16 @@ function style(){
  L.push({id:'sel-h',type:'line',source:'sel',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':P.halo,'line-width':6.5,'line-gradient':grad(P.halo,drawP)}});
  L.push({id:'sel',type:'line',source:'sel',layout:{'line-join':'round','line-cap':'round'},paint:{'line-width':3.6,'line-gradient':grad(selColor(),drawP)}});
  L.push({id:'hl-road',type:'line',source:'roads',filter:['==',['get','n'],hlStreet||'\u0000'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#1a73e8','line-opacity':.55,'line-width':['interpolate',['exponential',2],['zoom'],12,4,16,10,19,40]}});
- L.push({id:'area-l',type:'symbol',source:'area',minzoom:15,filter:['all',['!=',['get','n'],''],['in',['get','k'],['literal',['park','sport','pitch','play']]]],layout:{'text-field':['get','n'],'text-font':FS.i,'text-size':12,'text-max-width':8},paint:{'text-color':P.lblpark,'text-halo-color':P.halo,'text-halo-width':1.5}});
- L.push({id:'rl-min',type:'symbol',source:'roads',minzoom:15.3,filter:['all',['!=',['get','n'],''],['in',['get','k'],['literal',['D','L','U','R','E','e','sv','fw']]]],layout:{'symbol-placement':'line','text-field':['get','n'],'text-font':FS.r,'text-size':['interpolate',['linear'],['zoom'],15,10.5,18,13],'symbol-spacing':260,'text-max-angle':30},paint:{'text-color':P.lbl,'text-halo-color':P.halo,'text-halo-width':1.6}});
- L.push({id:'rl-maj',type:'symbol',source:'roads',minzoom:13,filter:['all',['!=',['get','n'],''],['in',['get','k'],['literal',['M','T','P','S']]]],layout:{'symbol-placement':'line','text-field':['get','n'],'text-font':FS.m,'text-size':['interpolate',['linear'],['zoom'],13,11,18,14.5],'symbol-spacing':320,'text-max-angle':30},paint:{'text-color':P.lblmaj,'text-halo-color':P.halo,'text-halo-width':1.8}});
- L.push({id:'hn',type:'symbol',source:'hn',minzoom:17.2,layout:{'text-field':['get','h'],'text-font':FS.r,'text-size':10.5,'text-padding':1},paint:{'text-color':P.hn,'text-halo-color':P.land,'text-halo-width':1.4}});
- const pkC=['match',['get','k']];for(const[k,v]of Object.entries(PK))pkC.push(k,v[1]);pkC.push('#777');
- const pkG=['match',['get','k']];for(const[k,v]of Object.entries(PK))pkG.push(k,v[0]);pkG.push('');
- const ptF=['all',['!=',['get','k'],'tree'],['any',['in',['get','k'],['literal',MAIN]],['>=',['zoom'],15.6]]];
- L.push({id:'poi-c',type:'circle',source:'pts',filter:ptF,paint:{'circle-color':pkC,'circle-radius':['interpolate',['linear'],['zoom'],13,5,17,9],'circle-stroke-color':P.halo,'circle-stroke-width':1.5}});
- L.push({id:'poi-t',type:'symbol',source:'pts',filter:ptF,layout:{'text-field':pkG,'text-font':FS.m,'text-size':['interpolate',['linear'],['zoom'],13,7,17,10.5],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#ffffff'}});
- L.push({id:'poi-n',type:'symbol',source:'pts',minzoom:16.6,filter:['all',['!=',['get','k'],'tree'],['!=',['get','n'],'']],layout:{'text-field':['get','n'],'text-font':FS.r,'text-size':11,'text-offset':[0,1.2],'text-anchor':'top','text-max-width':9,'text-optional':true},paint:{'text-color':P.lbl,'text-halo-color':P.halo,'text-halo-width':1.5}});
+ L.push({id:'area-l',type:'symbol',source:'omt','source-layer':'park',minzoom:15,filter:['!=',NM,''],layout:{'text-field':NM,'text-font':FS.i,'text-size':12,'text-max-width':8},paint:{'text-color':P.lblpark,'text-halo-color':P.halo,'text-halo-width':1.5}});
+ L.push({id:'rl-min',type:'symbol',source:'omt','source-layer':'transportation_name',minzoom:15.3,filter:['all',['!=',NM,''],['in',KR,['literal',['D','L','U','R','E','e','sv','fw']]]],layout:{'symbol-placement':'line','text-field':NM,'text-font':FS.r,'text-size':['interpolate',['linear'],['zoom'],15,10.5,18,13],'symbol-spacing':260,'text-max-angle':30},paint:{'text-color':P.lbl,'text-halo-color':P.halo,'text-halo-width':1.6}});
+ L.push({id:'rl-maj',type:'symbol',source:'omt','source-layer':'transportation_name',minzoom:13,filter:['all',['!=',NM,''],['in',KR,['literal',['M','T','P','S']]]],layout:{'symbol-placement':'line','text-field':NM,'text-font':FS.m,'text-size':['interpolate',['linear'],['zoom'],13,11,18,14.5],'symbol-spacing':320,'text-max-angle':30},paint:{'text-color':P.lblmaj,'text-halo-color':P.halo,'text-halo-width':1.8}});
+ L.push({id:'hn',type:'symbol',source:'omt','source-layer':'housenumber',minzoom:17.2,layout:{'text-field':['get','housenumber'],'text-font':FS.r,'text-size':10.5,'text-padding':1},paint:{'text-color':P.hn,'text-halo-color':P.land,'text-halo-width':1.4}});
+ const pkC=['match',KP];for(const[k,v]of Object.entries(PK))pkC.push(k,v[1]);pkC.push('#777');
+ const pkG=['match',KP];for(const[k,v]of Object.entries(PK))pkG.push(k,v[0]);pkG.push('');
+ const ptF=['all',['!=',KP,''],['any',['in',KP,['literal',MAIN]],['>=',['zoom'],15.6]]];
+ L.push({id:'poi-c',type:'circle',source:'omt','source-layer':'poi',filter:ptF,paint:{'circle-color':pkC,'circle-radius':['interpolate',['linear'],['zoom'],13,5,17,9],'circle-stroke-color':P.halo,'circle-stroke-width':1.5}});
+ L.push({id:'poi-t',type:'symbol',source:'omt','source-layer':'poi',filter:ptF,layout:{'text-field':pkG,'text-font':FS.m,'text-size':['interpolate',['linear'],['zoom'],13,7,17,10.5],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#ffffff'}});
+ L.push({id:'poi-n',type:'symbol',source:'omt','source-layer':'poi',minzoom:16.6,filter:['all',['!=',KP,''],['!=',NM,'']],layout:{'text-field':NM,'text-font':FS.r,'text-size':11,'text-offset':[0,1.2],'text-anchor':'top','text-max-width':9,'text-optional':true},paint:{'text-color':P.lbl,'text-halo-color':P.halo,'text-halo-width':1.5}});
  L.push({id:'nw-c',type:'circle',source:'nw',paint:{'circle-color':'#2e9b57','circle-opacity':nwO*.22,'circle-radius':['interpolate',['linear'],['zoom'],13,10,17,20],'circle-stroke-color':'#2e9b57','circle-stroke-width':3,'circle-stroke-opacity':nwO,'circle-opacity-transition':{duration:reduce?0:800},'circle-stroke-opacity-transition':{duration:reduce?0:800}}});
  L.push({id:'bn',type:'symbol',source:'bn',filter:['==',['get','t'],cur||-1],layout:{'visibility':bnOp?'visible':'none','text-field':['to-string',['get','n']],'text-font':FS.m,'text-size':['interpolate',['linear'],['zoom'],15,10.5,18,13.5],'icon-image':['match',['get','st'],'done','bn-done','half','bn-half',['concat','bn-',['to-string',['get','t']]]],'icon-text-fit':'both','icon-text-fit-padding':[2,5,2,5],'text-allow-overlap':true,'icon-allow-overlap':true,'text-ignore-placement':true,'icon-ignore-placement':true,'symbol-sort-key':['get','n']},paint:{'text-color':['match',['get','st'],'done','#ffffff','half','#1d2321',P.ink],'text-opacity':bnOp,'icon-opacity':bnOp,'text-opacity-transition':{duration:reduce?0:420},'icon-opacity-transition':{duration:reduce?0:420}}});
  L.push({id:'tn-c',type:'circle',source:'tl',...tOnly(),paint:{'circle-color':P.halo,'circle-stroke-color':isDark()?['get','c']:['get','r'],'circle-stroke-width':2.2,'circle-radius':['interpolate',['linear'],['zoom'],12,['case',['==',['get','n'],cur||-1],17,['boolean',['feature-state','hov'],false],12,9],15,['case',['==',['get','n'],cur||-1],18,['boolean',['feature-state','hov'],false],15.5,12.5]],'circle-opacity':['case',['boolean',['feature-state','dim'],false],.3,1],'circle-stroke-opacity':['case',['boolean',['feature-state','dim'],false],.3,1]}});
@@ -362,7 +381,7 @@ function style(){
  L.push({id:'me',type:'circle',source:'me',paint:{'circle-color':'#1a73e8','circle-radius':7.5,'circle-stroke-color':'#ffffff','circle-stroke-width':2.5}});
  return{version:8,glyphs:'glyph://{fontstack}/{range}',sources:{
   area:{type:'geojson',data:D.base.area},lines:{type:'geojson',data:D.base.lines},bld:{type:'geojson',data:D.base.bld},roads:{type:'geojson',data:D.base.roads},
-  pts:{type:'geojson',data:D.base.pts},hn:{type:'geojson',data:D.base.hn},terr:{type:'geojson',data:D.terr.terr,promoteId:'n'},tl:{type:'geojson',data:D.terr.tl,promoteId:'n'},
+  pts:{type:'geojson',data:D.base.pts},hn:{type:'geojson',data:D.base.hn},omt:{type:'vector',url:OMT},terr:{type:'geojson',data:D.terr.terr,promoteId:'n'},tl:{type:'geojson',data:D.terr.tl,promoteId:'n'},
   bn:{type:'geojson',data:D.terr.bn},fade:{type:'geojson',data:{type:'FeatureCollection',features:D.fade.all}},sel:{type:'geojson',data:selData(cur),lineMetrics:true},hlpt:{type:'geojson',data:hlPt},pins:{type:'geojson',data:pinsFC()},nop:{type:'geojson',data:nopFC()},me:{type:'geojson',data:meFC},edp:{type:'geojson',data:{type:'FeatureCollection',features:[]}},edv:{type:'geojson',data:{type:'FeatureCollection',features:[]}},edm:{type:'geojson',data:{type:'FeatureCollection',features:[]}},edb:{type:'geojson',data:{type:'FeatureCollection',features:[]}},edl:{type:'geojson',data:{type:'FeatureCollection',features:[]}},nw:{type:'geojson',data:nwFC},mz:{type:'geojson',data:D.mz}},layers:L};
 }
 let tok=0,D={},TT={},cur=null,match=null,filt='all',hlStreet=null,hov=null,busy=false,focusZoom=0,selBlock=null,selPin=null,pinMode=false,pulseR=10;
@@ -391,7 +410,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=22;
+const LS='ocha-marcas-v1',BUILD=23;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -642,7 +661,7 @@ function render0(){mzSel();
  <div class="grid">${Object.values(TT).map(t=>{const s=stats(t.n);const dim=(match&&!match.has(t.n))||!passF(t.n);return`<button type="button" class="tb${dim?' dim':''}" data-n="${t.n}" style="--c:${t.c};--r:${t.r}" aria-label="Territorio ${t.n}, ${s.done} de ${s.total} completas"><span>${t.n}</span>${bar(s)}</button>`}).join('')}</div>
  ${isAdmin()&&deletedT().length?`<div class="ed"><h3>Territorios borrados</h3><p class="hint small">Tócalo para recuperarlo con su forma original.</p><div class="row wrap">${deletedT().map(n=>`<button type="button" data-restore="${n}">Recuperar ${n}</button>`).join('')}</div></div>`:''}
  <details class="leg"><summary>Lugares de interés y marcas</summary><div class="legend">${LEG.map(k=>PK[k]).map(k=>`<span><span class="dot" style="background:${k[1]}">${esc(k[0])}</span>${esc(k[2])}</span>`).join('')}${Object.values(PT).map(k=>`<span><span class="dot" style="background:${k[1]}">${esc(k[0])}</span>Tu punto: ${esc(k[2])}</span>`).join('')}</div></details>
- <p class="note">${cloud()?'Las marcas se comparten en vivo con la congregación.':'Tus marcas se guardan en este dispositivo.'} Territorios según el mapa de la congregación (Rev. 2, 2019). Calles © colaboradores de OpenStreetMap.</p>`;
+ <p class="note">${cloud()?'Las marcas se comparten en vivo con la congregación.':'Tus marcas se guardan en este dispositivo.'} Territorios según el mapa de la congregación (Rev. 2, 2019). Calles © colaboradores de OpenStreetMap, vía OpenFreeMap (se actualizan solas cada semana).</p>`;
 }
 function renderTerr(){const t=TT[cur],s=stats(cur);
  $('peek').textContent=`Territorio ${cur} · ${s.done}/${s.total} completas`;
