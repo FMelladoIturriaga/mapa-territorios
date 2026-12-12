@@ -99,7 +99,10 @@ try {
   await B.p.waitForFunction(() => window.__TT[46] && window.__TT[46].s === 'Calle Nueva, Pasaje Uno', null, { timeout: 15000 });
   if (!(await B.p.locator('.tb[data-n="46"]').count()) && !(await B.p.evaluate(() => !!document.querySelector('.th')))) fail('Ana no ve el territorio 46 en la lista');
   step('Felipe dibuja el territorio 46 con 4 toques y Ana lo ve al instante');
-  await A.p.waitForSelector('[data-edmenu]'); await edit(); await tapBorder(46);
+  await A.p.waitForSelector('[data-edmenu]'); await edit();
+  const in46 = await A.p.evaluate(() => { const g = window.__TT[46].geom, r = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0], m = [(r[0][0] + r[2][0]) / 2, (r[0][1] + r[2][1]) / 2], c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project(m); return [c.left + q.x, c.top + q.y]; });
+  await A.p.mouse.click(in46[0], in46[1]);
+  if (!(await A.p.locator('#edbar [data-terrdel]').count())) fail('al tocar dentro del territorio (sin manzanas) no se selecciona el territorio'); else step('tocar dentro del territorio, donde no hay manzanas, selecciona el territorio');
   await A.p.click('[data-terrdel]');
   if (!/otra vez para borrar el territorio 46/.test(await A.p.textContent('#edbar'))) fail('el 🗑 del editor no pide confirmación');
   await A.p.click('[data-terrdel]');
