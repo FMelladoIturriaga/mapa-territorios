@@ -283,8 +283,8 @@ function style(){
  L.push({id:'bld',type:'fill',source:'bld',minzoom:14,paint:{'fill-color':P.bld,'fill-opacity':['interpolate',['linear'],['zoom'],14,0,15,.75],'fill-outline-color':P.bldl}});
  L.push({id:'nop-fill',type:'fill',source:'nop',paint:{'fill-color':'#e53935','fill-opacity':.72}});
  L.push({id:'nop-line',type:'line',source:'nop',paint:{'line-color':'#b71c1c','line-width':['interpolate',['linear'],['zoom'],15,1,19,2.5]}});
- L.push({id:'mz-line',type:'line',source:'mz',filter:['==',['get','t'],cur||-1],layout:{'line-join':'round'},paint:{'line-color':selColor(),'line-opacity':mzOp*(isDark()?.55:.6),'line-width':['interpolate',['linear'],['zoom'],14,.7,17,1.4,19,2],'line-dasharray':[3,2],'line-opacity-transition':{duration:reduce?0:420}}});
- L.push({id:'mz-sel',type:'line',source:'mz',filter:['all',['==',['get','t'],cur||-1],['==',['get','n'],selBlock||-1]],layout:{'line-join':'round'},paint:{'line-color':isDark()?'#7cc0ea':'#0f5c8c','line-width':['interpolate',['linear'],['zoom'],14,2,18,3.5],'line-opacity':mzOp}});
+ L.push({id:'mz-line',type:'line',source:'mz',filter:['==',['get','t'],cur||-1],layout:{'line-join':'round'},paint:{'line-offset':MZOFF,'line-color':selColor(),'line-opacity':mzOp*(isDark()?.55:.6),'line-width':['interpolate',['linear'],['zoom'],14,.7,17,1.4,19,2],'line-dasharray':[3,2],'line-opacity-transition':{duration:reduce?0:420}}});
+ L.push({id:'mz-sel',type:'line',source:'mz',filter:['all',['==',['get','t'],cur||-1],['==',['get','n'],selBlock||-1]],layout:{'line-join':'round'},paint:{'line-offset':MZOFF,'line-color':isDark()?'#7cc0ea':'#0f5c8c','line-width':['interpolate',['linear'],['zoom'],14,2,18,3.5],'line-opacity':mzOp}});
  L.push({id:'river',type:'line',source:'lines',filter:['==',['get','k'],'river'],paint:{'line-color':P.water,'line-width':wexp(['M'])}});
  L.push({id:'rail',type:'line',source:'lines',filter:['==',['get','k'],'rail'],paint:{'line-color':P.rail,'line-width':['interpolate',['linear'],['zoom'],12,1,18,3]}});
  L.push({id:'railx',type:'line',source:'lines',minzoom:15,filter:['==',['get','k'],'rail'],paint:{'line-color':P.land,'line-width':['interpolate',['linear'],['zoom'],15,.8,18,1.6],'line-dasharray':[3,3]}});
@@ -318,7 +318,7 @@ function style(){
  L.push({id:'pin-l',type:'symbol',source:'pins',minzoom:16.3,filter:['==',['get','ty'],'notocar'],layout:{'text-field':['case',['!=',['get','addr'],''],['concat','NO PASAR\n',['get','addr']],'NO PASAR'],'text-font':FS.m,'text-size':11.5,'text-offset':[0,1.25],'text-anchor':'top','text-max-width':12},paint:{'text-color':isDark()?'#ff8a80':'#b71c1c','text-halo-color':P.halo,'text-halo-width':1.8}});
  {const ac=isDark()?'#7cc0ea':'#0f5c8c';
  L.push({id:'edb-fill',type:'fill',source:'edb',paint:{'fill-color':['case',['==',['get','d'],1],'#d93025',ac],'fill-opacity':['case',['==',['get','d'],1],.22,.1]}});
- L.push({id:'edb-line',type:'line',source:'edb',layout:{'line-join':'round'},paint:{'line-color':['case',['==',['get','d'],1],'#d93025',ac],'line-width':1.6,'line-dasharray':[3,2]}});
+ L.push({id:'edb-line',type:'line',source:'edb',layout:{'line-join':'round'},paint:{'line-offset':MZOFF,'line-color':['case',['==',['get','d'],1],'#d93025',ac],'line-width':1.6,'line-dasharray':[3,2]}});
  L.push({id:'ed-fill',type:'fill',source:'edp',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':ac,'fill-opacity':.16}});
  L.push({id:'ed-line-h',type:'line',source:'edp',layout:{'line-join':'round'},paint:{'line-color':P.halo,'line-width':6}});
  L.push({id:'ed-line',type:'line',source:'edp',layout:{'line-join':'round'},paint:{'line-color':ac,'line-width':3}});
@@ -749,15 +749,16 @@ function blocksOf(t){const o=store.mzs.get(t);if(!o)return MZ0.get(t)||[];
    const p=Array.isArray(v.p)&&v.p.length===2&&v.p.every(Number.isFinite)?v.p:g?labelPt(g):null;if(p)out.push({n,g,p})}
   o._p=out.sort((x,y)=>x.n-y.n)}
  return o._p}
-/* blocks drawn in the app are shown a little inside their real border, so an edge that sits on the territory's
-   border (or on a neighbour block) still shows its own dashed line */
-const MZIN=2.5;
-function insetRing(r){const o=offRing(r,-MZIN);return Math.sign(sArea(o))===Math.sign(sArea(offRing(r,0)))&&Math.abs(sArea(o))>Math.abs(sArea(r))*.15?o:r}
-const insetG=g=>({type:'MultiPolygon',coordinates:partsOf(g).map(p=>[insetRing(p[0])])});
+/* block outlines are drawn a few pixels inside their real border (line-offset), so an edge that sits on the
+   territory's border or on a neighbour block still shows its own dashed line at any zoom. line-offset is to the
+   right of the line's direction, so every ring is wound the same way first */
+const MZOFF=4;
+const wind=(r,out)=>(sArea(r)<0)===out?r:r.slice().reverse();
+const windG=g=>({type:'MultiPolygon',coordinates:partsOf(g).map(p=>p.map((r,i)=>wind(r,!i)))});
 function blocksAll(){const bn=[],mz=[];
  for(const t of Object.values(TT)){const bl=blocksOf(t.n);t.bl=bl.map(b=>b.n);t.nb=t.bl.length;t.mzEd=store.mzs.has(t.n);
   for(const b of bl){const m=mark(t.n,b.n),st=m?m.st:'todo';bn.push({type:'Feature',properties:{t:t.n,n:b.n,st},geometry:{type:'Point',coordinates:b.p}});
-   if(b.g)mz.push({type:'Feature',properties:{t:t.n,n:b.n,st},geometry:t.mzEd?insetG(b.g):b.g})}}
+   if(b.g)mz.push({type:'Feature',properties:{t:t.n,n:b.n,st},geometry:windG(b.g)})}}
  D.terr.bn={type:'FeatureCollection',features:bn};D.mz={type:'FeatureCollection',features:mz};
  if(selBlock&&cur&&TT[cur]&&!TT[cur].bl.includes(selBlock))selBlock=null}
 /* ---------- deleting, recovering and renumbering territories (elders only) ---------- */
@@ -927,7 +928,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    map.getSource('edp').setData(fc(pf));map.getSource('edv').setData(fc(vf));map.getSource('edm').setData(fc(mf));
    const bf=[],lf=[];
    if(MZ()){const c=counts();ED.blocks.forEach((b,bi)=>{const d=badNum(b,c)?1:0;
-     if(bi!==ED.i)for(const r of ringsOf(b))bf.push({type:'Feature',properties:{d},geometry:{type:'Polygon',coordinates:[insetRing([...r,r[0]])]}});
+     if(bi!==ED.i)for(const r of ringsOf(b))bf.push({type:'Feature',properties:{d},geometry:{type:'Polygon',coordinates:[wind([...r,r[0]],true)]}});
      if(bi===ED.i&&!ED.closed)return;const lp=bLabel(b);if(lp)lf.push({type:'Feature',properties:{n:String(b.ns).trim()||'?',s:bi===ED.i?1:0,d},geometry:{type:'Point',coordinates:lp}})})}
    map.getSource('edb').setData(fc(bf));map.getSource('edl').setData(fc(lf))};
   const filters=()=>{for(const l of ['tfill','tline-h','tline','tn-c','tn-t'])map.setFilter(l,terrF())};
