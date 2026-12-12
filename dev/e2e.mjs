@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDocs, collection, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, getDocs, collection, updateDoc, deleteDoc } from 'firebase/firestore';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const URL0 = 'http://localhost:8000/?emu=1';
@@ -102,9 +102,12 @@ try {
   await A.p.click('[data-terrdel]');
   await B.p.waitForFunction(() => !window.__TT[46], null, { timeout: 15000 });
   await A.p.evaluate(() => location.hash = '#territorio-14'); await A.p.waitForSelector('[data-edmenu]');
-  await menu('[data-edorig]', 2);
+  await A.p.click('[data-edmenu]'); if (await A.p.locator('#acts [data-edorig]').count()) fail('el menú Editar todavía tiene «Volver a la forma original»'); await A.p.keyboard.press('Escape');
+  if (await A.p.locator('#acts').isVisible()) fail('Escape no cierra el menú');
+  if (!(await A.p.locator('[data-edmenu]').count())) fail('Escape en el menú también cerró el territorio');
+  await admin(db => deleteDoc(doc(db, C + '/formas/14')));
   await B.p.waitForFunction(g => JSON.stringify(window.__TT[14].geom) === g, g0, { timeout: 15000 });
-  step('Felipe borra el 46 desde el 🗑 del editor (con segundo toque) y devuelve el T14 a su forma original; Ana lo ve igual');
+  step('Felipe borra el 46 desde el 🗑 del editor (con segundo toque); el menú ya no ofrece volver a la forma original');
 
   // editar manzanas (solo ancianos): renumerar con validación, dibujar una nueva y volver a las originales
   const bl14 = p => p.evaluate(() => window.__TT[14].bl.join(','));
@@ -145,9 +148,11 @@ try {
   await waitClass(B.p, 20, 's-half');
   await A.p.waitForTimeout(800); await A.p.screenshot({ path: '/tmp/e2e-mz-bordes.png' });
   step('Felipe cambia la manzana 2 por 20 y dibuja la 99; Ana las ve al instante y la marca "a medias" sigue en la 20');
-  await A.p.waitForSelector('[data-edmenu]'); await menu('[data-mzorig]', 2);
+  await A.p.waitForSelector('[data-edmenu]');
+  await A.p.click('[data-edmenu]'); if (await A.p.locator('#acts [data-mzorig]').count()) fail('el menú Editar todavía tiene «Volver a las manzanas originales»'); await A.p.keyboard.press('Escape');
+  await admin(db => deleteDoc(doc(db, C + '/manzanas/14')));
   await B.p.waitForFunction(b => window.__TT[14].bl.join(',') === b, bl0, { timeout: 15000 });
-  step('Felipe vuelve el T14 a sus manzanas originales y Ana lo ve igual');
+  step('el menú ya no ofrece volver a las manzanas originales');
 
   // número, calles y color; cambiar número; borrar y recuperar
   await menu('[data-edinfo]'); await A.p.waitForSelector('#ednum');
