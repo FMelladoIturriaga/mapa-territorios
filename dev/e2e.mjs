@@ -70,11 +70,12 @@ try {
   step('Ana marca la manzana 2 a medias y Felipe la ve');
 
   // dibujar y editar territorios (solo ancianos)
-  if (await B.p.locator('[data-edgeo]').count()) fail('una Capitana ve "Editar bordes"');
+  if (await B.p.locator('[data-edmenu]').count()) fail('una Capitana ve el botón "Editar"');
+  const menu = async (sel, n = 1) => { await A.p.click('[data-edmenu]'); await A.p.waitForSelector('#acts:not([hidden]) ' + sel); for (let i = 0; i < n; i++) await A.p.click('#acts ' + sel); };
   await B.p.click('#menu'); if (await B.p.locator('[data-d="draw"]').count()) fail('una Capitana ve "Dibujar territorio nuevo"'); await B.p.keyboard.press('Escape');
   const geom14 = p => p.evaluate(() => JSON.stringify(window.__TT[14].geom));
   const g0 = await geom14(B.p);
-  await A.p.click('[data-edgeo]'); await A.p.waitForSelector('#edbar:not([hidden])');
+  await menu('[data-edgeo]'); await A.p.waitForSelector('#edbar:not([hidden])');
   await A.p.waitForTimeout(700);
   const v0 = await A.p.evaluate(() => { const r = window.__TT[14].geom.coordinates[0][0], c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project(r); return [c.left + q.x, c.top + q.y]; });
   await A.p.mouse.move(v0[0], v0[1]); await A.p.mouse.down(); await A.p.mouse.move(v0[0] + 25, v0[1] + 15, { steps: 6 }); await A.p.mouse.move(v0[0] + 50, v0[1] + 30, { steps: 6 }); await A.p.mouse.up();
@@ -85,7 +86,7 @@ try {
   await A.p.click('#menu'); await A.p.click('[data-d="draw"]'); await A.p.waitForSelector('#edbar:not([hidden])');
   const cv = await A.p.evaluate(() => { const c = window.__map.getCanvas().getBoundingClientRect(); return [c.left + c.width / 2, c.top + c.height / 2 - 60]; });
   for (const [dx, dy] of [[-120, -80], [120, -90], [130, 70], [-110, 80]]) { await A.p.mouse.click(cv[0] + dx, cv[1] + dy); await A.p.waitForTimeout(150); }
-  if (!/4 puntos/.test(await A.p.textContent('#edbar'))) fail('no se registraron los 4 toques: ' + await A.p.textContent('#edbar'));
+  if (!/4 esquinas/.test(await A.p.textContent('#edbar'))) fail('no se registraron los 4 toques: ' + await A.p.textContent('#edbar'));
   if (await A.p.evaluate(() => (window.__map.getSource('fade').serialize().data.features || []).length)) fail('al dibujar un territorio nuevo vuelve la neblina'); else step('al dibujar un territorio nuevo no hay neblina en el mapa');
   await A.p.screenshot({ path: '/tmp/e2e-dibujar.png' });
   await A.p.click('[data-edclose]'); await A.p.click('[data-edsave]');
@@ -95,50 +96,51 @@ try {
   await B.p.waitForFunction(() => window.__TT[46] && window.__TT[46].s === 'Calle Nueva, Pasaje Uno', null, { timeout: 15000 });
   if (!(await B.p.locator('.tb[data-n="46"]').count()) && !(await B.p.evaluate(() => !!document.querySelector('.th')))) fail('Ana no ve el territorio 46 en la lista');
   step('Felipe dibuja el territorio 46 con 4 toques y Ana lo ve al instante');
-  await A.p.waitForSelector('[data-eddel]'); await A.p.click('[data-eddel]'); await A.p.click('[data-eddel]');
+  await A.p.waitForSelector('[data-edmenu]'); await menu('[data-eddel]', 2);
   await B.p.waitForFunction(() => !window.__TT[46], null, { timeout: 15000 });
-  await A.p.evaluate(() => location.hash = '#territorio-14'); await A.p.waitForSelector('[data-edorig]');
-  await A.p.click('[data-edorig]'); await A.p.click('[data-edorig]');
+  await A.p.evaluate(() => location.hash = '#territorio-14'); await A.p.waitForSelector('[data-edmenu]');
+  await menu('[data-edorig]', 2);
   await B.p.waitForFunction(g => JSON.stringify(window.__TT[14].geom) === g, g0, { timeout: 15000 });
   step('Felipe borra el 46 y devuelve el T14 a su forma original; Ana lo ve igual');
 
   // editar manzanas (solo ancianos): renumerar con validación, dibujar una nueva y volver a las originales
-  if (await B.p.locator('[data-mzgo]').count()) fail('una Capitana ve "Editar manzanas"');
   const bl14 = p => p.evaluate(() => window.__TT[14].bl.join(','));
   const bl0 = await bl14(B.p);
-  await A.p.click('[data-mzgo]'); await A.p.waitForSelector('#edbar:not([hidden])'); await A.p.waitForTimeout(700);
+  await menu('[data-mzgo]'); await A.p.waitForSelector('#edbar:not([hidden])'); await A.p.waitForTimeout(700);
   const lab = n => A.p.evaluate(n => { const b = blocksOf(14).find(b => b.n === n), c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project(b.p); return [c.left + q.x, c.top + q.y]; }, n);
   let xy = await lab(2); await A.p.mouse.click(xy[0], xy[1]);
-  await A.p.waitForSelector('#mznum');
-  if (await A.p.inputValue('#mznum') !== '2') fail('al tocar la manzana 2 no se abre su número');
+  await A.p.waitForSelector('[data-mznumedit]');
+  if (!/Manzana 2/.test(await A.p.textContent('[data-mznumedit]'))) fail('al tocar la manzana 2 no aparece "Manzana 2"');
+  await A.p.click('[data-mznumedit]'); await A.p.waitForSelector('#mznum');
   await A.p.fill('#mznum', '3');
+  if (!(await A.p.locator('[data-mznumok]').isDisabled())) fail('deja confirmar el número 3 repetido');
   if (!/Ya hay una manzana 3/.test(await A.p.textContent('#mznumerr'))) fail('no avisa que la manzana 3 ya existe');
   if (!(await A.p.locator('[data-edsave]').isDisabled())) fail('deja guardar con dos manzanas 3');
   await A.p.screenshot({ path: '/tmp/e2e-mz-repetida.png' });
   step('Felipe intenta llamar 3 a la manzana 2: la app avisa "Ya hay una manzana 3" y no deja guardar');
   await A.p.fill('#mznum', '20');
-  if (!(await A.p.locator('#mznumerr').isHidden())) fail('el aviso sigue con un número libre');
-  await A.p.click('[data-mzok]');
+  if (await A.p.locator('#mznumerr').count() && !(await A.p.locator('#mznumerr').isHidden())) fail('el aviso sigue con un número libre');
+  await A.p.click('[data-mznumok]'); await A.p.keyboard.press('Escape');
   await A.p.click('[data-mznew]');
   const ctr = await A.p.evaluate(() => { const b = window.__TT[14].bb, c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project([(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2]); return [c.left + q.x, c.top + q.y]; });
   for (const [dx, dy] of [[-30, -25], [30, -25], [30, 25], [-30, 25]]) { await A.p.mouse.click(ctr[0] + dx, ctr[1] + dy); await A.p.waitForTimeout(150); }
   await A.p.click('[data-edclose]');
-  if (await A.p.inputValue('#mznum') !== '2') fail('el número sugerido para la manzana nueva no es 2 (el que quedó libre): ' + await A.p.inputValue('#mznum'));
-  await A.p.fill('#mznum', '99'); await A.p.click('[data-mzok]');
+  await A.p.waitForSelector('[data-mznumedit]');
+  if (!/Manzana 2\b/.test(await A.p.textContent('[data-mznumedit]'))) fail('el número sugerido para la manzana nueva no es 2 (el que quedó libre): ' + await A.p.textContent('[data-mznumedit]'));
+  await A.p.click('[data-mznumedit]'); await A.p.fill('#mznum', '99'); await A.p.click('[data-mznumok]'); await A.p.keyboard.press('Escape');
   await A.p.screenshot({ path: '/tmp/e2e-mz-nueva.png' });
   await A.p.click('[data-edsave]');
-  if (await A.p.locator('#edbar .edwarn').count()) { await A.p.screenshot({ path: '/tmp/e2e-mz-aviso.png' }); await A.p.click('[data-edsave]'); }
+  if (await A.p.locator('#edbar .edmsg.warn').count()) { await A.p.screenshot({ path: '/tmp/e2e-mz-aviso.png' }); await A.p.click('[data-edsave]'); }
   await B.p.waitForFunction(() => { const b = window.__TT[14].bl; return b.includes(20) && b.includes(99) && !b.includes(2); }, null, { timeout: 15000 });
   await waitClass(B.p, 20, 's-half');
   await A.p.waitForTimeout(800); await A.p.screenshot({ path: '/tmp/e2e-mz-bordes.png' });
   step('Felipe cambia la manzana 2 por 20 y dibuja la 99; Ana las ve al instante y la marca "a medias" sigue en la 20');
-  await A.p.waitForSelector('[data-mzorig]'); await A.p.click('[data-mzorig]'); await A.p.click('[data-mzorig]');
+  await A.p.waitForSelector('[data-edmenu]'); await menu('[data-mzorig]', 2);
   await B.p.waitForFunction(b => window.__TT[14].bl.join(',') === b, bl0, { timeout: 15000 });
   step('Felipe vuelve el T14 a sus manzanas originales y Ana lo ve igual');
 
   // número, calles y color; cambiar número; borrar y recuperar
-  if (await B.p.locator('[data-edinfo]').count()) fail('una Capitana ve "Número, calles y color"');
-  await A.p.click('[data-edinfo]'); await A.p.waitForSelector('#ednum');
+  await menu('[data-edinfo]'); await A.p.waitForSelector('#ednum');
   await A.p.fill('#ednum', '13');
   if (!/Ya existe el territorio 13/.test(await A.p.textContent('#ednumerr'))) fail('no avisa que el territorio 13 ya existe');
   if (!(await A.p.locator('[data-edsave]').isDisabled())) fail('deja guardar con el número 13 repetido');
@@ -149,13 +151,13 @@ try {
   if (await B.p.evaluate(() => window.__TT[50].bl.join(',')) !== bl0) fail('las manzanas no se fueron con el territorio');
   await B.p.evaluate(() => location.hash = '#territorio-50'); await waitClass(B.p, 1, 's-done');
   step('Felipe cambia el T14 al número 50; Ana ve el 50 con las mismas manzanas y la manzana 1 sigue completa');
-  await A.p.waitForSelector('[data-edinfo]'); await A.p.click('[data-edinfo]'); await A.p.waitForSelector('#ednum');
+  await A.p.waitForSelector('[data-edmenu]'); await menu('[data-edinfo]'); await A.p.waitForSelector('#ednum');
   await A.p.fill('#ednum', '14'); await A.p.click('[data-edsave]');
   await B.p.waitForFunction(() => window.__TT[14] && !window.__TT[50], null, { timeout: 15000 });
   await B.p.evaluate(() => location.hash = '#territorio-14'); await waitClass(B.p, 1, 's-done');
   step('y lo devuelve al 14: todo vuelve igual');
-  await A.p.evaluate(() => location.hash = '#territorio-45'); await A.p.waitForSelector('[data-eddel]');
-  await A.p.click('[data-eddel]'); await A.p.click('[data-eddel]');
+  await A.p.evaluate(() => location.hash = '#territorio-45'); await A.p.waitForSelector('[data-edmenu]');
+  await menu('[data-eddel]', 2);
   await B.p.waitForFunction(() => !window.__TT[45], null, { timeout: 15000 });
   await A.p.waitForSelector('[data-restore="45"]', { timeout: 10000 });
   await A.p.screenshot({ path: '/tmp/e2e-borrados.png' });
