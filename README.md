@@ -20,13 +20,13 @@ Invitaciones: el anciano crea un enlace con el nivel ya elegido (menú ☰ → I
 
 Estilo de interfaz: *minimalista contextual* (componentes Material 3). Un solo botón principal por pantalla (✕ arriba a la izquierda, Guardar arriba a la derecha), las acciones poco frecuentes o peligrosas van en un menú, y abajo una cápsula muestra solo lo que sirve en ese momento.
 
-- **Botón Editar:** en la ficha del territorio abre un menú con Bordes, Manzanas, «Número, calles y color» y Borrar (con segundo toque).
+- **Botón Editar:** en la ficha del territorio abre directo el modo edición. Se toca lo que se quiere cambiar: una **manzana** (mover sus puntos, «Manzana N ✎» para el número, 🗑 para quitarla) o el **borde del territorio** (mover sus puntos, 🗑 borra el territorio). **+** dibuja una manzana nueva. Con nada seleccionado, ⋯ tiene «Número, calles y color», «Pegar a bordes cercanos» y «Borrar territorio». Todo se guarda junto con un solo Guardar (`formas` si cambió el borde, `manzanas` si cambiaron las manzanas).
 - **Territorio nuevo:** menú ☰ → Dibujar territorio nuevo. Se toca el mapa en cada esquina; para cerrar, se toca el primer punto o ✓ en la cápsula. Luego se elige número, calles y color.
-- **Cambiar bordes:** Editar → Bordes. El 🗑 de la cápsula borra el territorio (segundo toque). Se arrastran los puntos; un **+** a mitad de lado agrega una esquina; tocar un punto permite quitarlo. Hay Deshacer.
+- **Cambiar bordes:** Editar → tocar el borde. Se arrastran los puntos; un **+** a mitad de lado agrega una esquina; tocar un punto permite quitarlo. Hay Deshacer.
 - Los puntos se pegan a las esquinas y bordes de los territorios vecinos para no dejar huecos (se puede apagar).
 - Se guarda en Firestore (`formas`) y todos lo ven al instante. Un territorio nuevo se puede borrar. (Volver a la forma original ya no está en la app: se hace borrando `formas/{n}` en la consola.)
-- **Manzanas:** Editar → Manzanas. Se toca una manzana para mover sus puntos; «Manzana N ✎» en la cápsula cambia su número, 🗑 la quita (segundo toque; se puede deshacer hasta Guardar) y ⋯ permite dibujarla de nuevo; **+** dibuja otra. Los puntos se pegan al borde del territorio y a las otras manzanas.
-- **Número, calles y color:** Editar → «Número, calles y color». Si cambia el número, sus bordes, manzanas, marcas y puntos pasan al número nuevo.
+- **Manzanas:** Editar → tocar una manzana para mover sus puntos; «Manzana N ✎» en la cápsula cambia su número, 🗑 la quita (segundo toque; se puede deshacer hasta Guardar) y ⋯ permite dibujarla de nuevo; **+** dibuja otra. Los puntos se pegan al borde del territorio y a las otras manzanas.
+- **Número, calles y color:** Editar → ⋯ → «Número, calles y color». Si cambia el número, sus bordes, manzanas, marcas y puntos pasan al número nuevo.
 - **Borrar territorio:** cualquier territorio, con confirmación. Uno original queda guardado como borrado (`formas/{n}` con `g: ''`) y se recupera desde la lista de territorios («Territorios borrados»). Sus marcas se borran.
 - **Neblina:** al dibujar o editar se quita del mapa. Si se agregan territorios fuera de la zona original o se borra uno original, la neblina se recalcula alrededor de los territorios que quedan.
 - **Bordes de manzana:** se dibujan 4 px hacia adentro (line-offset), así se ven aunque coincidan con el borde del territorio.
