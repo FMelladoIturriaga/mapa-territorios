@@ -355,7 +355,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=12;
+const LS='ocha-marcas-v1',BUILD=13;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -749,10 +749,15 @@ function blocksOf(t){const o=store.mzs.get(t);if(!o)return MZ0.get(t)||[];
    const p=Array.isArray(v.p)&&v.p.length===2&&v.p.every(Number.isFinite)?v.p:g?labelPt(g):null;if(p)out.push({n,g,p})}
   o._p=out.sort((x,y)=>x.n-y.n)}
  return o._p}
+/* blocks drawn in the app are shown a little inside their real border, so an edge that sits on the territory's
+   border (or on a neighbour block) still shows its own dashed line */
+const MZIN=2.5;
+function insetRing(r){const o=offRing(r,-MZIN);return Math.sign(sArea(o))===Math.sign(sArea(offRing(r,0)))&&Math.abs(sArea(o))>Math.abs(sArea(r))*.15?o:r}
+const insetG=g=>({type:'MultiPolygon',coordinates:partsOf(g).map(p=>[insetRing(p[0])])});
 function blocksAll(){const bn=[],mz=[];
  for(const t of Object.values(TT)){const bl=blocksOf(t.n);t.bl=bl.map(b=>b.n);t.nb=t.bl.length;t.mzEd=store.mzs.has(t.n);
   for(const b of bl){const m=mark(t.n,b.n),st=m?m.st:'todo';bn.push({type:'Feature',properties:{t:t.n,n:b.n,st},geometry:{type:'Point',coordinates:b.p}});
-   if(b.g)mz.push({type:'Feature',properties:{t:t.n,n:b.n,st},geometry:b.g})}}
+   if(b.g)mz.push({type:'Feature',properties:{t:t.n,n:b.n,st},geometry:t.mzEd?insetG(b.g):b.g})}}
  D.terr.bn={type:'FeatureCollection',features:bn};D.mz={type:'FeatureCollection',features:mz};
  if(selBlock&&cur&&TT[cur]&&!TT[cur].bl.includes(selBlock))selBlock=null}
 /* ---------- deleting, recovering and renumbering territories (elders only) ---------- */
@@ -922,7 +927,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    map.getSource('edp').setData(fc(pf));map.getSource('edv').setData(fc(vf));map.getSource('edm').setData(fc(mf));
    const bf=[],lf=[];
    if(MZ()){const c=counts();ED.blocks.forEach((b,bi)=>{const d=badNum(b,c)?1:0;
-     if(bi!==ED.i)for(const r of ringsOf(b))bf.push({type:'Feature',properties:{d},geometry:{type:'Polygon',coordinates:[[...r,r[0]]]}});
+     if(bi!==ED.i)for(const r of ringsOf(b))bf.push({type:'Feature',properties:{d},geometry:{type:'Polygon',coordinates:[insetRing([...r,r[0]])]}});
      if(bi===ED.i&&!ED.closed)return;const lp=bLabel(b);if(lp)lf.push({type:'Feature',properties:{n:String(b.ns).trim()||'?',s:bi===ED.i?1:0,d},geometry:{type:'Point',coordinates:lp}})})}
    map.getSource('edb').setData(fc(bf));map.getSource('edl').setData(fc(lf))};
   const filters=()=>{for(const l of ['tfill','tline-h','tline','tn-c','tn-t'])map.setFilter(l,terrF())};

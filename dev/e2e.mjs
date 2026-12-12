@@ -130,6 +130,7 @@ try {
   if (await A.p.locator('#edbar .edwarn').count()) { await A.p.screenshot({ path: '/tmp/e2e-mz-aviso.png' }); await A.p.click('[data-edsave]'); }
   await B.p.waitForFunction(() => { const b = window.__TT[14].bl; return b.includes(20) && b.includes(99) && !b.includes(2); }, null, { timeout: 15000 });
   await waitClass(B.p, 20, 's-half');
+  await A.p.waitForTimeout(800); await A.p.screenshot({ path: '/tmp/e2e-mz-bordes.png' });
   step('Felipe cambia la manzana 2 por 20 y dibuja la 99; Ana las ve al instante y la marca "a medias" sigue en la 20');
   await A.p.waitForSelector('[data-mzorig]'); await A.p.click('[data-mzorig]'); await A.p.click('[data-mzorig]');
   await B.p.waitForFunction(b => window.__TT[14].bl.join(',') === b, bl0, { timeout: 15000 });
