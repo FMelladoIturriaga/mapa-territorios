@@ -202,8 +202,20 @@ try {
   await edit(); await tapBorder(14); await menu('[data-tlcenter]'); await saveEd();
   await B.p.waitForFunction(() => !window.__TT[14].lp, null, { timeout: 15000 });
   step('«Centrar número» del territorio lo devuelve al medio');
+  // límites: el número no sale de su manzana; las manzanas no salen del territorio
+  await edit(); xy = await lab(4); await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('[data-mznumedit]');
+  await dragTo(xy, 400, -300); await saveEd();
+  await B.p.waitForFunction(() => { const b = blocksOf(14).find(b => b.n === 4); const inR = (p, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) c = !c; } return c; }; const P = b.g.type === 'Polygon' ? [b.g.coordinates] : b.g.coordinates; return b.m === 1 && P.some(pl => inR(b.p, pl[0])); }, null, { timeout: 15000 });
+  step('al arrastrar el número de la manzana 4 muy afuera, queda en el borde de adentro de la manzana');
+  await edit(); await tapBorder(14);
+  const c0 = await A.p.evaluate(() => { const r = window.__TT[14].geom.coordinates[0][0], c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project(r); return [c.left + q.x, c.top + q.y]; });
+  const gs = await geom14(B.p); await dragTo(c0, 60, 10); await A.p.screenshot({ path: '/tmp/e2e-achicar.png' });
+  await saveEd();
+  await B.p.waitForFunction(gs => { const T = window.__TT[14].geom, P = T.type === 'Polygon' ? [T.coordinates] : T.coordinates, ar = m => m.reduce((a, pl) => a + Math.abs(pl[0].reduce((s, p, i, r) => i ? s + (r[i - 1][0] - p[0]) * (r[i - 1][1] + p[1]) : s, 0) / 2), 0);
+    if (JSON.stringify(window.__TT[14].geom) === gs) return false; const bs = blocksOf(14).filter(b => b.g); return bs.length && bs.every(b => { const g = b.g.type === 'Polygon' ? [b.g.coordinates] : b.g.coordinates; const a = ar(g); return a > 0 && ar(polygonClipping.intersection(g, P)) >= a * 0.995; }); }, gs, { timeout: 15000 });
+  step('Felipe achica el T14 arrastrando una esquina hacia adentro: las manzanas se recortan solas y ninguna queda fuera');
   await admin(db => deleteDoc(doc(db, C + '/formas/14'))); await admin(db => deleteDoc(doc(db, C + '/manzanas/14')));
-  await B.p.waitForFunction(b => window.__TT[14].bl.join(',') === b && !window.__TT[14].edited, bl0, { timeout: 15000 });
+  for (const x of [A, B]) await x.p.waitForFunction(b => window.__TT[14].bl.join(',') === b && !window.__TT[14].edited, bl0, { timeout: 15000 });
 
   // número, calles y color; cambiar número; borrar y recuperar
   await menu('[data-edinfo]'); await A.p.waitForSelector('#ednum');
