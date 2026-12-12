@@ -390,7 +390,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=19;
+const LS='ocha-marcas-v1',BUILD=20;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -433,7 +433,7 @@ function startTerr(){if(store.unsub.length)return;const A=FBX;
   store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/territorios`),{includeMetadataChanges:true},s=>{
     store.cache=s.metadata.fromCache;store.pend=s.metadata.hasPendingWrites;if(!store.cache)store.lastSync=Date.now();
     if(s.docChanges().length||!store.loaded){store.loaded=true;const m=new Map();for(const d of s.docs){const o=d.data().m||{};for(const k in o)m.set(k,o[k])}store.m=m;changed()}
-    netUI();document.dispatchEvent(new CustomEvent('terr-sync',{detail:{cache:store.cache,pend:store.pend,n:store.m.size}}))},e=>{if(e.code==='permission-denied')return;toast('Se perdió la conexión con la congregación.',3500)}));
+    netUI();if(!store.cache&&canEdit()&&localM().size)migrate();document.dispatchEvent(new CustomEvent('terr-sync',{detail:{cache:store.cache,pend:store.pend,n:store.m.size}}))},e=>{if(e.code==='permission-denied')return;toast('Se perdió la conexión con la congregación.',3500)}));
   store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/formas`),s=>{store.formas=new Map(s.docs.map(d=>[+d.id,d.data()]));applyShapes()},()=>{}));
   store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/manzanas`),s=>{store.mzs=new Map(s.docs.map(d=>[+d.id,d.data()]));applyShapes()},()=>{}));
   if(ADM.includes(store.role))store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/miembros`),s=>{store.people=s.docs.map(d=>({id:d.id,...d.data()}));store.nPend=store.people.filter(p=>p.rol==='pendiente').length;if(!$('people').hidden)renderPeople();menuUI()},()=>{}));
@@ -561,7 +561,6 @@ let drPrev=null;
 function menuUI(){const dot=document.querySelector('.mdot');if(dot)dot.hidden=!(isAdmin()&&store.nPend);if(!$('drawer').hidden)renderDrawer()}
 function renderDrawer(){let h=di('map','map','Mapa de territorios');
   if(isAdmin())h+=di('draw','pen','Dibujar territorio nuevo');if(isAdmin())h+=di('people','people','Personas',store.nPend?`<i class="badge" aria-label="${store.nPend} solicitudes">${store.nPend}</i>`:'')+di('invite','add','Invitar a alguien');
-  if(cloud()&&canEdit()){const n=localM().size;if(n)h+=di('migrate','up',`Subir ${n} marcas de este teléfono`)}
   if(!standalone&&instEv)h+=di('install','inst','Instalar la app');else if(!standalone&&isIOS)h+=`<p class="hint small" style="padding:8px 12px">Para tenerla como app: toca Compartir y luego «Agregar a inicio».</p>`;
   h+=di('settings','gear','Configuración');
   $('dlist').innerHTML=h;const u=store.user;
@@ -575,14 +574,14 @@ $('drawer').addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();re
 $('drawer').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const k=b.dataset.d;
   if(k==='map'){closeDrawer();if(cur||selPin){selPin=null;reset()}return}
   if(k==='people'||k==='invite'){drPrev=null;openPeople(k==='invite');return}
-  if(k==='migrate'){closeDrawer();migrate();return}
   if(k==='draw'){drPrev=null;closeDrawer();edStart(null);return}
   if(k==='install'){closeDrawer();doInstall();return}
   if(k==='settings'){drPrev=null;closeDrawer();openSettings();return}
   if(k==='logout'){drPrev=null;closeDrawer();logout()}});
-/* move marks saved only on this phone into the congregation */
+/* marks saved only on this phone (from before Senda had accounts) go up to the congregation by themselves, once,
+   as soon as the phone is online with someone who can mark; the newer of the two wins */
 function migrate(){const loc=localM();let n=0;for(const[k,v]of loc){const c=store.m.get(k);if(!c||(v.ts||0)>(c.ts||0)){store.m.set(k,v);cloudSet(k,v);n++}}
-  try{localStorage.setItem(LS+'-respaldo',localStorage.getItem(LS)||'{}');localStorage.removeItem(LS)}catch(e){}changed();toast(n?`${n} marcas subidas a la congregación.`:'Ya estaban todas en la congregación.',3500)}
+  try{localStorage.setItem(LS+'-respaldo',localStorage.getItem(LS)||'{}');localStorage.removeItem(LS)}catch(e){}changed();if(n)toast(`${n} ${n===1?'marca guardada':'marcas guardadas'} en este teléfono se ${n===1?'subió':'subieron'} a la congregación.`,3500)}
 /* Configuración: light or dark theme (dark by default), kept on this device */
 const THK='senda-tema';
 function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem(THK,t)}catch(e){}const m=$('tcolor');if(m)m.content=t==='light'?'#f4f2ec':'#141516'}
@@ -695,7 +694,6 @@ body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
  if(b.dataset.restore){restoreTerr(+b.dataset.restore);return}
  if('edmenu' in b.dataset){mzStart(cur);return}
  if('logout' in b.dataset){logout();return}
- if('migrate' in b.dataset){migrate();return}
  if('install' in b.dataset){doInstall();return}
  if('nopass' in b.dataset&&addrCand){newPin(addrCand.p,'notocar',addrCand.label);toast('Casa marcada como NO PASAR.')}
  else if(b.dataset.f){filt=b.dataset.f;applyMatch();render()}

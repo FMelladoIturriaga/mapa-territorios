@@ -43,6 +43,15 @@ try {
   await A.p.waitForSelector('#gate', { state: 'hidden', timeout: 15000 });
   step('al darle rol admin en la consola, su pantalla se abre sola');
 
+  // marks saved only on the phone (old version, before accounts) go up by themselves
+  await A.p.evaluate(() => localStorage.setItem('ocha-marcas-v1', JSON.stringify({ 'b-7-1': { k: 'b', t: 7, n: 1, st: 'done', d: '2026-12-01', note: 'antigua', ts: 1 } })));
+  await A.p.reload(); await A.p.waitForSelector('#gate', { state: 'hidden', timeout: 30000 });
+  let up = false; for (let i = 0; i < 50 && !up; i++) { up = await admin(async db => { const d = (await getDocs(collection(db, C + '/territorios'))).docs.find(d => d.id === '7'); return !!(d && d.data().m && d.data().m['b-7-1']); }); if (!up) await new Promise(r => setTimeout(r, 200)); }
+  if (!up) fail('la marca guardada solo en el teléfono no se subió sola');
+  if (await A.p.evaluate(() => localStorage.getItem('ocha-marcas-v1'))) fail('la marca antigua sigue en el teléfono después de subirla');
+  await A.p.click('#menu'); if (await A.p.locator('[data-d="migrate"]').count()) fail('el menú todavía tiene «Subir marcas»'); await A.p.keyboard.press('Escape');
+  if (up) step('una marca guardada solo en el teléfono (versión antigua) se sube sola a la congregación, sin botón');
+
   await A.p.click('#menu'); await A.p.click('[data-d="invite"]');
   await A.p.fill('#invname', 'Ana Prueba'); await A.p.click('[data-lv="conductor"]'); await A.p.click('[data-invmake]');
   const link = await A.p.inputValue('#invlink');
