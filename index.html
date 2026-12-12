@@ -343,7 +343,8 @@ function style(){
  L.push({id:'pin-l',type:'symbol',source:'pins',minzoom:16.3,filter:['==',['get','ty'],'notocar'],layout:{'text-field':['case',['!=',['get','addr'],''],['concat','NO PASAR\n',['get','addr']],'NO PASAR'],'text-font':FS.m,'text-size':11.5,'text-offset':[0,1.25],'text-anchor':'top','text-max-width':12},paint:{'text-color':isDark()?'#ff8a80':'#b71c1c','text-halo-color':P.halo,'text-halo-width':1.8}});
  {const ac=isDark()?'#7cc0ea':'#0f5c8c';
  L.push({id:'edb-fill',type:'fill',source:'edb',paint:{'fill-color':['case',['==',['get','d'],1],'#d93025',ac],'fill-opacity':['case',['==',['get','d'],1],.22,.1]}});
- L.push({id:'edb-line',type:'line',source:'edb',layout:{'line-join':'round'},paint:{'line-offset':MZOFF,'line-color':['case',['==',['get','d'],1],'#d93025',ac],'line-width':1.6,'line-dasharray':[3,2]}});
+ L.push({id:'edb-line',type:'line',source:'edb',filter:['!=',['get','d'],2],layout:{'line-join':'round'},paint:{'line-offset':MZOFF,'line-color':['case',['==',['get','d'],1],'#d93025',ac],'line-width':1.6,'line-dasharray':[3,2]}});
+ L.push({id:'edt-line',type:'line',source:'edb',filter:['==',['get','d'],2],layout:{'line-join':'round'},paint:{'line-color':ac,'line-width':2.5}});
  L.push({id:'ed-fill',type:'fill',source:'edp',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':ac,'fill-opacity':.16}});
  L.push({id:'ed-line-h',type:'line',source:'edp',layout:{'line-join':'round'},paint:{'line-color':P.halo,'line-width':6}});
  L.push({id:'ed-line',type:'line',source:'edp',layout:{'line-join':'round'},paint:{'line-color':ac,'line-width':3}});
@@ -365,7 +366,7 @@ let tok=0,D={},TT={},cur=null,match=null,filt='all',hlStreet=null,hov=null,busy=
 let hlPt={type:'FeatureCollection',features:[]},nwFC={type:'FeatureCollection',features:[]},nwO=0;let meFC={type:'FeatureCollection',features:[]},meHalo=.2,meHead=0;
 let fadeK=1,drawP=1,bnOp=0,mzOp=0,glowO=0,pulseF=0,brTok=0;
 const grad=(c,p)=>p>=1?['step',['line-progress'],c,1,c]:['step',['line-progress'],c,Math.max(.0001,p),'rgba(0,0,0,0)'];
-const terrF=()=>ED?(ED.kind==='mz'?['==',['get','n'],ED.n]:['!=',['get','n'],ED.n||-1]):cur?['==',['get','n'],cur]:null;
+const terrF=()=>ED?(ED.kind==='mz'?(ED.i===-2?['!=',['get','n'],ED.n]:ED.tdirty?['==',['get','n'],-1]:['==',['get','n'],ED.n]):['!=',['get','n'],ED.n||-1]):cur?['==',['get','n'],cur]:null;
 const tOnly=()=>{const f=terrF();return f?{filter:f}:{}};
 const selColor=()=>cur?(isDark()?TT[cur].c:TT[cur].r):'#000';
 function selData(n){const f=[];if(n){const g=TT[n].geom;const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;for(const p of polys)for(const r of p)f.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:r}})}return{type:'FeatureCollection',features:f}}
@@ -380,7 +381,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=15;
+const LS='ocha-marcas-v1',BUILD=16;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -638,7 +639,7 @@ function renderTerr(){const t=TT[cur],s=stats(cur);
   <label class="fl">Fecha<input type="date" id="bd" value="${esc(m.d||'')}" max="${today()}"></label>
   <label class="fl">Nota<textarea id="bnote" maxlength="200" rows="2" placeholder="Ej: volver en la tarde">${esc(m.note||'')}</textarea></label>${m.por?`<p class="hint small">Última marca: ${esc(m.por)}</p>`:''}</div>`}
  const pins=[...store.m.entries()].filter(([k,v])=>v.k==='p'&&inT(cur,[v.x,v.y]));
- body.innerHTML=`<div class="th"><span class="sw" style="background:color-mix(in srgb, ${t.c} 40%, var(--paper));border-color:${t.r}">${cur}</span><div><h2>Territorio ${cur}</h2><p class="hint">${s.done} de ${s.total} completas${s.half?` · ${s.half} a medias`:''}${s.last?` · último: ${fmtD(s.last)}`:''}</p></div>${isAdmin()?`<button type="button" class="edbtn" data-edmenu aria-haspopup="dialog">${eic('pen',18)} Editar</button>`:''}</div>
+ body.innerHTML=`<div class="th"><span class="sw" style="background:color-mix(in srgb, ${t.c} 40%, var(--paper));border-color:${t.r}">${cur}</span><div><h2>Territorio ${cur}</h2><p class="hint">${s.done} de ${s.total} completas${s.half?` · ${s.half} a medias`:''}${s.last?` · último: ${fmtD(s.last)}`:''}</p></div>${isAdmin()?`<button type="button" class="edbtn" data-edmenu>${eic('pen',18)} Editar</button>`:''}</div>
  ${bar(s)}
  <div class="row"><button type="button" data-go="${nextT(-1)}" aria-label="Territorio anterior">‹ ${nextT(-1)}</button><button type="button" data-all>Ver todos</button><button type="button" data-go="${nextT(1)}" aria-label="Territorio siguiente">${nextT(1)} ›</button></div>
  <h3>Manzanas</h3>
@@ -673,22 +674,10 @@ function openActs(title,sub,items,handler){actsPrev=document.activeElement;
 function closeActs(){if($('acts').hidden)return;$('acts').hidden=true;actsH=null;delArm=0;if(actsPrev&&actsPrev.focus&&document.contains(actsPrev))actsPrev.focus();actsPrev=null}
 $('acts').addEventListener('click',e=>{if(e.target.closest('[data-actclose]')){closeActs();return}const b=e.target.closest('button');if(b&&actsH)actsH(b)});
 $('acts').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeActs()}});
-/* the territory's single "Editar" button */
-function terrMenu(n){const t=TT[n];if(!t||!isAdmin())return;const f=store.formas.get(n),z=store.mzs.get(n),who=[f&&f.por,z&&z.por].filter(Boolean);
- const info=[t.isNew?'Agregado en Senda.':t.edited?'Bordes cambiados en Senda.':'',t.mzEd?'Manzanas cambiadas en Senda.':''].filter(Boolean).join(' ')+(who.length?` Último cambio: ${who[0]}.`:'');
- const it=[{attr:'data-edgeo',ic:'shape',label:'Bordes'},{attr:'data-mzgo',ic:'grid',label:'Manzanas'},{attr:'data-edinfo',ic:'tag',label:'Número, calles y color'}];const sep=true;
- it.push({attr:'data-eddel',ic:'trash',label:'Borrar territorio',sub:'Se borra para todos',red:true,sep});
- openActs(`Editar territorio ${n}`,info,it,terrAct)}
-function terrAct(b){const k=b.dataset,n=cur;if(!n||!TT[n])return closeActs();
- if('edgeo' in k){closeActs();edStart(n);return}if('mzgo' in k){closeActs();mzStart(n);return}if('edinfo' in k){closeActs();edInfo(n);return}
- const arm='eddel' in k?4:0;if(!arm)return;
- const L=b.querySelector('span');if(delArm!==arm){delArm=arm;const o=L.innerHTML;L.innerHTML=arm===4?'¿Seguro? Toca otra vez para borrar<small>Se borra para todos</small>':'¿Seguro? Toca otra vez para confirmar';setTimeout(()=>{if(delArm===arm){delArm=0;L.innerHTML=o}},3500);return}
- delArm=0;closeActs();
- const orig=!!ORIG[n];delTerr(n);toast(orig?`Territorio ${n} borrado. Puedes recuperarlo desde la lista de territorios.`:`Territorio ${n} borrado.`,4000)}
 body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if('people' in b.dataset){$('people').hidden=false;renderPeople();return}
  if(b.dataset.restore){restoreTerr(+b.dataset.restore);return}
- if('edmenu' in b.dataset){terrMenu(cur);return}
+ if('edmenu' in b.dataset){mzStart(cur);return}
  if('logout' in b.dataset){logout();return}
  if('migrate' in b.dataset){migrate();return}
  if('install' in b.dataset){doInstall();return}
@@ -946,11 +935,11 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   const fc=f=>({type:'FeatureCollection',features:f});
   const MZ=()=>ED&&ED.kind==='mz';
   const edPad=()=>{const f=$('edbar').querySelector('.edform'),h=f?f.getBoundingClientRect().height:110;return wide()?{top:70,bottom:70,left:420,right:70}:{top:70,bottom:Math.round(h)+20,left:24,right:70}};
-  const snapState=()=>MZ()?{b:ED.blocks,i:ED.i,c:ED.closed}:[ED.parts,ED.closed];
+  const snapState=()=>MZ()?{b:ED.blocks,i:ED.i,c:ED.closed,t:ED.tparts,td:ED.tdirty}:[ED.parts,ED.closed];
   const push=()=>{ED.hist.push(JSON.stringify(snapState()));if(ED.hist.length>80)ED.hist.shift()};
   const undo=()=>{const h=ED.hist.pop();if(!h)return;const x=JSON.parse(h);
-   if(MZ()){ED.blocks=x.b;ED.i=x.i;ED.closed=x.c;ED.parts=ED.i>=0&&ED.blocks[ED.i]?ED.blocks[ED.i].parts:[]}else{ED.parts=x[0];ED.closed=x[1]}ED.sel=null};
-  const dirty=()=>{if(MZ()&&ED.i>=0)ED.blocks[ED.i].dirty=1};
+   if(MZ()){ED.blocks=x.b;ED.i=x.i;ED.closed=x.c;ED.tparts=x.t;ED.tdirty=x.td;ED.parts=ED.i===-2?ED.tparts:ED.i>=0&&ED.blocks[ED.i]?ED.blocks[ED.i].parts:[];filters()}else{ED.parts=x[0];ED.closed=x[1]}ED.sel=null};
+  const dirty=()=>{if(!MZ())return;if(ED.i===-2){if(!ED.tdirty){ED.tdirty=1;filters()}}else if(ED.i>=0)ED.blocks[ED.i].dirty=1};
   /* block numbers: whole numbers from 1 to 999, each one only once in the territory */
   const numOk=b=>/^\d{1,3}$/.test(String(b.ns).trim())&&+b.ns>=1&&+b.ns<=999;
   const counts=()=>{const c=new Map();for(const b of ED.blocks)if(numOk(b)){const n=+b.ns;c.set(n,(c.get(n)||0)+1)}return c};
@@ -967,22 +956,26 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    const bf=[],lf=[];
    if(MZ()){const c=counts();ED.blocks.forEach((b,bi)=>{const d=badNum(b,c)?1:0;
      if(bi!==ED.i)for(const r of ringsOf(b))bf.push({type:'Feature',properties:{d},geometry:{type:'Polygon',coordinates:[wind([...r,r[0]],true)]}});
-     if(bi===ED.i&&!ED.closed)return;const lp=bLabel(b);if(lp)lf.push({type:'Feature',properties:{n:String(b.ns).trim()||'?',s:bi===ED.i?1:0,d},geometry:{type:'Point',coordinates:lp}})})}
+     if(bi===ED.i&&!ED.closed)return;const lp=bLabel(b);if(lp)lf.push({type:'Feature',properties:{n:String(b.ns).trim()||'?',s:bi===ED.i?1:0,d},geometry:{type:'Point',coordinates:lp}})});
+    if(ED.i!==-2&&ED.tdirty)for(const r of ED.tparts)bf.push({type:'Feature',properties:{d:2},geometry:{type:'LineString',coordinates:[...r,r[0]]}})}
    map.getSource('edb').setData(fc(bf));map.getSource('edl').setData(fc(lf))};
   const filters=()=>{for(const l of ['tfill','tline-h','tline','tn-c','tn-t'])map.setFilter(l,terrF())};
   /* what is under the finger: a corner, or a "+" in the middle of a side */
   const hit=pt=>{let best=null,bd=24;ED.parts.forEach((r,pi)=>r.forEach((p,i)=>{const s=map.project(p),d=Math.hypot(s.x-pt.x,s.y-pt.y);if(d<bd){bd=d;best={k:'v',p:pi,i}}}));
    if(best||!ED.closed)return best;bd=20;
    ED.parts.forEach((r,pi)=>r.forEach((p,i)=>{const q=r[(i+1)%r.length],m=[(p[0]+q[0])/2,(p[1]+q[1])/2],s=map.project(m),d=Math.hypot(s.x-pt.x,s.y-pt.y);if(d<bd){bd=d;best={k:'m',p:pi,i,ll:m}}}));return best};
+  /* the territory's own border under the finger (within 14 px) */
+  const borderAt=pt=>{for(const r of ED.tparts){const S=r.map(v=>map.project(v));for(let i=0;i<S.length;i++){const a=S[i],b=S[(i+1)%S.length];if(segD([pt.x,pt.y],[a.x,a.y],[b.x,b.y]).d<14)return true}}return false};
   /* the block under the finger (its shape, or its number when it has no shape) */
   const blockAt=pt=>{const ll=map.unproject(pt),p=[ll.lng,ll.lat];let best=-1,ba=Infinity,bd=26;
    ED.blocks.forEach((b,bi)=>{const lp=bLabel(b);if(lp){const s=map.project(lp),d=Math.hypot(s.x-pt.x,s.y-pt.y);if(d<bd){bd=d;best=bi;ba=-1}}});if(ba<0)return best;
+   if(borderAt(pt))return -2;
    ED.blocks.forEach((b,bi)=>{for(const r of ringsOf(b))if(inRing(p,r)){const a=Math.abs(sArea(r));if(a<ba){ba=a;best=bi}}});return best};
   /* stick to a nearby corner (or border) so shapes meet without gaps: neighbours' borders, and for blocks also the
      territory's own border and the other blocks */
   const snapRings=()=>{const vb=map.getBounds(),W=vb.getWest(),E=vb.getEast(),S0=vb.getSouth(),N=vb.getNorth(),out=[];
-   for(const t of Object.values(TT)){if(!MZ()&&t.n===ED.n)continue;const b=t.bb;if(b[1][0]<W||b[0][0]>E||b[1][1]<S0||b[0][1]>N)continue;for(const pl of partsOf(t.geom))for(const r of pl)out.push(r)}
-   if(MZ())ED.blocks.forEach((b,bi)=>{if(bi!==ED.i)for(const r of ringsOf(b))out.push([...r,r[0]])});return out};
+   for(const t of Object.values(TT)){if(t.n===ED.n&&(!MZ()||ED.i===-2))continue;if(t.n===ED.n&&MZ()){for(const r of ED.tparts)out.push([...r,r[0]]);continue}const b=t.bb;if(b[1][0]<W||b[0][0]>E||b[1][1]<S0||b[0][1]>N)continue;for(const pl of partsOf(t.geom))for(const r of pl)out.push(r)}
+   if(MZ()&&ED.i!==-2)ED.blocks.forEach((b,bi)=>{if(bi!==ED.i)for(const r of ringsOf(b))out.push([...r,r[0]])});return out};
   const snap=pt=>{const ll=map.unproject(pt),own=[r6(ll.lng),r6(ll.lat)];if(!ED.snap)return own;
    let bv=null,bd=16,bq=null,be=11;
    for(const r of snapRings()){const S=r.map(v=>map.project(v));
@@ -1001,12 +994,13 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    for(const x of all){if(out.length>=8)break;if(out.every(o=>cd(o[0],x.c[0])>34))out.push(x.c)}return out};
   /* hard errors stop the save; warnings ask "¿Guardar igual?" once */
   function mzErr(){const c=counts();
+   if(ED.tdirty&&crosses(ED.tparts))return{i:-2,m:'Los bordes del territorio se cruzan. Mueve los puntos para que la forma no se doble.'};
    for(const b of ED.blocks){const e=numErr(b,c);if(e)return{i:ED.blocks.indexOf(b),m:e}}
    for(const[bi,b]of ED.blocks.entries()){if(bi===ED.i&&!ED.closed||b.parts.some(r=>r.length<3)&&b.dirty)return{i:bi,m:`Termina de dibujar la manzana ${b.ns} (necesita al menos 3 esquinas) o bórrala.`};
     if(b.dirty&&crosses(ringsOf(b)))return{i:bi,m:`Los bordes de la manzana ${b.ns} se cruzan. Mueve los puntos para que la forma no se doble.`}}
    return null}
-  function mzWarn(){const T=TT[ED.n],out=[],o=(a,b,c)=>Math.sign((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));
-   for(const b of ED.blocks){if(!b.dirty)continue;const lp=bLabel(b);if(lp&&!inGeom(T.geom,lp))out.push(`La manzana ${b.ns} queda fuera del borde del territorio.`)}
+  function mzWarn(){const TG=geomOf(ED.tparts),out=[],o=(a,b,c)=>Math.sign((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));
+   for(const b of ED.blocks){if(!b.dirty&&!ED.tdirty)continue;const lp=bLabel(b);if(lp&&!inGeom(TG,lp))out.push(`La manzana ${b.ns} queda fuera del borde del territorio.`)}
    const segs=b=>ringsOf(b).flatMap(r=>r.map((p,i)=>[p,r[(i+1)%r.length]])),bx=b=>bbOf({coordinates:[ringsOf(b)]});
    const X=(a,b)=>{const A=segs(a),B=segs(b);for(const[p,q]of A)for(const[r,s]of B){const k=[o(p,q,r),o(p,q,s),o(r,s,p),o(r,s,q)];if(k.every(Boolean)&&k[0]!==k[1]&&k[2]!==k[3])return true}
     const la=bLabel(a),lb=bLabel(b);return(la&&ringsOf(b).some(r=>inRing(la,r)))||(lb&&ringsOf(a).some(r=>inRing(lb,r)))};
@@ -1020,10 +1014,12 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   function edRender(){const el=$('edbar');if(!ED){el.hidden=true;return}el.hidden=false;
    const mz=MZ(),form=!mz&&ED.step==='save',nv=ED.parts.reduce((a,r)=>a+r.length,0),r0=ED.parts[0]||[];
    let title,saveL='Guardar',saveDis=false,msg='',mcls='',capH='',formH='';
-   if(mz){const b=ED.i>=0?ED.blocks[ED.i]:null,c=counts(),err=mzErr();title=`Manzanas · T${ED.n}`;
+   if(mz){const b=ED.i>=0?ED.blocks[ED.i]:null,c=counts(),err=mzErr();title=`Editar · T${ED.n}`;
     saveDis=!ED.hist.length||!!err;if(ED.warn&&ED.warn.length){saveL='Guardar igual';msg=ED.warn.map(esc).join('<br>')+'<br><b>¿Guardar igual?</b>';mcls='warn'}
     const ne=b?numErr(b,c):'';
-    if(!b){capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">${ED.blocks.length?'Toca una manzana':'Sin manzanas aún'}</span>`+capB('data-mznew','plus','Nueva manzana');
+    if(ED.i===-2){capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+(ED.sel?`<span class="cn">Punto seleccionado</span>`+capB('data-eddelv','trash','Quitar este punto'):`<span class="cn">Borde del territorio</span>`+capB('data-terrdel','trash','Borrar territorio')+capB('data-edmore','dots','Más opciones'));
+     if(!msg){if(err){msg=esc(err.m);mcls='err'}else if(!ED.sel)msg='Arrastra los puntos · toca + para agregar uno'}}
+    else if(!b){capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">Toca algo para editarlo</span>`+capB('data-mznew','plus','Nueva manzana')+capB('data-edmore','dots','Más opciones');
      if(!msg&&err){msg=esc(err.m);mcls='err'}}
     else if(ED.numEd){capH=`<label class="cl" for="mznum">Nº</label><input id="mznum" type="number" inputmode="numeric" enterkeyhint="done" min="1" max="999" value="${esc(b.ns)}" aria-invalid="${!!ne}" aria-describedby="mznumerr">`+capB('data-mznumok','check','Confirmar número',!!ne);
      if(ne){msg=esc(ne);mcls='err'}}
@@ -1046,7 +1042,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
     else if(ED.sel)capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">Punto seleccionado</span>`+capB('data-eddelv','trash','Quitar este punto');
     else{capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">${nv} puntos</span>`+(ED.isNew?'':capB('data-terrdel','trash','Borrar territorio'))+capB('data-edmore','dots','Más opciones');msg='Arrastra los puntos · toca + para agregar uno'}}
    if(mzArm&&mz&&ED.i>=0){msg=`Toca 🗑 otra vez para borrar la manzana ${esc(ED.blocks[ED.i].ns)} y sus marcas`;mcls='err'}
-   if(tArm&&!mz){msg=`Toca 🗑 otra vez para borrar el territorio ${ED.n} para todos`;mcls='err'}
+   if(tArm){msg=`Toca 🗑 otra vez para borrar el territorio ${ED.n} para todos`;mcls='err'}
    if(cArm){msg='Toca ✕ otra vez para descartar los cambios';mcls='err'}
    el.innerHTML=`<div class="edtop"><button type="button" class="edx" data-edcancel aria-label="${cArm?'Descartar cambios':'Cancelar'}">${eic('x')}</button><span class="edtt">${esc(title)}</span><button type="button" class="edsave" data-edsave${saveDis?' disabled':''}>${saveL}</button></div>`+
     (msg?`<div class="edmsg ${mcls}" id="${mcls==='err'&&ED.numEd?'mznumerr':'edmsg'}" role="${mcls?'alert':'status'}">${msg}</div>`:ED.numEd?'<div class="edmsg err" id="mznumerr" role="alert" hidden></div>':'')+
@@ -1060,7 +1056,11 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    if(i)i.setAttribute('aria-invalid',String(!!e));const ok=document.querySelector('[data-mznumok]');if(ok)ok.disabled=!!e;
    const s=document.querySelector('[data-edsave]');if(s)s.disabled=!!mzErr();paint()}
   const numDone=()=>{const b=ED.blocks[ED.i];if(!b||numErr(b,counts()))return false;ED.numEd=false;return true};
-  function edMore(){if(MZ()){const b=ED.blocks[ED.i];if(!b)return;
+  function edMore(){if(MZ()&&ED.i===-1){const t=TT[ED.n],f=store.formas.get(ED.n),z=store.mzs.get(ED.n),w=[f&&f.por,z&&z.por].filter(Boolean);
+    const info=[t.isNew?'Agregado en Senda.':t.edited?'Bordes cambiados en Senda.':'',t.mzEd?'Manzanas cambiadas en Senda.':''].filter(Boolean).join(' ')+(w.length?` Último cambio: ${w[0]}.`:'');
+    openActs(`Territorio ${ED.n}`,info,[{attr:'data-edinfo',ic:'tag',label:'Número, calles y color'},{attr:'data-edsnaptog',ic:'mag',label:'Pegar a bordes cercanos',tog:ED.snap},{attr:'data-terrdel',ic:'trash',label:'Borrar territorio',sub:'Se borra para todos',red:true,sep:true}],edAct);return}
+   if(MZ()&&ED.i===-2){openActs('Borde del territorio','',[{attr:'data-edsnaptog',ic:'mag',label:'Pegar a los bordes de los vecinos',tog:ED.snap}],edAct);return}
+   if(MZ()){const b=ED.blocks[ED.i];if(!b)return;
     openActs(`Manzana ${b.ns}`,'',[{attr:'data-edsnaptog',ic:'mag',label:'Pegar a bordes cercanos',tog:ED.snap},{attr:'data-mzshape',ic:'redraw',label:b.parts.length?'Dibujar de nuevo':'Dibujar su forma'}],edAct)}
    else openActs(ED.isNew?'Territorio nuevo':`Bordes del territorio ${ED.n}`,'',[{attr:'data-edsnaptog',ic:'mag',label:'Pegar a los bordes de los vecinos',tog:ED.snap}],edAct)}
   const close=()=>{if(ED.parts[0].length<3)return;push();dirty();ED.closed=true;ED.sel=null;paint();edRender()};
@@ -1080,13 +1080,13 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    begin();map.getSource('fade').setData(fc([]));map.easeTo({...map.cameraForBounds(t.bb,{padding:edPad()}),duration:reduce?0:600})};
   mzStart=function(t){if(!isAdmin()||!ready||ED||!TT[t])return;closeDrawer();if(pinMode)setPinMode(false);
    const bl=blocksOf(t).map(b=>({n:b.n,ns:String(b.n),o:b.n,g:b.g,p:b.p,parts:b.g?partsOf(b.g).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[],dirty:0}));
-   ED={kind:'mz',n:t,blocks:bl,i:-1,parts:[],closed:true,sel:null,hist:[],step:'edit',snap:true,warn:null};
-   begin();map.getSource('fade').setData(fc(D.fade[String(t)]||[]));
+   ED={kind:'mz',n:t,blocks:bl,i:-1,parts:[],tparts:partsOf(TT[t].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),tdirty:0,closed:true,sel:null,hist:[],step:'edit',snap:true,warn:null};
+   begin();map.getSource('fade').setData(fc([]));
    map.easeTo({...map.cameraForBounds(TT[t].bb,{padding:edPad()}),duration:reduce?0:600});
 };
-  const selectBlock=i=>{ED.i=i;ED.parts=i>=0?ED.blocks[i].parts:[];ED.closed=true;ED.sel=null;ED.numEd=false;mzArm=0;numPushed=false};
+  const selectBlock=i=>{const was=ED.i;ED.i=i;ED.parts=i===-2?ED.tparts:i>=0?ED.blocks[i].parts:[];ED.closed=true;ED.sel=null;ED.numEd=false;mzArm=0;tArm=0;numPushed=false;if((was===-2)!==(i===-2))filters()};
   /* leave the current block: a new one with fewer than 3 corners is dropped */
-  const leaveBlock=()=>{if(ED.i<0)return true;const b=ED.blocks[ED.i];
+  const leaveBlock=()=>{if(ED.i===-1)return true;if(ED.i===-2){selectBlock(-1);return true}const b=ED.blocks[ED.i];
    if(!ED.closed){if(ED.parts[0].length>=3){dirty();ED.closed=true}else if(b.o==null&&ED.parts[0].length===0){ED.blocks.splice(ED.i,1)}else{toast('Termina la forma (al menos 3 esquinas) o borra la manzana.');return false}}
    selectBlock(-1);return true};
   function finish(n){end();if(n&&TT[n]){cur=null;focus(n)}else{refreshSel();setFade('all');render()}}
@@ -1112,16 +1112,21 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    const isNew=ED.isNew;store.formas.set(n,d);
    if(isNew&&ORIG[n]){const z={b:{},por:d.por,ts:d.ts};store.mzs.set(n,z);FBX.setDoc(fdoc('manzanas',n),z).catch(saveErr)}
    FBX.setDoc(FBX.doc(store.db,`congregaciones/${CID}/formas/${n}`),d).catch(saveErr);
-   end();applyShapes();finish(n);toast(isNew?`Territorio ${n} creado. Para agregar sus manzanas toca «Editar manzanas».`:`Bordes del territorio ${n} guardados. Ya los ven todos.`,isNew?5000:3500)}
+   end();applyShapes();finish(n);toast(isNew?`Territorio ${n} creado. Para agregar sus manzanas toca «Editar».`:`Bordes del territorio ${n} guardados. Ya los ven todos.`,isNew?5000:3500)}
   const tNumErr=(v,self)=>{v=String(v).trim();if(!/^\d{1,3}$/.test(v)||+v<1)return 'Escribe un número de territorio entre 1 y 999.';if(TT[+v]&&+v!==self)return `Ya existe el territorio ${+v}. Elige otro número.`;return ''};
   function mzSave(){if(ED.i>=0&&!ED.closed&&ED.parts[0].length>=3){push();dirty();ED.closed=true}
-   const e=mzErr();if(e){if(e.i>=0&&e.i!==ED.i)selectBlock(e.i);ED.warn=null;paint();edRender();toast(e.m,4000);return}
-   if(!ED.hist.length){const t=ED.n;finish(t);toast('Sin cambios en las manzanas.');return}
+   const e=mzErr();if(e){if((e.i>=0||e.i===-2)&&e.i!==ED.i)selectBlock(e.i);ED.warn=null;paint();edRender();toast(e.m,4000);return}
+   if(!ED.hist.length){const t=ED.n;finish(t);toast('Sin cambios.');return}
    if(!ED.warn){const w=mzWarn();if(w.length){ED.warn=w;edRender();return}}
-   const t=ED.n,B={},moves=[];
+   const t=ED.n,B={},moves=[],T=TT[t],por=((store.user&&store.user.displayName)||'').slice(0,100),ts=Date.now();
+   const orig=blocksOf(t).map(b=>b.n).join(','),mzCh=ED.blocks.some(b=>b.dirty||String(b.o)!==String(b.ns).trim())||ED.blocks.map(b=>b.o).join(',')!==orig;
+   const fd=ED.tdirty?{g:JSON.stringify(geomOf(ED.tparts)),c:T.c,r:T.r,s:T.s||'',por,ts}:null;
+   if(!mzCh&&!fd){finish(t);toast('Sin cambios.');return}
+   if(fd){store.formas.set(t,fd);FBX.setDoc(fdoc('formas',t),fd).catch(saveErr)}
+   if(!mzCh){end();applyShapes();finish(t);toast(`Bordes del territorio ${t} guardados. Ya los ven todos.`,3500);return}
    for(const b of ED.blocks){const n=+b.ns,rs=ringsOf(b),g=b.dirty?(rs.length?geomOf(rs):null):b.g;
     B[n]={g:g?JSON.stringify(g):'',p:(b.dirty?bLabel(b):b.p)||(g?labelPt(g):null)};if(!B[n].p){delete B[n];continue}B[n].p=B[n].p.map(r6);moves.push([b.o,n])}
-   const d={b:B,por:((store.user&&store.user.displayName)||'').slice(0,100),ts:Date.now()};
+   const d={b:B,por,ts};
    if(JSON.stringify(d).length>900000){toast('Demasiados puntos para guardar. Quita algunos.',4000);return}
    /* marks follow their block: renumbered blocks keep their marks, new or deleted ones start clean */
    const old=new Map((TT[t].bl||[]).map(n=>[n,mark(t,n)]));
@@ -1131,7 +1136,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    for(const[o,n]of moves){const want=o!=null?old.get(o):null,id=`b-${t}-${n}`,have=store.m.get(id);
     if(want){if(o!==n)put(id,{...want,n,ts:Date.now()})}else if(have)del(id)}
    for(const[o]of old)if(!fin.has(o)&&store.m.get(`b-${t}-${o}`))del(`b-${t}-${o}`);
-   finish(t);toast(`Manzanas del territorio ${t} guardadas. Ya las ven todos.`,3500)}
+   finish(t);toast(fd?`Territorio ${t} guardado. Ya lo ven todos.`:`Manzanas del territorio ${t} guardadas. Ya las ven todos.`,3500)}
   /* every editor button, in the top bar, the capsule, the form or the ⋯ sheet */
   function edAct(b){if(!ED)return;const k=b.dataset,inSheet=!!b.closest('#acts');
    if('edcancel' in k){if(ED.hist.length&&!cArm){cArm=1;edRender();setTimeout(()=>{if(cArm){cArm=0;if(ED)edRender()}},3500);return}const n=ED.n;finish(n);return}
@@ -1139,8 +1144,11 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    if('edsnaptog' in k){ED.snap=!ED.snap;b.setAttribute('aria-checked',String(ED.snap));b.querySelector('.tg').classList.toggle('on',ED.snap);return}
    if('mzdel' in k){if(ED.i<0)return;if(!mzArm){mzArm=1;edRender();setTimeout(()=>{if(mzArm){mzArm=0;if(ED)edRender()}},3500);return}
     mzArm=0;const ns=ED.blocks[ED.i].ns;push();ED.blocks.splice(ED.i,1);selectBlock(-1);paint();edRender();toast(`Manzana ${ns} quitada. Toca Guardar para confirmarlo, o Deshacer.`,3500);return}
-   if('terrdel' in k){if(MZ()||ED.isNew||!TT[ED.n])return;if(!tArm){tArm=1;edRender();setTimeout(()=>{if(tArm){tArm=0;if(ED)edRender()}},3500);return}
+   if('terrdel' in k){if(ED.isNew||!TT[ED.n])return;
+    if(!tArm){tArm=1;if(inSheet){const L=b.querySelector('span'),o=L.innerHTML;L.innerHTML='¿Seguro? Toca otra vez para borrar<small>Se borra para todos</small>';setTimeout(()=>{if(tArm){tArm=0;L.innerHTML=o}},3500)}
+     else{edRender();setTimeout(()=>{if(tArm){tArm=0;if(ED)edRender()}},3500)}return}
     tArm=0;const n=ED.n,orig=!!ORIG[n];end();delTerr(n);toast(orig?`Territorio ${n} borrado. Puedes recuperarlo desde la lista de territorios.`:`Territorio ${n} borrado.`,4000);return}
+   if('edinfo' in k){closeActs();if(ED.hist.length){toast('Primero guarda o descarta tus cambios.',3000);return}const n=ED.n;end();edInfo(n);return}
    if(inSheet)closeActs();
    if('edundo' in k){undo();ED.numEd=false}
    else if('edclose' in k){close();return}
@@ -1163,8 +1171,8 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   /* keyboard on a computer: Escape steps back (number → block → editor) */
   document.addEventListener('keydown',e=>{if(!ED||e.key!=='Escape'||!$('acts').hidden)return;
    if(ED.numEd){if(numDone()){paint();edRender()}return}
-   if(MZ()&&ED.i>=0){if(leaveBlock()){paint();edRender()}return}
-   if(ED.sel){ED.sel=null;paint();edRender()}});
+   if(ED.sel){ED.sel=null;paint();edRender();return}
+   if(MZ()&&ED.i!==-1){if(leaveBlock()){paint();edRender()}}});
   const down=e=>{if(!ED||ED.step==='save')return;const t=e.originalEvent.touches;if(t){lastTouch=performance.now();if(t.length>1){drag=null;return}}else if(performance.now()-lastTouch<800)return;
    const h=hit(e.point);if(!h)return;e.preventDefault();
    if(h.k==='m'){push();dirty();ED.parts[h.p].splice(h.i+1,0,[r6(h.ll[0]),r6(h.ll[1])]);ED.sel=[h.p,h.i+1];drag={p:h.p,i:h.i+1,moved:true,pushed:true,x:e.point.x,y:e.point.y};paint();edRender()}
@@ -1175,12 +1183,14 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    if(!d.moved){if(!ED.closed&&d.p===0&&d.i===0&&ED.parts[0].length>=3){close();return}ED.sel=ED.sel&&ED.sel[0]===d.p&&ED.sel[1]===d.i?null:[d.p,d.i]}
    if(MZ())ED.warn=null;paint();edRender()};
   map.on('mousedown',down);map.on('touchstart',down);map.on('mousemove',move);map.on('touchmove',move);map.on('mouseup',up);map.on('touchend',up);
+  /* a finger or mouse let go outside the map still ends the drag */
+  addEventListener('mouseup',()=>up());addEventListener('touchend',()=>up());addEventListener('touchcancel',()=>up());
   edTap=function(e){if(skip||!ED||ED.step==='save')return;
    if(ED.numEd){if(numDone()){paint();edRender()}return}
    if(!ED.closed){push();dirty();ED.parts[ED.parts.length-1].push(snap(e.point));ED.sel=null;paint();edRender();return}
-   if(ED.sel){ED.sel=null;paint();edRender();return}
-   if(MZ()){const i=blockAt(e.point);if(i===ED.i)return;if(i<0){if(ED.i>=0){leaveBlock();paint();edRender()}return}
-    const tgt=ED.blocks[i];if(!leaveBlock())return;selectBlock(ED.blocks.indexOf(tgt));ED.warn=null;paint();edRender()}};
+   const had=!!ED.sel;if(had){ED.sel=null;if(!MZ()){paint();edRender();return}}
+   if(MZ()){const i=blockAt(e.point);if(i===ED.i){if(had){paint();edRender()}return}if(i===-1){if(ED.i!==-1){leaveBlock();paint();edRender()}return}
+    const tgt=i>=0?ED.blocks[i]:null;if(!leaveBlock())return;selectBlock(tgt?ED.blocks.indexOf(tgt):-2);ED.warn=null;paint();edRender()}};
   map.on('styledata',()=>{if(ED)paint()});}
 
  /* ---------- where am I (works where the page may use the phone's location) ---------- */

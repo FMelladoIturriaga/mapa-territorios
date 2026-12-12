@@ -1,7 +1,7 @@
 // Service worker: guarda la app y el mapa en el teléfono para que abra rápido y funcione sin internet.
 // Al publicar una versión nueva, sube BUILD aquí, en index.html y en version.json (node dev/version.mjs lo hace).
 // Si cambian los archivos del mapa (*.json), sube también DATA.
-const BUILD = 15, APP = 'app-' + BUILD, DATA = 'datos-2', FONTS = 'fuentes';
+const BUILD = 16, APP = 'app-' + BUILD, DATA = 'datos-2', FONTS = 'fuentes';
 const APP_FILES = ['./', 'index.html', 'firebase-config.js', 'fb.js', 'maplibre-gl.js', 'maplibre-gl.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const DATA_FILES = ['glyphs.json', 'terr.json', 'fade.json', 'base.json', 'mz.json', 'bld.json'];
 
