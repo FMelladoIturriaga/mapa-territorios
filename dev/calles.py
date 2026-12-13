@@ -48,9 +48,19 @@ def bajar(url, destino):
     print('bajando', url, flush=True)
     tmp = destino.with_suffix('.parcial')
     req = urllib.request.Request(url, headers={'User-Agent': 'Senda-territorios (GitHub Actions)'})
-    with urllib.request.urlopen(req, timeout=120) as r, open(tmp, 'wb') as f:
-        while chunk := r.read(1 << 20):
-            f.write(chunk)
+    # a veces la red del runner falla al conectar (p. ej. "Network is unreachable"): reintenta antes de rendirse
+    for intento in range(5):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r, open(tmp, 'wb') as f:
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+            break
+        except OSError as e:
+            if intento == 4:
+                raise
+            espera = 15 * 2 ** intento
+            print(f'falló ({e}); reintento en {espera} s', flush=True)
+            time.sleep(espera)
     tmp.rename(destino)
 
 
