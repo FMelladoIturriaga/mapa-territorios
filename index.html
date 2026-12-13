@@ -1075,11 +1075,11 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    const box=[[pt.x-180,pt.y-180],[pt.x+180,pt.y+180]],ids=SNAPK.map(k=>'rf-'+k).filter(id=>map.getLayer(id)),mpp=2**map.getZoom()/MPP0;
    let fs=[];try{fs=map.queryRenderedFeatures(box,{layers:ids})}catch(_){}
    const pr=c=>c.map(p=>{const q=map.project(p);return[q.x,q.y]}),lines=g=>g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
-   fs.forEach((f,li)=>{const k=f.layer.id.slice(3),d=(W[k]||8)/2*mpp;
-    for(const c of lines(f.geometry)){if(c.length<2)continue;const S=pr(c);
+   let li=0;for(const f of fs){const k=f.layer.id.slice(3),d=(W[k]||8)/2*mpp;
+    for(const c of lines(f.geometry)){if(c.length<2)continue;const S=pr(c);li++;
      for(const sd of[d,-d]){const segs=[];for(let i=0;i<S.length-1;i++){const a=S[i],b=S[i+1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<.5)continue;
        const nx=-dy/l*sd,ny=dx/l*sd,ex=dx/l*d,ey=dy/l*d;segs.push({a:[a[0]+nx-ex,a[1]+ny-ey],b:[b[0]+nx+ex,b[1]+ny+ey],o:[a,b]})}
-      if(segs.length)out.push({li,segs})}}});
+      if(segs.length)out.push({li,segs})}}}
    try{for(const f of map.querySourceFeatures('omt',{sourceLayer:'transportation_name'})){const n=f.properties['name:es']||f.properties.name;if(!n)continue;
     for(const c of lines(f.geometry))if(c.length>1)names.push({n,S:pr(c)})}}catch(_){}
    return out};
