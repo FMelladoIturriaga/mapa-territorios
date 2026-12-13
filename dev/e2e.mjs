@@ -189,6 +189,45 @@ try {
   vs = await verts(); if (vs.length !== nv || JSON.stringify(vs[0].ll) !== JSON.stringify(ll0[0])) fail('Deshacer no devolvió los puntos');
   await A.p.click('[data-edseltog]'); await A.p.keyboard.press('Escape'); await A.p.keyboard.press('Escape');
   step(`Felipe enciende la selección, encierra los ${nv} puntos de la manzana 4 con un rectángulo (no deja quitarlos todos), elige 2 tocándolos, los mueve juntos y los quita; Deshacer lo recupera`);
+
+  // manzana con un toque: apagada al abrir; sin calles avisa; con calles alrededor la manzana toma la orilla
+  xy = await lab(4); await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('[data-edwandtog]');
+  if (await A.p.getAttribute('[data-edwandtog]', 'aria-pressed') !== 'false') fail('la manzana con un toque no parte apagada');
+  await A.p.click('[data-edwandtog]');
+  if (await A.p.getAttribute('[data-edwandtog]', 'aria-pressed') !== 'true') fail('el botón de manzana con un toque no se enciende');
+  if (await A.p.locator('#mznum').count()) { await A.p.keyboard.press('Escape'); await A.p.waitForTimeout(100); }
+  if (!/Toca dentro de una manzana/.test(await A.p.textContent('#edbar'))) fail('no explica cómo usar la manzana con un toque');
+  await A.p.evaluate(() => { document.getElementById("toast").textContent = ""; }); await A.p.mouse.click(Math.max(bx[0] - 60, 20), (bx[1] + bx[3]) / 2); await A.p.waitForTimeout(150);
+  if (!/Acércate|no se ven calles/.test(await A.p.textContent('#toast'))) fail('sin calles no avisa: ' + await A.p.textContent('#toast'));
+  const cam = await A.p.evaluate(() => { const m = window.__map; return { center: m.getCenter().toArray(), zoom: m.getZoom() }; });
+  const b4 = await A.p.evaluate(async () => {
+    const m = window.__map, b = blocksOf(14).find(b => b.n === 4), r = (b.g.type === 'Polygon' ? b.g.coordinates : b.g.coordinates[0])[0];
+    const xs = r.map(p => p[0]), ys = r.map(p => p[1]), kx = Math.cos(-33.485 * Math.PI / 180) * 111320, ky = 110540, ex = 4 / kx, ey = 4 / ky, fx = 40 / kx, fy = 40 / ky;
+    const x0 = Math.min(...xs) - ex, x1 = Math.max(...xs) + ex, y0 = Math.min(...ys) - ey, y1 = Math.max(...ys) + ey;
+    const L = c => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } });
+    if (m.getLayer('rf-U')) m.removeLayer('rf-U');
+    m.addSource('e2e-calles', { type: 'geojson', data: { type: 'FeatureCollection', features: [L([[x0 - fx, y0], [x1 + fx, y0]]), L([[x0 - fx, y1], [x1 + fx, y1]]), L([[x0, y0 - fy], [x0, y1 + fy]]), L([[x1, y0 - fy], [x1, y1 + fy]])] } });
+    m.addLayer({ id: 'rf-U', type: 'line', source: 'e2e-calles', paint: { 'line-width': 2 } });
+    m.jumpTo({ center: b.p, zoom: 17 }); await new Promise(r => { m.once('idle', r); setTimeout(r, 3000); });
+    // a spot inside the block, away from its number (a tap on the number opens the number)
+    const inR = (p, r) => { let o = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) o = !o; return o; };
+    const c = m.getCanvas().getBoundingClientRect(), lq = m.project(b.p); let tap = null, bd = 0;
+    for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++) { const p = [x0 + ex + (x1 - x0 - 2 * ex) * i / 8, y0 + ey + (y1 - y0 - 2 * ey) * j / 8]; if (!inR(p, r)) continue; const q = m.project(p), d = Math.hypot(q.x - lq.x, q.y - lq.y); if (d > bd && d < 60) { bd = d; tap = [c.left + q.x, c.top + q.y]; } }
+    return { bb: [x0 + ex, y0 + ey, x1 - ex, y1 - ey], tap, bd };
+  });
+  await A.p.evaluate(() => { document.getElementById("toast").textContent = ""; });
+  if (!b4.tap || b4.bd < 25) fail('no hay dónde tocar la manzana 4 lejos de su número'); xy = b4.tap;
+  await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForTimeout(200);
+  if (!/Manzana 4 ajustada/.test(await A.p.textContent('#toast'))) fail('el toque no ajustó la manzana 4: ' + await A.p.textContent('#toast'));
+  vs = await verts();
+  const bb = b4.bb, far = vs.filter(v => v.ll[0] < bb[0] - 2e-5 || v.ll[0] > bb[2] + 2e-5 || v.ll[1] < bb[1] - 2e-5 || v.ll[1] > bb[3] + 2e-5);
+  if (vs.length < 4 || far.length) fail(`la manzana no quedó en la orilla de las calles: ${vs.length} puntos, ${far.length} fuera`);
+  await A.p.screenshot({ path: '/tmp/e2e-un-toque.png' });
+  await A.p.click('[data-edundo]');
+  if ((await verts()).length !== nv) fail('Deshacer no devolvió la manzana 4');
+  await A.p.click('[data-edwandtog]'); await A.p.keyboard.press('Escape'); await A.p.keyboard.press('Escape');
+  await A.p.evaluate(c => { const m = window.__map; m.removeLayer('rf-U'); m.removeSource('e2e-calles'); m.jumpTo(c); }, cam);
+  step('Felipe enciende "manzana con un toque": sin calles a la vista le avisa; con calles alrededor, un toque deja la manzana 4 en la orilla, y Deshacer la devuelve');
   await A.p.click('[data-mznew]');
   const ctr = await A.p.evaluate(() => { const b = window.__TT[14].bb, c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project([(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2]); return [c.left + q.x, c.top + q.y]; });
   for (const [dx, dy] of [[-30, -25], [30, -25], [30, 25], [-30, 25]]) { await A.p.mouse.click(ctr[0] + dx, ctr[1] + dy); await A.p.waitForTimeout(150); }
