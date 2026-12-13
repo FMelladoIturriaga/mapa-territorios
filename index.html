@@ -276,6 +276,7 @@ button:disabled{opacity:.45;cursor:default}
 <script src="firebase-config.js"></script>
 <script src="maplibre-gl.js"></script>
 <script src="clip.js" defer></script>
+<script src="offset.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -412,7 +413,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=27;
+const LS='ocha-marcas-v1',BUILD=28;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -772,8 +773,20 @@ function offRing(r,d){r=r.slice(0,-1);if(sArea(r)<0)r=r.slice().reverse();if(!d)
  out.push(out[0]);return out}
 function nrm(dx,dy){const L=Math.hypot(dx,dy)||1;return[dy/L,-dx/L]}
 const FO=[[0,.2],[16,.24],[37,.3],[60,.38],[95,.5],[130,.66],[170,1]];
-function mkFade(g){const box=FADE0['1'][0].geometry.coordinates[0],sb=Math.sign(sArea(box));
- return FO.map(([d,o])=>({type:'Feature',properties:{o},geometry:{type:'Polygon',coordinates:[box,...partsOf(g).map(p=>{const h=offRing(p[0],d);return Math.sign(sArea(h))===sb?h.slice().reverse():h})]}}))}
+/* the fade outside a territory: 7 rings at growing distances. Each ring is a real buffer (round corners) of the union of the
+   territory's parts, made with Clipper (offset.js): the simple per-part offset crossed itself on concave corners and overlapped
+   between parts, which the map drew as dark and light rectangles over the territory */
+function mkFade(g){const box=FADE0['1'][0].geometry.coordinates[0],C=window.ClipperLib;
+ if(!C){const sb=Math.sign(sArea(box));return FO.map(([d,o])=>({type:'Feature',properties:{o},geometry:{type:'Polygon',coordinates:[box,...partsOf(g).map(p=>{const h=offRing(p[0],d);return Math.sign(sArea(h))===sb?h.slice().reverse():h})]}}))}
+ /* work in 5 cm integer steps around the box centre */
+ const o=[(box[0][0]+box[2][0])/2,(box[0][1]+box[2][1])/2],S=20,ip=p=>({X:Math.round((p[0]-o[0])*KX*S),Y:Math.round((p[1]-o[1])*KY*S)}),ll=q=>[r6(o[0]+q.X/S/KX),r6(o[1]+q.Y/S/KY)];
+ const P=partsOf(g).map(p=>{const r=p[0].slice(0,-1).map(ip);return C.Clipper.Orientation(r)?r:r.reverse()}).filter(r=>r.length>=3);
+ const un=new C.Clipper(),U=new C.Paths();un.AddPaths(P,C.PolyType.ptSubject,true);un.Execute(C.ClipType.ctUnion,U,C.PolyFillType.pftNonZero,C.PolyFillType.pftNonZero);
+ const B=box.slice(0,-1).map(ip);
+ return FO.map(([d,op])=>{let G=U;if(d){const co=new C.ClipperOffset(2,.5*S);co.AddPaths(U,C.JoinType.jtRound,C.EndType.etClosedPolygon);G=new C.Paths();co.Execute(G,d*S)}
+  const c=new C.Clipper(),t=new C.PolyTree();c.AddPath(B,C.PolyType.ptSubject,true);c.AddPaths(G,C.PolyType.ptClip,true);c.Execute(C.ClipType.ctDifference,t,C.PolyFillType.pftNonZero,C.PolyFillType.pftNonZero);
+  const out=[],ring=r=>{const q=r.map(ll);q.push(q[0]);return q},walk=n=>{for(const k of n.Childs())if(!k.IsHole()){out.push([ring(k.Contour()),...k.Childs().map(h=>ring(h.Contour()))]);for(const h of k.Childs())walk(h)}};walk(t);
+  return{type:'Feature',properties:{o:op},geometry:{type:'MultiPolygon',coordinates:out}}})}
 function hull(pts){pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
  for(const p of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
  for(const p of pts.slice().reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
