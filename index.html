@@ -214,6 +214,8 @@ button:disabled{opacity:.45;cursor:default}
 .edmsg[hidden]{display:none}.edmsg.err{background:light-dark(#fde8e6,#5c1f1b);color:light-dark(#a3190f,#ffd7d2)}.edmsg.warn{background:light-dark(#fff3d6,#4a3a12);color:light-dark(#6b4c00,#ffe3a3)}
 .edcap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;padding:5px;background:var(--paper);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.26);max-width:calc(100vw - 24px);pointer-events:auto}
 .edcap .cb{width:46px;height:46px;min-height:46px;padding:0;border:0;border-radius:50%;background:transparent}.edcap .cb:disabled{opacity:.35}
+.edcap .cb.mag{color:var(--mut)}.edcap .cb.mag.on{background:var(--acc);color:var(--paper)}
+#snapov{position:absolute;inset:0;pointer-events:none;z-index:2}
 .edcap.arm [data-mzdel],.edcap.arm [data-terrdel]{background:#d93025;color:#fff}
 .edcap .cn{height:46px;min-height:46px;display:inline-flex;align-items:center;gap:6px;padding:0 16px;border:0;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent);font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .edcap .cn b{font-size:18px}.edcap .cl{padding:0 4px 0 12px;color:var(--mut);font-weight:700}
@@ -410,7 +412,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=26;
+const LS='ocha-marcas-v1',BUILD=27;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -699,7 +701,7 @@ let delArm=0;
 /* ---------- action sheet (minimal contextual UI: rare or risky actions live here, out of sight) ---------- */
 const EIC={center:'<circle cx="12" cy="12" r="2.5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',pen:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',shape:'<path d="M4 18 8 5l12 3-3 11Z"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
  tag:'<path d="M20 12 12 20 3 11V3h8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',reset:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
- mag:'<path d="M6 3v8a6 6 0 0 0 12 0V3M6 8h4M14 8h4"/>',redraw:'<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+ mag:'<path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/>',magoff:'<path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/><path d="M3 3l18 18"/>',redraw:'<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
  x:'<path d="M18 6 6 18M6 6l12 12"/>',dots:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M20 6 9 17l-5-5"/>',back:'<path d="M15 18l-6-6 6-6"/>'};
 const eic=(k,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EIC[k]}</svg>`;
 let actsH=null,actsPrev=null;
@@ -1064,12 +1066,64 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   const snapRings=()=>{const vb=map.getBounds(),W=vb.getWest(),E=vb.getEast(),S0=vb.getSouth(),N=vb.getNorth(),out=[];
    for(const t of Object.values(TT)){if(t.n===ED.n&&(!MZ()||ED.i===-2))continue;if(t.n===ED.n&&MZ()){for(const r of ED.tparts)out.push([...r,r[0]]);continue}const b=t.bb;if(b[1][0]<W||b[0][0]>E||b[1][1]<S0||b[0][1]>N)continue;for(const pl of partsOf(t.geom))for(const r of pl)out.push(r)}
    if(MZ()&&ED.i!==-2)ED.blocks.forEach((b,bi)=>{if(bi!==ED.i)for(const r of ringsOf(b))out.push([...r,r[0]])});return out};
-  const snap=pt=>{const ll=map.unproject(pt),own=[r6(ll.lng),r6(ll.lat)];if(!ED.snap)return own;
+  /* the magnet also knows the streets: both curbs of every street drawn on the map (its width by kind, as drawn),
+     worked out from the map's own street tiles around the finger, and refreshed only when the finger goes far or the map moves */
+  let curbs=null,snapHit=null,snapKey='';
+  const SNAPK=['U','E','S','P','T','M','D'];
+  const curbsAt=pt=>{if(curbs&&Math.hypot(curbs.x-pt.x,curbs.y-pt.y)<90)return curbs.l;
+   const out=[],names=[];curbs={x:pt.x,y:pt.y,l:out,names};if(map.getZoom()<15)return out;
+   const box=[[pt.x-180,pt.y-180],[pt.x+180,pt.y+180]],ids=SNAPK.map(k=>'rf-'+k).filter(id=>map.getLayer(id)),mpp=2**map.getZoom()/MPP0;
+   let fs=[];try{fs=map.queryRenderedFeatures(box,{layers:ids})}catch(_){}
+   const pr=c=>c.map(p=>{const q=map.project(p);return[q.x,q.y]}),lines=g=>g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+   let li=0;for(const f of fs){const k=f.layer.id.slice(3),d=(W[k]||8)/2*mpp;
+    for(const c of lines(f.geometry)){if(c.length<2)continue;const S=pr(c);li++;
+     for(const sd of[d,-d]){const segs=[];for(let i=0;i<S.length-1;i++){const a=S[i],b=S[i+1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<.5)continue;
+       const nx=-dy/l*sd,ny=dx/l*sd,ex=dx/l*d,ey=dy/l*d;segs.push({a:[a[0]+nx-ex,a[1]+ny-ey],b:[b[0]+nx+ex,b[1]+ny+ey],o:[a,b]})}
+      if(segs.length)out.push({li,segs})}}}
+   try{for(const f of map.querySourceFeatures('omt',{sourceLayer:'transportation_name'})){const n=f.properties['name:es']||f.properties.name;if(!n)continue;
+    for(const c of lines(f.geometry))if(c.length>1)names.push({n,S:pr(c)})}}catch(_){}
+   return out};
+  const nameAt=q=>{let bn='',bd=6;for(const x of curbs.names)for(let i=0;i<x.S.length-1;i++){const d=segD(q,x.S[i],x.S[i+1]).d;if(d<bd){bd=d;bn=x.n}}return bn};
+  const streetSnap=pt=>{const p=[pt.x,pt.y],cs=curbsAt(pt),near=[];
+   for(const c of cs)for(const s of c.segs){const r=segD(p,s.a,s.b);if(r.d<30)near.push({c,s,r})}
+   let best=null;
+   for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++){const A=near[i],B=near[j];if(A.c.li===B.c.li)continue;
+    const[a,b]=[A.s.a,A.s.b],[c,d]=[B.s.a,B.s.b],r=[b[0]-a[0],b[1]-a[1]],q=[d[0]-c[0],d[1]-c[1]],den=r[0]*q[1]-r[1]*q[0];
+    if(Math.abs(den)<.34*Math.hypot(...r)*Math.hypot(...q))continue;
+    const t=((c[0]-a[0])*q[1]-(c[1]-a[1])*q[0])/den,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;if(t<0||t>1||u<0||u>1)continue;
+    const x=[a[0]+t*r[0],a[1]+t*r[1]],dd=Math.hypot(x[0]-p[0],x[1]-p[1]);if(dd<18&&(!best||dd<best.d))best={k:'c',q:x,d:dd,s:[A.s,B.s]}}
+   if(best)return best;
+   for(const n of near)if(n.r.d<12&&(!best||n.r.d<best.d))best={k:'l',q:n.r.q,d:n.r.d,s:[n.s]};
+   return best};
+  const snapLabel=h=>{if(!h)return'';if(h.k==='v'||h.k==='e')return'Borde vecino';
+   const ns=h.s.map(s=>nameAt(segD(h.q,s.o[0],s.o[1]).q));
+   if(h.k==='c'){const u=[...new Set(ns.filter(Boolean))];return u.length===2?`Esquina · ${u[0]} con ${u[1]}`:u.length?`Esquina · ${u[0]}`:'Esquina'}
+   return ns[0]?`Borde de ${ns[0]}`:'Borde de la calle'};
+  map.on('movestart',()=>{curbs=null});
+  /* while dragging: the curbs near the finger as faint guides, a ring where the point lands and its place, plus a short buzz */
+  const snapUI=pt=>{let o=$('snapov');if(!pt){if(o)o.remove();snapKey='';const m=$('snapmsg');if(m)m.remove();return}
+   if(!o){o=document.createElementNS('http://www.w3.org/2000/svg','svg');o.id='snapov';map.getContainer().appendChild(o)}
+   const A=getComputedStyle(document.body).getPropertyValue('--acc')||'#7cc0ea';let h='';
+   if(ED.snap&&curbs&&curbs.l.length){h+=`<defs><radialGradient id="sng"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="snm"><circle cx="${pt.x}" cy="${pt.y}" r="130" fill="url(#sng)"/></mask></defs><g mask="url(#snm)" stroke="${A}" stroke-width="1.6" stroke-dasharray="5 4" opacity=".85">`;
+    for(const c of curbs.l)for(const s of c.segs)if(segD([pt.x,pt.y],s.a,s.b).d<70)h+=`<line x1="${s.a[0]}" y1="${s.a[1]}" x2="${s.b[0]}" y2="${s.b[1]}"/>`;h+='</g>'}
+   if(snapHit){const q=snapHit.q;h+=`<circle cx="${q[0]}" cy="${q[1]}" r="15" fill="${A}" fill-opacity=".18" stroke="${A}" stroke-width="2"/>`}
+   o.innerHTML=h;
+   const lab=snapLabel(snapHit),key=snapHit?snapHit.k+Math.round(snapHit.q[0]/4)+','+Math.round(snapHit.q[1]/4):'';
+   if(snapHit&&snapHit.k!=='l'&&key!==snapKey&&navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
+   snapKey=key;let m=$('snapmsg');
+   if(lab){if(!m){m=document.createElement('div');m.id='snapmsg';m.className='edmsg';m.setAttribute('role','status');$('edbar').appendChild(m)}m.textContent=lab;const e=$('edmsg');if(e)e.hidden=true}
+   else if(m)m.remove()};
+  const snap=pt=>{const ll=map.unproject(pt),own=[r6(ll.lng),r6(ll.lat)];snapHit=null;if(!ED.snap)return own;
    let bv=null,bd=16,bq=null,be=11;
    for(const r of snapRings()){const S=r.map(v=>map.project(v));
     for(let i=0;i<r.length;i++){const d=Math.hypot(S[i].x-pt.x,S[i].y-pt.y);if(d<bd){bd=d;bv=r[i]}
      if(i<r.length-1){const s=segD([pt.x,pt.y],[S[i].x,S[i].y],[S[i+1].x,S[i+1].y]);if(s.d<be){be=s.d;bq=s.q}}}}
-   if(bv)return bv.slice();if(bq){const l=map.unproject(bq);return[r6(l.lng),r6(l.lat)]}return own};
+   const un=q=>{const l=map.unproject(q);return[r6(l.lng),r6(l.lat)]};
+   if(bv){const q=map.project(bv);snapHit={k:'v',q:[q.x,q.y]};return bv.slice()}
+   const st=streetSnap(pt);
+   if(st&&(st.k==='c'||!bq||st.d<be)){snapHit=st;return un(st.q)}
+   if(bq){snapHit={k:'e',q:Array.isArray(bq)?bq:[bq.x,bq.y]};return un(bq)}
+   return own};
   const crosses=(parts=ED.parts)=>{const segs=[];for(const r of parts)for(let i=0;i<r.length;i++)segs.push([r[i],r[(i+1)%r.length]]);
    const o=(a,b,c)=>Math.sign((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));const eq=(a,b)=>a[0]===b[0]&&a[1]===b[1];
    for(let i=0;i<segs.length;i++)for(let j=i+1;j<segs.length;j++){const[a,b]=segs[i],[c,d]=segs[j];if(eq(a,c)||eq(a,d)||eq(b,c)||eq(b,d))continue;
@@ -1098,6 +1152,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    return out}
   /* ---------- minimal contextual editor UI: ✕ and Guardar on top, a small capsule below that changes with what you do,
      rare or risky actions behind ⋯ ---------- */
+  let IMAN=(()=>{try{return localStorage.getItem('senda-iman')!=='0'}catch(_){return true}})();
   const capB=(attr,ico,label,dis)=>`<button type="button" class="cb" ${attr} aria-label="${label}"${dis?' disabled':''}>${eic(ico)}</button>`;
   function edRender(){const el=$('edbar');if(!ED){el.hidden=true;return}el.hidden=false;
    const mz=MZ(),form=!mz&&ED.step==='save',nv=ED.parts.reduce((a,r)=>a+r.length,0),r0=ED.parts[0]||[];
@@ -1128,7 +1183,10 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
     if(!ED.closed){capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">${nv} ${nv===1?'esquina':'esquinas'}</span>`+capB('data-edclose','check','Cerrar forma',r0.length<3);
      msg=r0.length<3?'Toca el mapa en cada esquina del territorio':'Toca la primera esquina o ✓ para cerrar'}
     else if(ED.sel)capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">Punto seleccionado</span>`+capB('data-eddelv','trash','Quitar este punto');
-    else{capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">${nv} puntos</span>`+(ED.isNew?'':capB('data-terrdel','trash','Borrar territorio'))+capB('data-edmore','dots','Más opciones');msg='Arrastra los puntos · toca + para agregar uno'}}
+    else{capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">${nv} puntos</span>`+(ED.isNew?'':capB('data-terrdel','trash','Borrar territorio'));msg='Arrastra los puntos · toca + para agregar uno'}}
+   /* the magnet sits in the capsule whenever points can be moved or placed; Senda remembers the choice */
+   if(capH&&!ED.numEd&&!form){const mb=`<button type="button" class="cb mag${ED.snap?' on':''}" data-edsnaptog aria-pressed="${ED.snap}" aria-label="Imán ${ED.snap?'encendido':'apagado'}: pega los puntos a las calles y a los bordes vecinos">${eic(ED.snap?'mag':'magoff')}</button>`,mo='<button type="button" class="cb" data-edmore';
+    capH=capH.includes(mo)?capH.replace(mo,mb+mo):capH+mb}
    if(mzArm&&mz&&ED.i>=0){msg=`Toca 🗑 otra vez para borrar la manzana ${esc(ED.blocks[ED.i].ns)} y sus marcas`;mcls='err'}
    if(tArm){msg=`Toca 🗑 otra vez para borrar el territorio ${ED.n} para todos`;mcls='err'}
    if(cArm){msg='Toca ✕ otra vez para descartar los cambios';mcls='err'}
@@ -1146,30 +1204,30 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   const numDone=()=>{const b=ED.blocks[ED.i];if(!b||numErr(b,counts()))return false;ED.numEd=false;return true};
   function edMore(){if(MZ()&&ED.i===-1){const t=TT[ED.n],f=store.formas.get(ED.n),z=store.mzs.get(ED.n),w=[f&&f.por,z&&z.por].filter(Boolean);
     const info=[t.isNew?'Agregado en Senda.':t.edited?'Bordes cambiados en Senda.':'',t.mzEd?'Manzanas cambiadas en Senda.':''].filter(Boolean).join(' ')+(w.length?` Último cambio: ${w[0]}.`:'');
-    openActs(`Territorio ${ED.n}`,info,[{attr:'data-edinfo',ic:'tag',label:'Número, calles y color'},{attr:'data-edsnaptog',ic:'mag',label:'Pegar a bordes cercanos',tog:ED.snap},{attr:'data-terrdel',ic:'trash',label:'Borrar territorio',sub:'Se borra para todos',red:true,sep:true}],edAct);return}
-   if(MZ()&&ED.i===-2){openActs(`Territorio ${ED.n}`,'',[{attr:'data-tlcenter',ic:'center',label:'Centrar número',sub:'Lo pone en el medio del territorio'},{attr:'data-edsnaptog',ic:'mag',label:'Pegar a los bordes de los vecinos',tog:ED.snap}],edAct);return}
+    openActs(`Territorio ${ED.n}`,info,[{attr:'data-edinfo',ic:'tag',label:'Número, calles y color'},{attr:'data-terrdel',ic:'trash',label:'Borrar territorio',sub:'Se borra para todos',red:true,sep:true}],edAct);return}
+   if(MZ()&&ED.i===-2){openActs(`Territorio ${ED.n}`,'',[{attr:'data-tlcenter',ic:'center',label:'Centrar número',sub:'Lo pone en el medio del territorio'}],edAct);return}
    if(MZ()){const b=ED.blocks[ED.i];if(!b)return;
-    openActs(`Manzana ${b.ns}`,'',[...(ringsOf(b).length?[{attr:'data-mzcenter',ic:'center',label:'Centrar número',sub:'Lo pone en el medio de la manzana'}]:[]),{attr:'data-edsnaptog',ic:'mag',label:'Pegar a bordes cercanos',tog:ED.snap},{attr:'data-mzshape',ic:'redraw',label:b.parts.length?'Dibujar de nuevo':'Dibujar su forma'}],edAct)}
-   else openActs(ED.isNew?'Territorio nuevo':`Bordes del territorio ${ED.n}`,'',[{attr:'data-edsnaptog',ic:'mag',label:'Pegar a los bordes de los vecinos',tog:ED.snap}],edAct)}
+    openActs(`Manzana ${b.ns}`,'',[...(ringsOf(b).length?[{attr:'data-mzcenter',ic:'center',label:'Centrar número',sub:'Lo pone en el medio de la manzana'}]:[]),{attr:'data-mzshape',ic:'redraw',label:b.parts.length?'Dibujar de nuevo':'Dibujar su forma'}],edAct)}
+}
   const close=()=>{if(ED.parts[0].length<3)return;push();dirty();ED.closed=true;ED.sel=null;fitIn();paint();edRender()};
-  function end(){closeActs();ED=null;cArm=0;mzArm=0;tArm=0;document.body.classList.remove('editing');$('edbar').hidden=true;map.getCanvas().style.cursor='';
+  function end(){closeActs();{const o=$('snapov');if(o)o.remove()}ED=null;cArm=0;mzArm=0;tArm=0;document.body.classList.remove('editing');$('edbar').hidden=true;map.getCanvas().style.cursor='';
    for(const s of ['edp','edv','edm','edb','edl'])map.getSource(s).setData(fc([]))}
   const begin=()=>{document.body.classList.add('editing');edRender();
    breathe(false);showBn(false);selBlock=null;selPin=null;map.getSource('sel').setData(selData(null));filters();
    map.getCanvas().style.cursor='crosshair';paint()};
   edStart=function(n){if(!isAdmin()||!ready||ED)return;if(n&&!TT[n])return;closeDrawer();if(pinMode)setPinMode(false);
    if(!n&&cur)reset(true);
-   ED={kind:'t',n:n||null,isNew:!n,parts:n?partsOf(TT[n].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[[]],closed:!!n,sel:null,hist:[],step:'edit',snap:true,num:'',st:'',col:0,cols:[]};
+   ED={kind:'t',n:n||null,isNew:!n,parts:n?partsOf(TT[n].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[[]],closed:!!n,sel:null,hist:[],step:'edit',snap:IMAN,num:'',st:'',col:0,cols:[]};
    begin();map.getSource('fade').setData(fc([]));
    if(n)map.easeTo({...map.cameraForBounds(TT[n].bb,{padding:edPad()}),duration:reduce?0:600})};
   edInfo=function(n){if(!isAdmin()||!ready||ED||!TT[n])return;closeDrawer();if(pinMode)setPinMode(false);const t=TT[n];
-   ED={kind:'t',info:true,n,isNew:false,parts:partsOf(t.geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),closed:true,sel:null,hist:[],step:'save',snap:true,num:String(n),numErr:'',st:t.s||'',col:0,cols:[]};
+   ED={kind:'t',info:true,n,isNew:false,parts:partsOf(t.geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),closed:true,sel:null,hist:[],step:'save',snap:IMAN,num:String(n),numErr:'',st:t.s||'',col:0,cols:[]};
    ED.cols=[[t.c,t.r],...colors().filter(c=>c[0]!==t.c)].slice(0,8);
    begin();map.getSource('fade').setData(fc([]));map.easeTo({...map.cameraForBounds(t.bb,{padding:edPad()}),duration:reduce?0:600})};
   mzStart=function(t){if(!isAdmin()||!ready||ED||!TT[t])return;closeDrawer();if(pinMode)setPinMode(false);
    const bl=blocksOf(t).map(b=>({n:b.n,ns:String(b.n),o:b.n,g:b.g,p:b.p,pm:b.m||0,parts:b.g?partsOf(b.g).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[],dirty:0}));
    const tl=D.terr.tl.features.find(f=>f.properties.n===t);
-   ED={kind:'mz',n:t,blocks:bl,i:-1,parts:[],tparts:partsOf(TT[t].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),tdirty:0,tlp:tl?tl.geometry.coordinates.slice():labelPt(TT[t].geom),tlpm:TT[t].lp?1:0,tlpd:0,closed:true,sel:null,hist:[],step:'edit',snap:true,warn:null};
+   ED={kind:'mz',n:t,blocks:bl,i:-1,parts:[],tparts:partsOf(TT[t].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),tdirty:0,tlp:tl?tl.geometry.coordinates.slice():labelPt(TT[t].geom),tlpm:TT[t].lp?1:0,tlpd:0,closed:true,sel:null,hist:[],step:'edit',snap:IMAN,warn:null};
    begin();map.getSource('fade').setData(fc([]));
    map.easeTo({...map.cameraForBounds(TT[t].bb,{padding:edPad()}),duration:reduce?0:600});
 };
@@ -1231,7 +1289,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   function edAct(b){if(!ED)return;const k=b.dataset,inSheet=!!b.closest('#acts');
    if('edcancel' in k){if(ED.hist.length&&!cArm){cArm=1;edRender();setTimeout(()=>{if(cArm){cArm=0;if(ED)edRender()}},3500);return}const n=ED.n;finish(n);return}
    cArm=0;if(!('mzdel' in k))mzArm=0;if(!('terrdel' in k))tArm=0;if(!('edsave' in k)&&MZ())ED.warn=null;
-   if('edsnaptog' in k){ED.snap=!ED.snap;b.setAttribute('aria-checked',String(ED.snap));b.querySelector('.tg').classList.toggle('on',ED.snap);return}
+   if('edsnaptog' in k){ED.snap=IMAN=!ED.snap;try{localStorage.setItem('senda-iman',IMAN?'1':'0')}catch(_){}edRender();toast(IMAN?'Imán encendido · se pega a calles y bordes':'Imán apagado · se mueve libre',1600);return}
    if('mzdel' in k){if(ED.i<0)return;if(!mzArm){mzArm=1;edRender();setTimeout(()=>{if(mzArm){mzArm=0;if(ED)edRender()}},3500);return}
     mzArm=0;const ns=ED.blocks[ED.i].ns;push();ED.blocks.splice(ED.i,1);selectBlock(-1);paint();edRender();toast(`Manzana ${ns} quitada. Toca Guardar para confirmarlo, o Deshacer.`,3500);return}
    if('terrdel' in k){if(ED.isNew||!TT[ED.n])return;
@@ -1268,15 +1326,15 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   const down=e=>{if(!ED||ED.step==='save')return;const t=e.originalEvent.touches;if(t){lastTouch=performance.now();if(t.length>1){drag=null;return}}else if(performance.now()-lastTouch<800)return;
    if(MZ()&&ED.closed&&!ED.numEd&&ED.i!==-1){const lp=ED.i===-2?tLabel():bLabel(ED.blocks[ED.i]);
     if(lp){const q=map.project(lp);if(Math.hypot(q.x-e.point.x,q.y-e.point.y)<20){e.preventDefault();ED.sel=null;drag={lab:1,moved:false,pushed:false,x:e.point.x,y:e.point.y};return}}}
-   const h=hit(e.point);if(!h)return;e.preventDefault();
+   const h=hit(e.point);if(!h)return;e.preventDefault();curbs=null;
    if(h.k==='m'){push();dirty();ED.parts[h.p].splice(h.i+1,0,[r6(h.ll[0]),r6(h.ll[1])]);ED.sel=[h.p,h.i+1];drag={p:h.p,i:h.i+1,moved:true,pushed:true,x:e.point.x,y:e.point.y};paint();edRender()}
    else drag={p:h.p,i:h.i,moved:false,pushed:false,x:e.point.x,y:e.point.y}};
   const move=e=>{if(!drag||!ED)return;if(!drag.moved&&Math.hypot(e.point.x-drag.x,e.point.y-drag.y)<6)return;
    if(drag.lab){const p=keepIn(ED.i===-2?ED.tparts:ringsOf(ED.blocks[ED.i]),e.point);if(!p)return;if(!drag.pushed){push();drag.pushed=true}drag.moved=true;
     if(ED.i===-2){ED.tlp=p;ED.tlpm=1;if(!ED.tlpd){ED.tlpd=1;filters()}}else{const b=ED.blocks[ED.i];b.p=p;b.pm=1;b.dirty=1}paint();return}
    if(!drag.pushed){push();dirty();drag.pushed=true}drag.moved=true;
-   let v=snap(e.point);if(MZ()&&ED.i>=0&&!inT(v))v=toEdge(ED.tparts,v);ED.parts[drag.p][drag.i]=v;ED.sel=[drag.p,drag.i];paint()};
-  const up=e=>{if(!drag||!ED)return;const d=drag;drag=null;skip=true;setTimeout(()=>skip=false,400);
+   let v=snap(e.point);if(MZ()&&ED.i>=0&&!inT(v))v=toEdge(ED.tparts,v);ED.parts[drag.p][drag.i]=v;ED.sel=[drag.p,drag.i];snapUI(e.point);paint()};
+  const up=e=>{if(!drag||!ED)return;const d=drag;drag=null;snapUI(null);skip=true;setTimeout(()=>skip=false,400);
    if(d.lab){if(!d.moved&&ED.i>=0){ED.numEd=true;numPushed=false}if(MZ())ED.warn=null;paint();edRender();return}
    if(d.moved)fitIn();
    if(!d.moved){if(!ED.closed&&d.p===0&&d.i===0&&ED.parts[0].length>=3){close();return}ED.sel=ED.sel&&ED.sel[0]===d.p&&ED.sel[1]===d.i?null:[d.p,d.i]}
