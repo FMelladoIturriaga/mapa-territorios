@@ -2,3 +2,4 @@ dev/node_modules/
 dev/*-debug.log
 dev/.calles/
 _site/
+dev/package-lock.json
