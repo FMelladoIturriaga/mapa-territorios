@@ -216,6 +216,7 @@ button:disabled{opacity:.45;cursor:default}
 .edcap .cb{width:46px;height:46px;min-height:46px;padding:0;border:0;border-radius:50%;background:transparent}.edcap .cb:disabled{opacity:.35}
 .edcap .cb.mag{color:var(--mut)}.edcap .cb.mag.on{background:var(--acc);color:var(--paper)}
 #snapov{position:absolute;inset:0;pointer-events:none;z-index:2}
+#selbox{position:absolute;pointer-events:none;z-index:2;background:color-mix(in srgb,var(--acc) 16%,transparent);border:1.5px solid var(--acc)}
 .edcap.arm [data-mzdel],.edcap.arm [data-terrdel]{background:#d93025;color:#fff}
 .edcap .cn{height:46px;min-height:46px;display:inline-flex;align-items:center;gap:6px;padding:0 16px;border:0;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent);font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .edcap .cn b{font-size:18px}.edcap .cl{padding:0 4px 0 12px;color:var(--mut);font-weight:700}
@@ -413,7 +414,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=28;
+const LS='ocha-marcas-v1',BUILD=29;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -700,7 +701,7 @@ function renderPin(){const v=store.m.get(selPin);
  <div class="row"><button type="button" data-closepin>Listo</button><button type="button" class="danger" data-delpin>Borrar punto</button></div></div>`}
 let delArm=0;
 /* ---------- action sheet (minimal contextual UI: rare or risky actions live here, out of sight) ---------- */
-const EIC={center:'<circle cx="12" cy="12" r="2.5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',pen:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',shape:'<path d="M4 18 8 5l12 3-3 11Z"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+const EIC={sel:'<path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/><path d="M5 3a2 2 0 0 0-2 2"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 3h1"/><path d="M9 21h2"/><path d="M14 3h1"/><path d="M3 9v1"/><path d="M21 9v2"/><path d="M3 14v1"/>',center:'<circle cx="12" cy="12" r="2.5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',pen:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',shape:'<path d="M4 18 8 5l12 3-3 11Z"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
  tag:'<path d="M20 12 12 20 3 11V3h8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',reset:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
  mag:'<path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/>',magoff:'<path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/><path d="M3 3l18 18"/>',redraw:'<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
  x:'<path d="M18 6 6 18M6 6l12 12"/>',dots:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M20 6 9 17l-5-5"/>',back:'<path d="M15 18l-6-6 6-6"/>'};
@@ -1015,7 +1016,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   const snapState=()=>MZ()?{b:ED.blocks,i:ED.i,c:ED.closed,t:ED.tparts,td:ED.tdirty,l:[ED.tlp,ED.tlpm,ED.tlpd]}:[ED.parts,ED.closed];
   const push=()=>{ED.hist.push(JSON.stringify(snapState()));if(ED.hist.length>80)ED.hist.shift()};
   const undo=()=>{const h=ED.hist.pop();if(!h)return;const x=JSON.parse(h);
-   if(MZ()){ED.blocks=x.b;ED.i=x.i;ED.closed=x.c;ED.tparts=x.t;ED.tdirty=x.td;[ED.tlp,ED.tlpm,ED.tlpd]=x.l;ED.parts=ED.i===-2?ED.tparts:ED.i>=0&&ED.blocks[ED.i]?ED.blocks[ED.i].parts:[];filters()}else{ED.parts=x[0];ED.closed=x[1]}ED.sel=null};
+   if(MZ()){ED.blocks=x.b;ED.i=x.i;ED.closed=x.c;ED.tparts=x.t;ED.tdirty=x.td;[ED.tlp,ED.tlpm,ED.tlpd]=x.l;ED.parts=ED.i===-2?ED.tparts:ED.i>=0&&ED.blocks[ED.i]?ED.blocks[ED.i].parts:[];filters()}else{ED.parts=x[0];ED.closed=x[1]}ED.sel=null;ED.ms=null};
   const dirty=()=>{if(!MZ())return;if(ED.i===-2){if(!ED.tdirty){ED.tdirty=1;filters()}}else if(ED.i>=0)ED.blocks[ED.i].dirty=1};
   /* block numbers: whole numbers from 1 to 999, each one only once in the territory */
   const numOk=b=>/^\d{1,3}$/.test(String(b.ns).trim())&&+b.ns>=1&&+b.ns<=999;
@@ -1047,9 +1048,11 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
     b.parts=c;b.dirty=1;if(i===ED.i){ED.parts=b.parts;ED.sel=null}}
    if(gone.length)toast(gone.length===1?`La manzana ${gone[0]} quedó fuera del territorio y se quitó. Deshacer la recupera.`:`Las manzanas ${gone.join(', ')} quedaron fuera del territorio y se quitaron. Deshacer las recupera.`,4500)};
   const fitIn=()=>{if(!MZ()||!ED.closed)return;if(ED.i===-2)clipAll();else if(ED.i>=0)clipAll(ED.i)};
-  const paint=()=>{if(!ED||!ready)return;const pf=[],vf=[],mf=[];
+  /* several points chosen with the selection tool: keys "part,index" of the shape being edited (null when none) */
+  const msOk=()=>{if(!ED.ms)return;for(const k of [...ED.ms]){const[a,b]=k.split(',').map(Number);if(!ED.parts[a]||b>=ED.parts[a].length)ED.ms.delete(k)}if(!ED.ms.size||!ED.closed)ED.ms=null};
+  const paint=()=>{if(!ED||!ready)return;const pf=[],vf=[],mf=[];msOk();
    ED.parts.forEach((r,pi)=>{if(ED.closed&&r.length>=3)pf.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[...r,r[0]]]}});else if(r.length>=2)pf.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:r}});
-    r.forEach((p,i)=>vf.push({type:'Feature',properties:{s:ED.sel&&ED.sel[0]===pi&&ED.sel[1]===i?1:0,f:!ED.closed&&i===0&&r.length>=3?1:0},geometry:{type:'Point',coordinates:p}}));
+    r.forEach((p,i)=>vf.push({type:'Feature',properties:{s:ED.sel&&ED.sel[0]===pi&&ED.sel[1]===i||ED.ms&&ED.ms.has(pi+','+i)?1:0,f:!ED.closed&&i===0&&r.length>=3?1:0},geometry:{type:'Point',coordinates:p}}));
     if(ED.closed)r.forEach((p,i)=>{const q=r[(i+1)%r.length];mf.push({type:'Feature',properties:{},geometry:{type:'Point',coordinates:[(p[0]+q[0])/2,(p[1]+q[1])/2]}})})});
    map.getSource('edp').setData(fc(pf));map.getSource('edv').setData(fc(vf));map.getSource('edm').setData(fc(mf));
    const bf=[],lf=[];
@@ -1197,8 +1200,14 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
      msg=r0.length<3?'Toca el mapa en cada esquina del territorio':'Toca la primera esquina o ✓ para cerrar'}
     else if(ED.sel)capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">Punto seleccionado</span>`+capB('data-eddelv','trash','Quitar este punto');
     else{capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">${nv} puntos</span>`+(ED.isNew?'':capB('data-terrdel','trash','Borrar territorio'));msg='Arrastra los puntos · toca + para agregar uno'}}
+   /* several points chosen: how many, and one 🗑 that takes them all away */
+   const nms=ED.ms?ED.ms.size:0,canSel=capH&&!ED.numEd&&!form&&ED.closed&&ED.parts.some(r=>r.length>=3);
+   if(canSel&&nms)capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">${nms} ${nms===1?'punto':'puntos'}</span>`+capB('data-eddelms','trash',`Quitar ${nms===1?'el punto':`los ${nms} puntos`}`);
+   if(canSel&&ED.selm&&!mcls)msg=nms?`Arrastra uno y se ${nms===1?'mueve':`mueven los ${nms}`} · 🗑 ${nms===1?'lo quita':'los quita'} · toca el mapa para soltar${nms===1?'lo':'los'}`:'Arrastra para encerrar puntos · toca uno para sumarlo o quitarlo';
+   /* the selection tool (off each time the editor opens) sits just before the magnet */
+   const sb=canSel?`<button type="button" class="cb mag${ED.selm?' on':''}" data-edseltog aria-pressed="${ED.selm}" aria-label="Seleccionar varios puntos: ${ED.selm?'encendido':'apagado'}">${eic('sel')}</button>`:'';
    /* the magnet sits in the capsule whenever points can be moved or placed; Senda remembers the choice */
-   if(capH&&!ED.numEd&&!form){const mb=`<button type="button" class="cb mag${ED.snap?' on':''}" data-edsnaptog aria-pressed="${ED.snap}" aria-label="Imán ${ED.snap?'encendido':'apagado'}: pega los puntos a las calles y a los bordes vecinos">${eic(ED.snap?'mag':'magoff')}</button>`,mo='<button type="button" class="cb" data-edmore';
+   if(capH&&!ED.numEd&&!form){const mb=sb+`<button type="button" class="cb mag${ED.snap?' on':''}" data-edsnaptog aria-pressed="${ED.snap}" aria-label="Imán ${ED.snap?'encendido':'apagado'}: pega los puntos a las calles y a los bordes vecinos">${eic(ED.snap?'mag':'magoff')}</button>`,mo='<button type="button" class="cb" data-edmore';
     capH=capH.includes(mo)?capH.replace(mo,mb+mo):capH+mb}
    if(mzArm&&mz&&ED.i>=0){msg=`Toca 🗑 otra vez para borrar la manzana ${esc(ED.blocks[ED.i].ns)} y sus marcas`;mcls='err'}
    if(tArm){msg=`Toca 🗑 otra vez para borrar el territorio ${ED.n} para todos`;mcls='err'}
@@ -1223,28 +1232,28 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
     openActs(`Manzana ${b.ns}`,'',[...(ringsOf(b).length?[{attr:'data-mzcenter',ic:'center',label:'Centrar número',sub:'Lo pone en el medio de la manzana'}]:[]),{attr:'data-mzshape',ic:'redraw',label:b.parts.length?'Dibujar de nuevo':'Dibujar su forma'}],edAct)}
 }
   const close=()=>{if(ED.parts[0].length<3)return;push();dirty();ED.closed=true;ED.sel=null;fitIn();paint();edRender()};
-  function end(){closeActs();{const o=$('snapov');if(o)o.remove()}ED=null;cArm=0;mzArm=0;tArm=0;document.body.classList.remove('editing');$('edbar').hidden=true;map.getCanvas().style.cursor='';
+  function end(){closeActs();for(const id of ['snapov','selbox']){const o=$(id);if(o)o.remove()}ED=null;cArm=0;mzArm=0;tArm=0;document.body.classList.remove('editing');$('edbar').hidden=true;map.getCanvas().style.cursor='';
    for(const s of ['edp','edv','edm','edb','edl'])map.getSource(s).setData(fc([]))}
   const begin=()=>{document.body.classList.add('editing');edRender();
    breathe(false);showBn(false);selBlock=null;selPin=null;map.getSource('sel').setData(selData(null));filters();
    map.getCanvas().style.cursor='crosshair';paint()};
   edStart=function(n){if(!isAdmin()||!ready||ED)return;if(n&&!TT[n])return;closeDrawer();if(pinMode)setPinMode(false);
    if(!n&&cur)reset(true);
-   ED={kind:'t',n:n||null,isNew:!n,parts:n?partsOf(TT[n].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[[]],closed:!!n,sel:null,hist:[],step:'edit',snap:IMAN,num:'',st:'',col:0,cols:[]};
+   ED={kind:'t',n:n||null,isNew:!n,parts:n?partsOf(TT[n].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[[]],closed:!!n,sel:null,hist:[],step:'edit',snap:IMAN,selm:false,ms:null,num:'',st:'',col:0,cols:[]};
    begin();map.getSource('fade').setData(fc([]));
    if(n)map.easeTo({...map.cameraForBounds(TT[n].bb,{padding:edPad()}),duration:reduce?0:600})};
   edInfo=function(n){if(!isAdmin()||!ready||ED||!TT[n])return;closeDrawer();if(pinMode)setPinMode(false);const t=TT[n];
-   ED={kind:'t',info:true,n,isNew:false,parts:partsOf(t.geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),closed:true,sel:null,hist:[],step:'save',snap:IMAN,num:String(n),numErr:'',st:t.s||'',col:0,cols:[]};
+   ED={kind:'t',info:true,n,isNew:false,parts:partsOf(t.geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),closed:true,sel:null,hist:[],step:'save',snap:IMAN,selm:false,ms:null,num:String(n),numErr:'',st:t.s||'',col:0,cols:[]};
    ED.cols=[[t.c,t.r],...colors().filter(c=>c[0]!==t.c)].slice(0,8);
    begin();map.getSource('fade').setData(fc([]));map.easeTo({...map.cameraForBounds(t.bb,{padding:edPad()}),duration:reduce?0:600})};
   mzStart=function(t){if(!isAdmin()||!ready||ED||!TT[t])return;closeDrawer();if(pinMode)setPinMode(false);
    const bl=blocksOf(t).map(b=>({n:b.n,ns:String(b.n),o:b.n,g:b.g,p:b.p,pm:b.m||0,parts:b.g?partsOf(b.g).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[],dirty:0}));
    const tl=D.terr.tl.features.find(f=>f.properties.n===t);
-   ED={kind:'mz',n:t,blocks:bl,i:-1,parts:[],tparts:partsOf(TT[t].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),tdirty:0,tlp:tl?tl.geometry.coordinates.slice():labelPt(TT[t].geom),tlpm:TT[t].lp?1:0,tlpd:0,closed:true,sel:null,hist:[],step:'edit',snap:IMAN,warn:null};
+   ED={kind:'mz',n:t,blocks:bl,i:-1,parts:[],tparts:partsOf(TT[t].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),tdirty:0,tlp:tl?tl.geometry.coordinates.slice():labelPt(TT[t].geom),tlpm:TT[t].lp?1:0,tlpd:0,closed:true,sel:null,hist:[],step:'edit',snap:IMAN,selm:false,ms:null,warn:null};
    begin();map.getSource('fade').setData(fc([]));
    map.easeTo({...map.cameraForBounds(TT[t].bb,{padding:edPad()}),duration:reduce?0:600});
 };
-  const selectBlock=i=>{const was=ED.i;ED.i=i;ED.parts=i===-2?ED.tparts:i>=0?ED.blocks[i].parts:[];ED.closed=true;ED.sel=null;ED.numEd=false;mzArm=0;tArm=0;numPushed=false;if((was===-2)!==(i===-2))filters()};
+  const selectBlock=i=>{const was=ED.i;ED.i=i;ED.parts=i===-2?ED.tparts:i>=0?ED.blocks[i].parts:[];ED.closed=true;ED.sel=null;ED.ms=null;ED.numEd=false;mzArm=0;tArm=0;numPushed=false;if((was===-2)!==(i===-2))filters()};
   /* leave the current block: a new one with fewer than 3 corners is dropped */
   const leaveBlock=()=>{if(ED.i===-1)return true;if(ED.i===-2){selectBlock(-1);return true}const b=ED.blocks[ED.i];
    if(!ED.closed){if(ED.parts[0].length>=3){dirty();ED.closed=true}else if(b.o==null&&ED.parts[0].length===0){ED.blocks.splice(ED.i,1)}else{toast('Termina la forma (al menos 3 esquinas) o borra la manzana.');return false}}
@@ -1298,11 +1307,19 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
     if(want){if(o!==n)put(id,{...want,n,ts:Date.now()})}else if(have)del(id)}
    for(const[o]of old)if(!fin.has(o)&&store.m.get(`b-${t}-${o}`))del(`b-${t}-${o}`);
    finish(t);toast(fd?`Territorio ${t} guardado. Ya lo ven todos.`:`Manzanas del territorio ${t} guardadas. Ya las ven todos.`,3500)}
+  /* take away every chosen point at once; a shape keeps at least 3 corners */
+  function delMs(){msOk();if(!ED.ms)return;const by=new Map();for(const k of ED.ms){const[a,b]=k.split(',').map(Number);(by.get(a)||by.set(a,[]).get(a)).push(b)}
+   for(const[a,ix]of by)if(ED.parts[a].length-ix.length<3){toast(MZ()?'Una manzana necesita al menos 3 esquinas. Deja 3 sin seleccionar.':'Un territorio necesita al menos 3 esquinas. Deja 3 sin seleccionar.',3500);return}
+   const n=ED.ms.size;push();dirty();for(const[a,ix]of by)ED.parts[a]=ED.parts[a].filter((_,i)=>!ix.includes(i));
+   if(MZ()){if(ED.i===-2)ED.tparts=ED.parts;else if(ED.i>=0)ED.blocks[ED.i].parts=ED.parts}
+   ED.ms=null;fitIn();if(MZ())ED.warn=null;paint();edRender();toast(n===1?'Punto quitado.':`${n} puntos quitados. Deshacer los recupera.`,2200)}
   /* every editor button, in the top bar, the capsule, the form or the ⋯ sheet */
   function edAct(b){if(!ED)return;const k=b.dataset,inSheet=!!b.closest('#acts');
    if('edcancel' in k){if(ED.hist.length&&!cArm){cArm=1;edRender();setTimeout(()=>{if(cArm){cArm=0;if(ED)edRender()}},3500);return}const n=ED.n;finish(n);return}
    cArm=0;if(!('mzdel' in k))mzArm=0;if(!('terrdel' in k))tArm=0;if(!('edsave' in k)&&MZ())ED.warn=null;
    if('edsnaptog' in k){ED.snap=IMAN=!ED.snap;try{localStorage.setItem('senda-iman',IMAN?'1':'0')}catch(_){}edRender();toast(IMAN?'Imán encendido · se pega a calles y bordes':'Imán apagado · se mueve libre',1600);return}
+   if('edseltog' in k){ED.selm=!ED.selm;ED.ms=null;ED.sel=null;paint();edRender();return}
+   if('eddelms' in k){delMs();return}
    if('mzdel' in k){if(ED.i<0)return;if(!mzArm){mzArm=1;edRender();setTimeout(()=>{if(mzArm){mzArm=0;if(ED)edRender()}},3500);return}
     mzArm=0;const ns=ED.blocks[ED.i].ns;push();ED.blocks.splice(ED.i,1);selectBlock(-1);paint();edRender();toast(`Manzana ${ns} quitada. Toca Guardar para confirmarlo, o Deshacer.`,3500);return}
    if('terrdel' in k){if(ED.isNew||!TT[ED.n])return;
@@ -1334,23 +1351,46 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   /* keyboard on a computer: Escape steps back (number → block → editor) */
   document.addEventListener('keydown',e=>{if(!ED||e.key!=='Escape'||!$('acts').hidden)return;
    if(ED.numEd){if(numDone()){paint();edRender()}return}
+   if(ED.ms){ED.ms=null;paint();edRender();return}
    if(ED.sel){ED.sel=null;paint();edRender();return}
    if(MZ()&&ED.i!==-1){if(leaveBlock()){paint();edRender()}}});
-  const down=e=>{if(!ED||ED.step==='save')return;const t=e.originalEvent.touches;if(t){lastTouch=performance.now();if(t.length>1){drag=null;return}}else if(performance.now()-lastTouch<800)return;
+  /* Delete or Backspace takes the chosen points away (not while typing in a field) */
+  document.addEventListener('keydown',e=>{if(!ED||!ED.ms||(e.key!=='Delete'&&e.key!=='Backspace')||/INPUT|TEXTAREA/.test(e.target.tagName)||!$('acts').hidden)return;e.preventDefault();delMs()});
+  /* the selection rectangle, drawn while a finger or the mouse drags over empty map with the selection tool on */
+  const boxUI=(d,pt)=>{let o=$('selbox');if(!d){if(o)o.remove();return}if(!o){o=document.createElement('div');o.id='selbox';map.getContainer().appendChild(o)}
+   const x=Math.min(d.x,pt.x),y=Math.min(d.y,pt.y),w=Math.abs(pt.x-d.x),h=Math.abs(pt.y-d.y);Object.assign(o.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+   const ms=new Set(d.base||[]);ED.parts.forEach((r,pi)=>r.forEach((p,i)=>{const q=map.project(p);if(q.x>=x&&q.x<=x+w&&q.y>=y&&q.y<=y+h)ms.add(pi+','+i)}));ED.ms=ms.size?ms:null};
+  const canBox=()=>ED.selm&&ED.closed&&!ED.numEd&&ED.parts.some(r=>r.length>=3);
+  const down=e=>{if(!ED||ED.step==='save')return;const oe=e.originalEvent,t=oe.touches;if(t){lastTouch=performance.now();if(t.length>1){if(drag&&drag.box){boxUI(null);ED.ms=drag.base?new Set(drag.base):null;paint();edRender()}drag=null;return}}else if(performance.now()-lastTouch<800)return;
    if(MZ()&&ED.closed&&!ED.numEd&&ED.i!==-1){const lp=ED.i===-2?tLabel():bLabel(ED.blocks[ED.i]);
     if(lp){const q=map.project(lp);if(Math.hypot(q.x-e.point.x,q.y-e.point.y)<20){e.preventDefault();ED.sel=null;drag={lab:1,moved:false,pushed:false,x:e.point.x,y:e.point.y};return}}}
-   const h=hit(e.point);if(!h)return;e.preventDefault();curbs=null;
-   if(h.k==='m'){push();dirty();ED.parts[h.p].splice(h.i+1,0,[r6(h.ll[0]),r6(h.ll[1])]);ED.sel=[h.p,h.i+1];drag={p:h.p,i:h.i+1,moved:true,pushed:true,x:e.point.x,y:e.point.y};paint();edRender()}
+   const h=hit(e.point);
+   /* selection tool: dragging over empty map draws a rectangle instead of moving the map (two fingers still zoom and pan);
+      on a computer, Shift, Ctrl or ⌘ adds to what is already chosen */
+   if(!h){if(canBox()){e.preventDefault();drag={box:1,moved:false,x:e.point.x,y:e.point.y,base:(oe.shiftKey||oe.ctrlKey||oe.metaKey)&&ED.ms?[...ED.ms]:null}}return}
+   e.preventDefault();curbs=null;
+   if(h.k==='m'){push();dirty();ED.parts[h.p].splice(h.i+1,0,[r6(h.ll[0]),r6(h.ll[1])]);ED.ms=null;ED.sel=ED.selm?null:[h.p,h.i+1];drag={p:h.p,i:h.i+1,moved:true,pushed:true,x:e.point.x,y:e.point.y};paint();edRender()}
    else drag={p:h.p,i:h.i,moved:false,pushed:false,x:e.point.x,y:e.point.y}};
   const move=e=>{if(!drag||!ED)return;if(!drag.moved&&Math.hypot(e.point.x-drag.x,e.point.y-drag.y)<6)return;
+   if(drag.box){drag.moved=true;boxUI(drag,e.point);paint();edRender();return}
    if(drag.lab){const p=keepIn(ED.i===-2?ED.tparts:ringsOf(ED.blocks[ED.i]),e.point);if(!p)return;if(!drag.pushed){push();drag.pushed=true}drag.moved=true;
     if(ED.i===-2){ED.tlp=p;ED.tlpm=1;if(!ED.tlpd){ED.tlpd=1;filters()}}else{const b=ED.blocks[ED.i];b.p=p;b.pm=1;b.dirty=1}paint();return}
    if(!drag.pushed){push();dirty();drag.pushed=true}drag.moved=true;
-   let v=snap(e.point);if(MZ()&&ED.i>=0&&!inT(v))v=toEdge(ED.tparts,v);ED.parts[drag.p][drag.i]=v;ED.sel=[drag.p,drag.i];snapUI(e.point);paint()};
-  const up=e=>{if(!drag||!ED)return;const d=drag;drag=null;snapUI(null);skip=true;setTimeout(()=>skip=false,400);
+   let v=snap(e.point);if(MZ()&&ED.i>=0&&!inT(v))v=toEdge(ED.tparts,v);
+   /* a chosen point drags every chosen point along by the same step (the magnet acts on the one under the finger) */
+   if(ED.ms&&ED.ms.size>1&&ED.ms.has(drag.p+','+drag.i)){if(!drag.org)drag.org=[...ED.ms].map(k=>{const[a,b]=k.split(',').map(Number);return[a,b,ED.parts[a][b].slice()]});
+    const o=drag.org.find(q=>q[0]===drag.p&&q[1]===drag.i)[2],dx=v[0]-o[0],dy=v[1]-o[1];
+    for(const[a,b,q]of drag.org){if(a===drag.p&&b===drag.i)continue;let w=[r6(q[0]+dx),r6(q[1]+dy)];if(MZ()&&ED.i>=0&&!inT(w))w=toEdge(ED.tparts,w);ED.parts[a][b]=w}}
+   ED.parts[drag.p][drag.i]=v;if(!ED.selm)ED.sel=[drag.p,drag.i];snapUI(e.point);paint()};
+  const up=e=>{if(!drag||!ED)return;const d=drag;drag=null;snapUI(null);
+   /* a tap on empty map lets go of the chosen points; with none chosen it works as always (choose another block, leave…) */
+   if(d.box){boxUI(null);if(d.moved||ED.ms){if(!d.moved)ED.ms=null;skip=true;setTimeout(()=>skip=false,400);paint();edRender()}return}
+   skip=true;setTimeout(()=>skip=false,400);
    if(d.lab){if(!d.moved&&ED.i>=0){ED.numEd=true;numPushed=false}if(MZ())ED.warn=null;paint();edRender();return}
    if(d.moved)fitIn();
-   if(!d.moved){if(!ED.closed&&d.p===0&&d.i===0&&ED.parts[0].length>=3){close();return}ED.sel=ED.sel&&ED.sel[0]===d.p&&ED.sel[1]===d.i?null:[d.p,d.i]}
+   if(!d.moved){if(!ED.closed&&d.p===0&&d.i===0&&ED.parts[0].length>=3){close();return}
+    if(ED.selm&&ED.closed){const k=d.p+','+d.i;ED.ms=ED.ms||new Set();if(ED.ms.has(k))ED.ms.delete(k);else ED.ms.add(k);ED.sel=null}
+    else ED.sel=ED.sel&&ED.sel[0]===d.p&&ED.sel[1]===d.i?null:[d.p,d.i]}
    if(MZ())ED.warn=null;paint();edRender()};
   map.on('mousedown',down);map.on('touchstart',down);map.on('mousemove',move);map.on('touchmove',move);map.on('mouseup',up);map.on('touchend',up);
   /* a finger or mouse let go outside the map still ends the drag */

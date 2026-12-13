@@ -152,6 +152,43 @@ try {
   if (!/Toca algo para editarlo/.test(await A.p.textContent('#edbar'))) fail('la manzana 3 no se quitó');
   await A.p.click('[data-edundo]'); await A.p.keyboard.press('Escape');
   step('Felipe quita la manzana 3 con el 🗑 de la cápsula (segundo toque) y la recupera con Deshacer');
+
+  // selección múltiple: apagada al abrir, rectángulo, tocar para sumar, mover juntos, quitar varios
+  xy = await lab(4); await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('[data-mznumedit]');
+  if (await A.p.getAttribute('[data-edseltog]', 'aria-pressed') !== 'false') fail('la selección no parte apagada');
+  await A.p.click('[data-edseltog]');
+  if (await A.p.getAttribute('[data-edseltog]', 'aria-pressed') !== 'true') fail('el botón de selección no se enciende');
+  const verts = () => A.p.evaluate(() => { const c = window.__map.getCanvas().getBoundingClientRect(), d = window.__map.getSource('edv')._data; return (d.geojson || d).features.map(f => { const q = window.__map.project(f.geometry.coordinates); return { x: c.left + q.x, y: c.top + q.y, s: f.properties.s, ll: f.geometry.coordinates }; }); });
+  let vs = await verts(); const nv = vs.length;
+  const bx = [Math.min(...vs.map(v => v.x)) - 45, Math.min(...vs.map(v => v.y)) - 45, Math.max(...vs.map(v => v.x)) + 45, Math.max(...vs.map(v => v.y)) + 45];
+  await A.p.mouse.move(bx[0], bx[1]); await A.p.mouse.down(); await A.p.mouse.move((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2, { steps: 4 });
+  if (!(await A.p.locator('#selbox').count())) fail('no se dibuja el rectángulo de selección');
+  await A.p.mouse.move(bx[2], bx[3], { steps: 4 }); await A.p.screenshot({ path: '/tmp/e2e-sel-rect.png' }); await A.p.mouse.up();
+  vs = await verts();
+  if (vs.filter(v => v.s === 1).length !== nv) fail(`el rectángulo no eligió los ${nv} puntos: ${vs.filter(v => v.s === 1).length}`);
+  if (!new RegExp(`${nv} puntos`).test(await A.p.textContent('#edbar .edcap'))) fail('la cápsula no dice cuántos puntos hay elegidos');
+  await A.p.click('[data-eddelms]');
+  if ((await verts()).length !== nv) fail('dejó quitar todos los puntos de la manzana');
+  await A.p.mouse.click(Math.max(bx[0] - 60, 20), (bx[1] + bx[3]) / 2); await A.p.waitForTimeout(200);
+  if ((await verts()).some(v => v.s === 1)) fail('tocar el mapa vacío no suelta la selección');
+  vs = await verts(); await A.p.mouse.click(vs[0].x, vs[0].y); await A.p.mouse.click(vs[1].x, vs[1].y);
+  if (!/2 puntos/.test(await A.p.textContent('#edbar .edcap'))) fail('tocar dos puntos no los elige a ambos');
+  const ll0 = [vs[0].ll, vs[1].ll];
+  const iman = await A.p.getAttribute('[data-edsnaptog]', 'aria-pressed') === 'true'; if (iman) await A.p.click('[data-edsnaptog]');
+  const cx = vs.reduce((a, v) => a + v.x, 0) / vs.length, cy = vs.reduce((a, v) => a + v.y, 0) / vs.length, mx = (vs[0].x + vs[1].x) / 2, my = (vs[0].y + vs[1].y) / 2, k = 12 / Math.hypot(cx - mx, cy - my);
+  await A.p.mouse.move(vs[1].x, vs[1].y); await A.p.mouse.down(); await A.p.mouse.move(vs[1].x + (cx - mx) * k, vs[1].y + (cy - my) * k, { steps: 5 }); await A.p.mouse.up();
+  if (iman) await A.p.click('[data-edsnaptog]');
+  vs = await verts();
+  const dd = i => [vs[i].ll[0] - ll0[i][0], vs[i].ll[1] - ll0[i][1]];
+  if (Math.abs(dd(0)[0]) < 1e-6 || Math.abs(dd(0)[0] - dd(1)[0]) > 2e-6 || Math.abs(dd(0)[1] - dd(1)[1]) > 2e-6) fail('al arrastrar uno no se movieron los dos juntos: ' + JSON.stringify([dd(0), dd(1)]));
+  await A.p.screenshot({ path: '/tmp/e2e-sel-mover.png' });
+  await A.p.click('[data-eddelms]');
+  if (nv >= 5 && (await verts()).length !== nv - 2) fail('el 🗑 no quitó los 2 puntos elegidos');
+  if (nv >= 5) await A.p.click('[data-edundo]');
+  await A.p.click('[data-edundo]');
+  vs = await verts(); if (vs.length !== nv || JSON.stringify(vs[0].ll) !== JSON.stringify(ll0[0])) fail('Deshacer no devolvió los puntos');
+  await A.p.click('[data-edseltog]'); await A.p.keyboard.press('Escape'); await A.p.keyboard.press('Escape');
+  step(`Felipe enciende la selección, encierra los ${nv} puntos de la manzana 4 con un rectángulo (no deja quitarlos todos), elige 2 tocándolos, los mueve juntos y los quita; Deshacer lo recupera`);
   await A.p.click('[data-mznew]');
   const ctr = await A.p.evaluate(() => { const b = window.__TT[14].bb, c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project([(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2]); return [c.left + q.x, c.top + q.y]; });
   for (const [dx, dy] of [[-30, -25], [30, -25], [30, 25], [-30, 25]]) { await A.p.mouse.click(ctr[0] + dx, ctr[1] + dy); await A.p.waitForTimeout(150); }
