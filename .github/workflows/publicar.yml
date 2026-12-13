@@ -1,0 +1,71 @@
+# Publica Senda en GitHub Pages y le agrega las calles propias de la zona, armadas desde OpenStreetMap.
+# Corre al fusionar en main y cada noche (así una calle corregida en OpenStreetMap aparece al día siguiente).
+# En un pull request solo arma las calles para revisar que funcione; no publica.
+# Si armar las calles falla, la app igual se publica y usa las calles de OpenFreeMap.
+name: Publicar Senda
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 8 * * *' # 05:00 en Chile (verano)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v4
+        with:
+          path: dev/.calles/planetiler-0.10.0.jar
+          key: planetiler-0.10.0
+      - name: Copiar la app
+        run: |
+          mkdir _site
+          rsync -a --exclude .git --exclude .github --exclude dev --exclude _site ./ _site/
+      - name: Calles de la zona desde OpenStreetMap
+        id: calles
+        continue-on-error: true
+        run: python3 dev/calles.py _site
+      - name: Revisar
+        run: |
+          if [ -f _site/calles/indice.json ]; then cat _site/calles/indice.json; du -sh _site/calles
+          else echo "::warning::No se armaron las calles propias; la app usará OpenFreeMap"; fi
+          test "${{ github.event_name }}" != pull_request || test -f _site/calles/indice.json
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: calles
+          path: _site/calles
+          retention-days: 3
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  publicar:
+    if: github.event_name != 'pull_request'
+    needs: armar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

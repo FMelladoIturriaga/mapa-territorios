@@ -1,7 +1,7 @@
 // Service worker: guarda la app y el mapa en el teléfono para que abra rápido y funcione sin internet.
 // Al publicar una versión nueva, sube BUILD aquí, en index.html y en version.json (node dev/version.mjs lo hace).
 // Si cambian los archivos del mapa (*.json), sube también DATA.
-const BUILD = 25, APP = 'app-' + BUILD, DATA = 'datos-2', FONTS = 'fuentes', CALLES = 'calles';
+const BUILD = 26, APP = 'app-' + BUILD, DATA = 'datos-2', FONTS = 'fuentes', CALLES = 'calles';
 const APP_FILES = ['./', 'index.html', 'firebase-config.js', 'fb.js', 'maplibre-gl.js', 'maplibre-gl.css', 'clip.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const DATA_FILES = ['glyphs.json', 'terr.json', 'fade.json', 'base.json', 'mz.json', 'bld.json'];
 
@@ -31,6 +31,26 @@ self.addEventListener('fetch', e => {
   if (url.origin === location.origin) {
     const file = url.pathname.split('/').pop() || 'index.html';
     if (file === 'version.json' || file === 'sw.js') return; // siempre desde internet
+    // Calles propias de la zona (se arman cada noche desde OpenStreetMap). El índice trae la versión: primero
+    // internet, y si cambió, se bajan los cuadritos nuevos en silencio. Cada cuadrito se guarda con su versión.
+    if (url.pathname.includes('/calles/')) {
+      e.respondWith((async () => {
+        const c = await caches.open(CALLES);
+        if (file === 'indice.json') {
+          try {
+            const r = await timeout(fetch(req, { cache: 'no-cache' }), 5000);
+            if (r.ok) { const a = r.clone(), b = r.clone(); e.waitUntil(a.json().then(q => propias(q, b)).catch(() => {})); }
+            return r;
+          } catch (err) { return (await c.match(INDICE)) || Response.error(); }
+        }
+        const hit = await c.match(req);
+        if (hit) return hit;
+        const r = await fetch(req);
+        if (r.ok) c.put(req, r.clone());
+        return r;
+      })());
+      return;
+    }
     // La página y la configuración: primero internet (para tener siempre lo último), si no hay, la copia guardada.
     if (req.mode === 'navigate' || file === 'index.html' || file === 'firebase-config.js') {
       e.respondWith((async () => {
@@ -101,8 +121,8 @@ function zona(tj, resp) {
     const old = await c.match(OMT), oldTpl = old ? ((await old.json()).tiles || [])[0] : null;
     const tx = (lon, z) => Math.floor((lon + 180) / 360 * 2 ** z);
     const ty = (lat, z) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z); };
-    const want = [];
-    for (let z = 0; z <= 14; z++) {
+    const want = [], hasta = (await c.match(INDICE)) ? 11 : 14; // de z12 en adelante la zona ya viene de las calles propias
+    for (let z = 0; z <= hasta; z++) {
       const m = z >= 12 ? 1 : 0;
       for (let x = tx(ZONA[0], z) - m; x <= tx(ZONA[2], z) + m; x++)
         for (let y = ty(ZONA[3], z) - m; y <= ty(ZONA[1], z) + m; y++) want.push(tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y));
@@ -120,4 +140,32 @@ function zona(tj, resp) {
     }
   })().finally(() => { bajando = null; });
   return bajando;
+}
+
+// Las calles propias: los mismos cuadritos z12-14 de la zona, armados por Senda. Al cambiar la versión se bajan todos
+// y recién entonces se borran los de la versión anterior (y los de OpenFreeMap que ya no hacen falta).
+const INDICE = new URL('calles/indice.json', self.registration.scope).href;
+let bajandoP = null;
+function propias(q, resp) {
+  if (bajandoP) return bajandoP;
+  bajandoP = (async () => {
+    if (!q || !q.v || !q.r) return;
+    const c = await caches.open(CALLES), v = '?v=' + q.v;
+    for (const [z, [x0, x1, y0, y1]] of Object.entries(q.r))
+      for (let x = x0; x <= x1; x++)
+        for (let y = y0; y <= y1; y++) {
+          const u = new URL(`calles/${z}/${x}/${y}.pbf${v}`, self.registration.scope).href;
+          if (await c.match(u)) continue;
+          const r = await fetch(u);
+          if (!r.ok) throw new Error('cuadrito ' + r.status);
+          await c.put(u, r);
+        }
+    await c.put(INDICE, resp);
+    for (const k of await c.keys()) {
+      const u = new URL(k.url);
+      if (u.pathname.includes('/calles/') && u.pathname.endsWith('.pbf') && u.search !== v) await c.delete(k);
+      if (u.hostname === 'tiles.openfreemap.org' && +u.pathname.split('/').slice(-3)[0] >= 12) await c.delete(k);
+    }
+  })().finally(() => { bajandoP = null; });
+  return bajandoP;
 }
