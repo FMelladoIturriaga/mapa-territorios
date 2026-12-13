@@ -368,7 +368,8 @@ function style(){
  L.push({id:'pin-t',type:'symbol',source:'pins',layout:{'text-field':['match',['get','ty'],'volver','V','notocar','X','perro','Pe','\u2022'],'text-font':FS.m,'text-size':['interpolate',['linear'],['zoom'],13,8,17,12],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#ffffff'}});
  L.push({id:'pin-l',type:'symbol',source:'pins',minzoom:16.3,filter:['==',['get','ty'],'notocar'],layout:{'text-field':['case',['!=',['get','addr'],''],['concat','NO PASAR\n',['get','addr']],'NO PASAR'],'text-font':FS.m,'text-size':11.5,'text-offset':[0,1.25],'text-anchor':'top','text-max-width':12},paint:{'text-color':isDark()?'#ff8a80':'#b71c1c','text-halo-color':P.halo,'text-halo-width':1.8}});
  {const ac=isDark()?'#7cc0ea':'#0f5c8c';
- L.push({id:'edb-fill',type:'fill',source:'edb',paint:{'fill-color':['case',['==',['get','d'],1],'#d93025',ac],'fill-opacity':['case',['==',['get','d'],1],.22,.1]}});
+ /* only shapes: the territory outline in this source is a line, and a fill layer would paint lines as broken triangles */
+ L.push({id:'edb-fill',type:'fill',source:'edb',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':['case',['==',['get','d'],1],'#d93025',ac],'fill-opacity':['case',['==',['get','d'],1],.22,.1]}});
  L.push({id:'edb-line',type:'line',source:'edb',filter:['!=',['get','d'],2],layout:{'line-join':'round'},paint:{'line-offset':MZOFF,'line-color':['case',['==',['get','d'],1],'#d93025',ac],'line-width':1.6,'line-dasharray':[3,2]}});
  L.push({id:'edt-line',type:'line',source:'edb',filter:['==',['get','d'],2],layout:{'line-join':'round'},paint:{'line-color':ac,'line-width':2.5}});
  L.push({id:'ed-fill',type:'fill',source:'edp',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':ac,'fill-opacity':.16}});
@@ -414,7 +415,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=29;
+const LS='ocha-marcas-v1',BUILD=30;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
