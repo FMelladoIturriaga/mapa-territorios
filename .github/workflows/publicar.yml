@@ -10,7 +10,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: '0 8 * * *' # 05:00 en Chile (verano)
+    - cron: '17 8 * * *' # 05:17 en Chile (verano); minuto impar porque GitHub suele saltarse las corridas a la hora en punto
   workflow_dispatch:
 
 permissions:
