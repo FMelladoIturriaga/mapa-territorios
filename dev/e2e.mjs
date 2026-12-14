@@ -394,6 +394,19 @@ try {
   step(`al guardar otra vez avisa: «${wt}» y el botón rojo «Reemplazar copia»; Escape lo cierra`);
   await A.p.keyboard.press('Escape'); await A.p.waitForSelector('#bk', { state: 'hidden' });
   if (await A.p.evaluate(() => !!window.__bkMap && !!window.__bkMap.getContainer().isConnected)) fail('el mapa de la copia sigue vivo después de cerrar');
+  // «Volver a la copia» en el editor: bordes y manzanas vuelven a como están en la copia, y se guarda como cualquier cambio
+  const bl14c = await bl14(A.p);
+  const quita = await admin(async db => { const m = (await getDoc(doc(db, C + '/territorios/14'))).data()?.m || {}; const n = bl14c.split(',').map(Number).reverse().find(n => !m[`b-14-${n}`]);
+    const T = JSON.parse(cp.terr).features.find(f => f.properties.n === 14).geometry, sh = x => typeof x[0] === 'number' ? [x[0] + 0.0003, x[1]] : x.map(sh);
+    await setDoc(doc(db, C + '/formas/14'), { g: JSON.stringify({ type: T.type, coordinates: sh(T.coordinates) }), c: '#aabbcc', r: '#112233', s: '', por: 'Otro', ts: Date.now() });
+    const z = (await getDoc(doc(db, C + '/manzanas/14'))).data(); if (z) { delete z.b[n]; await setDoc(doc(db, C + '/manzanas/14'), z); } return n; });
+  const igual14 = (g, bl) => { const a = window.__TT[14].geom, b = JSON.parse(g); const fl = x => typeof x[0] === 'number' ? [x] : x.flatMap(fl), p = fl(a.coordinates), q = fl(b.coordinates);
+    return window.__TT[14].bl.join(',') === bl && p.length === q.length && p.every((v, i) => Math.abs(v[0] - q[i][0]) < 2e-6 && Math.abs(v[1] - q[i][1]) < 2e-6); };
+  await A.p.waitForFunction(([f, g, bl]) => !new Function('return ' + f)()(g, bl), [igual14.toString(), g14, bl14c], { timeout: 15000 });
+  await A.p.evaluate(() => location.hash = '#territorio-14'); await A.p.waitForSelector('[data-edmenu]');
+  await menu('[data-bkback]'); await A.p.waitForTimeout(300); await saveEd();
+  for (const x of [A, B]) await x.p.waitForFunction(([f, g, bl]) => new Function('return ' + f)()(g, bl), [igual14.toString(), g14, bl14c], { timeout: 15000 });
+  step(`otro anciano mueve el borde del T14 y quita su manzana ${quita}; Felipe toca Editar → ⋯ → «Volver a la copia» y Guardar: Felipe y Ana ven el T14 como en la copia`);
   // la copia es la base: un T14 distinto en la copia (y sin cambios encima) es lo que ven todos
   const keep14 = await admin(async db => [(await getDoc(doc(db, C + '/formas/14'))).data(), (await getDoc(doc(db, C + '/manzanas/14'))).data()]);
   await admin(db => deleteDoc(doc(db, C + '/formas/14'))); await admin(db => deleteDoc(doc(db, C + '/manzanas/14')));
