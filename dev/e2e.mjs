@@ -357,6 +357,16 @@ try {
   await A.p.click('[data-restore="45"]');
   await B.p.waitForFunction(() => !!window.__TT[45], null, { timeout: 15000 });
   step('Felipe borra el T45 (original) para todos y lo recupera desde la lista; Ana lo ve desaparecer y volver');
+
+  // el enfoque sigue a la pantalla: mover el mapa a otro territorio lo enfoca sin mover la cámara; alejarse muestra todos
+  await A.p.evaluate(() => location.hash = '#territorio-14'); await A.p.waitForFunction(() => location.hash === '#territorio-14'); await A.p.waitForTimeout(1500);
+  const cam15 = await A.p.evaluate(async () => { const m = window.__map, b = window.__TT[15].bb; m.jumpTo({ center: [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2], zoom: 17.2 }); await new Promise(r => setTimeout(r, 600)); return m.getZoom(); });
+  await A.p.waitForFunction(() => location.hash === '#territorio-15', null, { timeout: 4000 }).catch(() => fail('al llevar la pantalla al T15 sigue enfocado otro: ' + 'hash'));
+  if (Math.abs((await A.p.evaluate(() => window.__map.getZoom())) - cam15) > .01) fail('al cambiar de territorio la cámara se movió sola');
+  await A.p.evaluate(async () => { const m = window.__map; m.jumpTo({ zoom: 13 }); await new Promise(r => setTimeout(r, 600)); });
+  await A.p.waitForFunction(() => !location.hash, null, { timeout: 4000 }).catch(() => fail('al alejarse sigue enfocado un territorio'));
+  if (Math.abs((await A.p.evaluate(() => window.__map.getZoom())) - 13) > .01) fail('al alejarse la cámara saltó a otra vista');
+  step('con el T14 enfocado, Felipe mueve el mapa al T15 y el enfoque pasa solo al 15 sin mover la cámara; al alejarse se ven todos, sin saltos');
   await B.p.evaluate(() => location.hash = '#territorio-14'); await B.p.waitForSelector('.blk[data-b="3"]');
 
   await A.p.click('#menu'); await A.p.click('[data-d="people"]');
