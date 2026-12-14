@@ -55,6 +55,7 @@ Menú ☰ → «Copia de seguridad». Muestra la última copia (fecha, quién la
 - Hay una sola copia (`copia/actual`); guardar otra reemplaza la anterior. Guardarla no cambia el mapa que usan todos.
 - Si existe, la copia es la base de Senda en vez del mapa del PDF (`terr.json`/`mz.json`): los cambios de `formas` y `manzanas` van encima de ella, y borrar uno de esos documentos en la consola vuelve a lo que dice la copia. Sin copia, la base es el PDF.
 - Solo se guarda con internet y con los cambios del mapa ya bajados del servidor.
+- **Volver a la copia:** en Editar → ⋯ → «Volver a la copia» (aparece si hay copia y el territorio está en ella). El borde, el número y las manzanas quedan como en la copia, como un cambio más del editor: Deshacer lo revierte, ✕ sale sin guardar y Guardar lo publica para todos. Las marcas de las manzanas que siguen existiendo se conservan.
 
 ## Puesta en marcha (una vez)
 
