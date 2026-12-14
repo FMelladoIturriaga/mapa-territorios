@@ -16,6 +16,10 @@ Sin configurar Firebase funciona como siempre: las marcas quedan solo en el tel�
 
 Invitaciones: el anciano crea un enlace con el nivel ya elegido (menú ☰ → Invitar a alguien). Quien lo abre y entra con Google envía su solicitud sola; el anciano la acepta con un toque. Sin enlace, la persona toca "Pedir acceso". Expulsar borra su ficha: pierde el acceso al instante y tiene que pedirlo de nuevo.
 
+## Marcar manzanas
+
+Al tocar una manzana (en el mapa o en el panel) aparece una cápsula flotante sobre el mapa, y en el teléfono el panel se baja para dejar la manzana a la vista. Ahí están ‹ › para pasar a la manzana vecina (o ← → en el teclado), los tres estados (Pendiente, A medias, Completa), la fecha (abre el calendario del teléfono) y la nota. Escape o × la cierra. «Marcar todo completo» y «Reiniciar» están en el ⋯ junto a «Manzanas». Quien solo ve (Publicador) ve el estado sin botones.
+
 ## Dibujar y editar territorios (solo Anciano y Dev)
 
 Estilo de interfaz: *minimalista contextual* (componentes Material 3). Un solo botón principal por pantalla (✕ arriba a la izquierda, Guardar arriba a la derecha), las acciones poco frecuentes o peligrosas van en un menú, y abajo una cápsula muestra solo lo que sirve en ese momento.
