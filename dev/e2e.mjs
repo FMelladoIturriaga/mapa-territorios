@@ -130,6 +130,19 @@ try {
   // editar manzanas (solo ancianos): renumerar con validación, dibujar una nueva y volver a las originales
   const bl14 = p => p.evaluate(() => window.__TT[14].bl.join(','));
   const bl0 = await bl14(B.p);
+  // Tab entra y sale del editor; con cambios sin guardar pregunta antes
+  await A.p.focus('body'); await A.p.keyboard.press('Tab'); await A.p.waitForSelector('#edbar:not([hidden])', { timeout: 5000 }).catch(() => fail('Tab no abre el editor del territorio elegido'));
+  await A.p.waitForTimeout(500); await A.p.keyboard.press('Tab'); await A.p.waitForSelector('#edbar', { state: 'hidden', timeout: 5000 }).catch(() => fail('Tab sin cambios no sale del editor'));
+  await A.p.waitForTimeout(1200); await A.p.keyboard.press('Tab'); await A.p.waitForSelector('#edbar:not([hidden])'); await A.p.waitForTimeout(500);
+  await A.p.click('[data-mznew]'); await A.p.keyboard.press('Tab');
+  await A.p.waitForSelector('#acts:not([hidden]) [data-tabquit]', { timeout: 3000 }).catch(() => fail('Tab con cambios no pregunta si guardar'));
+  if (!/Guardar los cambios/.test(await A.p.textContent('#acts'))) fail('la pregunta no dice «¿Guardar los cambios?»');
+  await A.p.click('#acts [data-tabstay]'); if (await A.p.locator('#edbar').isHidden()) fail('«Seguir editando» cerró el editor');
+  await A.p.keyboard.press('Tab'); await A.p.waitForSelector('#acts:not([hidden]) [data-tabquit]'); await A.p.click('#acts [data-tabquit]');
+  await A.p.waitForSelector('#edbar', { state: 'hidden', timeout: 5000 }).catch(() => fail('«Salir sin guardar» no cerró el editor'));
+  if ((await bl14(A.p)) !== bl0) fail('«Salir sin guardar» guardó la manzana nueva');
+  step('con el T14 elegido, Tab abre el editor y Tab lo cierra; con cambios pregunta «¿Guardar los cambios?» (Seguir editando / Salir sin guardar)');
+  await A.p.waitForTimeout(1200);
   await A.p.click('[data-edmenu]'); await A.p.waitForSelector('#edbar:not([hidden])'); await A.p.waitForTimeout(700);
   const lab = n => A.p.evaluate(n => { const b = blocksOf(14).find(b => b.n === n), c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project(b.p); return [c.left + q.x, c.top + q.y]; }, n);
   let xy = await lab(2); await A.p.mouse.click(xy[0], xy[1]);
@@ -171,7 +184,11 @@ try {
   if ((await verts()).length !== nv) fail('dejó quitar todos los puntos de la manzana');
   await A.p.mouse.click(Math.max(bx[0] - 60, 20), (bx[1] + bx[3]) / 2); await A.p.waitForTimeout(200);
   if ((await verts()).some(v => v.s === 1)) fail('tocar el mapa vacío no suelta la selección');
-  vs = await verts(); await A.p.mouse.click(vs[0].x, vs[0].y); await A.p.mouse.click(vs[1].x, vs[1].y);
+  vs = await verts(); await A.p.mouse.click(vs[0].x, vs[0].y); await A.p.mouse.click(vs[2].x, vs[2].y);
+  if (!/1 punto/.test(await A.p.textContent('#edbar .edcap'))) fail('un clic sin Shift no deja elegido solo ese punto');
+  await A.p.mouse.click(vs[0].x, vs[0].y); await A.p.keyboard.down('Shift'); await A.p.mouse.click(vs[1].x, vs[1].y); await A.p.mouse.click(vs[2].x, vs[2].y);
+  if (!/3 puntos/.test(await A.p.textContent('#edbar .edcap'))) fail('Shift + clic no suma puntos');
+  await A.p.mouse.click(vs[2].x, vs[2].y); await A.p.keyboard.up('Shift');
   if (!/2 puntos/.test(await A.p.textContent('#edbar .edcap'))) fail('tocar dos puntos no los elige a ambos');
   const ll0 = [vs[0].ll, vs[1].ll];
   const iman = await A.p.getAttribute('[data-edsnaptog]', 'aria-pressed') === 'true'; if (iman) await A.p.click('[data-edsnaptog]');
@@ -188,7 +205,7 @@ try {
   await A.p.click('[data-edundo]');
   vs = await verts(); if (vs.length !== nv || JSON.stringify(vs[0].ll) !== JSON.stringify(ll0[0])) fail('Deshacer no devolvió los puntos');
   await A.p.click('[data-edseltog]'); await A.p.keyboard.press('Escape'); await A.p.keyboard.press('Escape');
-  step(`Felipe enciende la selección, encierra los ${nv} puntos de la manzana 4 con un rectángulo (no deja quitarlos todos), elige 2 tocándolos, los mueve juntos y los quita; Deshacer lo recupera`);
+  step(`Felipe enciende la selección, encierra los ${nv} puntos de la manzana 4 con un rectángulo (no deja quitarlos todos), con clic elige uno y con Shift + clic suma o quita, mueve 2 juntos y los quita; Deshacer lo recupera`);
 
   // manzana con un toque: apagada al abrir; sin calles avisa; con calles alrededor la manzana toma la orilla
   xy = await lab(4); await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('[data-edwandtog]');
@@ -228,6 +245,25 @@ try {
   await A.p.click('[data-edwandtog]'); await A.p.keyboard.press('Escape'); await A.p.keyboard.press('Escape');
   await A.p.evaluate(c => { const m = window.__map; m.removeLayer('rf-U'); m.removeSource('e2e-calles'); m.jumpTo(c); }, cam);
   step('Felipe enciende "manzana con un toque": sin calles a la vista le avisa; con calles alrededor, un toque deja la manzana 4 en la orilla, y Deshacer la devuelve');
+
+  // sumar un pedazo: con la manzana 4 elegida, el botón de la cápsula deja dibujar otro pedazo con el mismo número
+  xy = await lab(4); await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('[data-mzext]');
+  if (await A.p.locator('#mznum').count()) { await A.p.keyboard.press('Escape'); await A.p.waitForTimeout(100); }
+  await A.p.click('[data-mzext]');
+  if (!/pedazo nuevo de la manzana 4/.test(await A.p.textContent('#edbar'))) fail('no explica cómo dibujar el pedazo nuevo');
+  const pc = await A.p.evaluate(() => { const b = window.__TT[14].bb, c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project([(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2]); return [c.left + q.x, c.top + q.y]; });
+  for (const [dx, dy] of [[-20, -15], [20, -15], [20, 15], [-20, 15]]) { await A.p.mouse.click(pc[0] + dx, pc[1] + dy); await A.p.waitForTimeout(120); }
+  await A.p.mouse.click(pc[0] - 20, pc[1] - 15); await A.p.waitForTimeout(150);
+  const ext = await A.p.evaluate(() => { const d = window.__map.getSource('edp')._data, l = window.__map.getSource('edl')._data; return { polys: (d.geojson || d).features.filter(f => f.geometry.type === 'Polygon').length, lab: (l.geojson || l).features.some(f => f.properties.n === '4' && f.properties.s === 1) }; });
+  if (ext.polys !== 2) fail(`la manzana 4 no quedó con 2 pedazos: ${ext.polys}`);
+  if (!ext.lab) fail('el número 4 desapareció al sumar el pedazo');
+  if ((await verts()).length !== nv + 4) fail('el pedazo nuevo no tiene sus 4 esquinas');
+  if (!/Manzana <\/span><b>4/.test(await A.p.innerHTML('#edbar .edcap'))) fail('la cápsula no volvió a la manzana 4 al cerrar el pedazo');
+  await A.p.screenshot({ path: '/tmp/e2e-pedazo.png' });
+  for (let k = 0; k < 6; k++) await A.p.keyboard.press('Control+z');
+  if ((await verts()).length !== nv) fail('Deshacer no quitó el pedazo nuevo');
+  await A.p.keyboard.press('Escape'); await A.p.keyboard.press('Escape');
+  step('Felipe elige la manzana 4, toca «Sumar otro pedazo», dibuja 4 esquinas y la manzana queda en 2 pedazos con un solo número; Ctrl+Z lo quita');
   await A.p.click('[data-mznew]');
   const ctr = await A.p.evaluate(() => { const b = window.__TT[14].bb, c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project([(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2]); return [c.left + q.x, c.top + q.y]; });
   for (const [dx, dy] of [[-30, -25], [30, -25], [30, 25], [-30, 25]]) { await A.p.mouse.click(ctr[0] + dx, ctr[1] + dy); await A.p.waitForTimeout(150); }
@@ -261,7 +297,7 @@ try {
   await B.p.waitForFunction(p => { const b = blocksOf(14).find(b => b.n === 1); return b.m === 1 && JSON.stringify(b.p) !== JSON.stringify(p); }, p1, { timeout: 15000 });
   step('Felipe arrastra el número de la manzana 1 y Ana lo ve en su nuevo lugar');
   await edit(); xy = await lab(1); await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('[data-mznumedit]');
-  await menu('[data-mzcenter]'); await saveEd();
+  await menu('[data-numcenter]'); await saveEd();
   await B.p.waitForFunction(() => { const b = blocksOf(14).find(b => b.n === 1); return !b.m; }, null, { timeout: 15000 });
   step('«Centrar número» devuelve el número de la manzana 1 al medio y Ana lo ve');
   const tl0 = await B.p.evaluate(() => JSON.stringify(window.__TT[14].lp));
@@ -275,9 +311,12 @@ try {
   const lpB = await B.p.evaluate(() => window.__TT[14].lp);
   if (JSON.stringify(tlB) !== JSON.stringify(lpB)) fail('el número del T14 no se dibuja donde quedó');
   step('Felipe arrastra el número del territorio 14 y Ana lo ve ahí');
-  await edit(); await tapBorder(14); await menu('[data-tlcenter]'); await saveEd();
+  await edit(); await menu('[data-numcenter]'); await A.p.waitForTimeout(150);
+  if (!/Primero toca una manzana/.test(await A.p.textContent('#toast'))) fail('«Centrar número» sin nada elegido no pide elegir una manzana o el borde');
+  if (!(await A.p.locator('#acts[hidden]').count())) fail('el menú no se cerró al pedir elegir algo');
+  await tapBorder(14); await menu('[data-numcenter]'); await saveEd();
   await B.p.waitForFunction(() => !window.__TT[14].lp, null, { timeout: 15000 });
-  step('«Centrar número» del territorio lo devuelve al medio');
+  step('«Centrar número» sin nada elegido pide tocar una manzana o el borde; con el borde elegido, centra el número del territorio');
   // límites: el número no sale de su manzana; las manzanas no salen del territorio
   await edit(); xy = await lab(4); await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('[data-mznumedit]');
   await dragTo(xy, 400, -300); await saveEd();
