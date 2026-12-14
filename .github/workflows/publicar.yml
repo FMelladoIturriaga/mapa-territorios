@@ -1,5 +1,6 @@
 # Publica Senda en GitHub Pages y le agrega las calles propias de la zona, armadas desde OpenStreetMap.
 # Corre al fusionar en main y cada noche (así una calle corregida en OpenStreetMap aparece al día siguiente).
+# Las calles se arman de nuevo solo de noche, a mano o si cambió dev/calles.py; al publicar código se reusan las publicadas.
 # En un pull request solo arma las calles para revisar que funcione; no publica.
 # Si armar las calles falla, la app igual se publica y usa las calles de OpenFreeMap.
 name: Publicar Senda
@@ -27,11 +28,24 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+        with:
+          fetch-depth: 0
+      # Las calles se arman desde OpenStreetMap solo cada noche, a mano, o si cambió cómo se arman.
+      # Al publicar código se reusan las que ya están en línea (lo lento es bajar Chile de Geofabrik).
+      - name: ¿Armar las calles de nuevo?
+        id: modo
+        run: |
+          case "${{ github.event_name }}" in schedule|workflow_dispatch) echo reusar=0 >> "$GITHUB_OUTPUT"; exit 0;; esac
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if ! cambios=$(git diff --name-only "$base" HEAD 2>/dev/null); then echo reusar=0 >> "$GITHUB_OUTPUT"; exit 0; fi
+          if echo "$cambios" | grep -qE '^(dev/calles\.py|\.github/workflows/publicar\.yml)$'; then echo reusar=0; else echo reusar=1; fi >> "$GITHUB_OUTPUT"
+      - if: steps.modo.outputs.reusar != '1'
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - uses: actions/cache@v4
+      - if: steps.modo.outputs.reusar != '1'
+        uses: actions/cache@v4
         with:
           path: dev/.calles/planetiler-0.10.0.jar
           key: planetiler-0.10.0
@@ -42,6 +56,8 @@ jobs:
       - name: Calles de la zona desde OpenStreetMap
         id: calles
         continue-on-error: true
+        env:
+          CALLES_REUSAR: ${{ steps.modo.outputs.reusar }}
         run: python3 dev/calles.py _site
       - name: Revisar
         run: |
