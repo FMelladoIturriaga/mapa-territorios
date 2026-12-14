@@ -106,11 +106,12 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
 .th{display:flex;gap:12px;align-items:center}
 .sw{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font:800 21px "Schibsted Grotesk",sans-serif;border:3px solid;flex:none}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1 1 auto}
-.blocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
-.blk{padding:0;font-weight:700;font-size:16px}
-.blk.s-done{background:#2e9b57;border-color:#1f6e3d;color:#fff}
-.blk.s-half{background:#f2b632;border-color:#b07a10;color:#1d2321}
-.blk[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:1px}
+.blocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px}
+.blk{padding:0;height:48px;min-height:48px;border-radius:14px;font-weight:800;font-size:16px;position:relative}
+.blk.s-done{background:color-mix(in srgb,#2e9b57 26%,var(--paper));border-color:#2e9b57;color:light-dark(#145c30,#a6e3bb)}
+.blk.s-half{background:color-mix(in srgb,#f2b632 24%,var(--paper));border-color:#d9a13a;color:light-dark(#7a5200,#f6d58a)}
+.blk .dotn{position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.8}
+.blk[aria-pressed=true]{outline:2.5px solid var(--acc);outline-offset:2px}
 .ed{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
 .edh{display:flex;justify-content:space-between;align-items:center}
 .x{width:40px;min-height:40px;padding:0;font-size:22px;border:0;background:transparent}
@@ -140,6 +141,32 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;min-height:48px}
 #net{position:fixed;top:64px;left:12px;z-index:12;padding:5px 12px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mut);box-shadow:0 2px 8px rgba(0,0,0,.08)}
 #net.off{border-color:#d9a13a;color:light-dark(#8a5a00,#f2c46b)}
+/* the chosen block: a floating capsule over the map (minimal contextual UI); the panel steps aside on phones */
+#mzcap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:14;width:min(94vw,440px);background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:26px;box-shadow:0 10px 34px rgba(0,0,0,.34);padding:10px 10px 12px;display:flex;flex-direction:column;gap:10px;animation:cap-in .22s cubic-bezier(.3,.7,.2,1)}
+#mzcap[hidden]{display:none}
+@keyframes cap-in{from{opacity:0;transform:translate(-50%,14px)}}
+@media(min-width:900px){#mzcap{left:calc(50% + 196px)}}
+@media(prefers-reduced-motion:reduce){#mzcap{animation:none}}
+@media(max-width:899px){body.mzon .sheet{transform:translateY(110%);transition:transform .25s}}
+#mzcap .r1{display:flex;align-items:center;gap:6px}#mzcap .r1 b{flex:1;min-width:0;text-align:center;font-size:17px;font-weight:800}
+#mzcap .r1 b small{display:block;font-size:12.5px;color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mzcap .ib{width:44px;height:44px;min-height:44px;flex:none;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line)}
+#mzcap .ib:disabled{opacity:.35}
+.st3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.st3 button{min-height:62px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:700;font-size:14px;background:var(--bg);border:1.5px solid var(--line);color:var(--ink);padding:6px 4px}
+.st3 .s-todo[aria-pressed=true]{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,var(--bg))}
+.st3 .s-half[aria-pressed=true]{background:#f2b632;border-color:#f2b632;color:#1d2321}
+.st3 .s-done[aria-pressed=true]{background:#2e9b57;border-color:#2e9b57;color:#fff}
+#mzcap .r3{display:flex;gap:8px}#mzcap .r3>*{flex:1;min-width:0}
+#mzcap .pill{position:relative;min-height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:700;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:0 14px;overflow:hidden}
+#mzcap .pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mzcap .pill.mt span{color:var(--mut);font-weight:600}
+#mzcap .pill input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+#mzcap textarea{width:100%;min-height:64px;border-radius:16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px "Schibsted Grotesk",sans-serif;padding:10px 12px;resize:none}
+#mzcap .ro{display:flex;flex-direction:column;gap:4px;padding:2px 6px 4px}#mzcap .ro p{margin:0}
+#mzcap .ro .stl{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
+.mzh{display:flex;align-items:center;gap:8px}.mzh h3{flex:1}
+.mzh .more{width:40px;height:40px;min-height:40px;border-radius:50%;padding:0;display:grid;place-items:center;background:transparent;border-color:transparent;color:var(--mut)}
+.leg2{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mut);font-size:13px;margin:0}.leg2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line)}
 #bk{position:fixed;inset:0;z-index:36;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:12px 14px calc(16px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;box-shadow:0 0 0 100vmax var(--bg)}
 #bk[hidden],#bkw[hidden]{display:none}
 #bk .bh{display:flex;align-items:center;gap:8px;min-height:48px}#bk .bh h2{margin:0;font-size:20px;font-weight:800;flex:1}
@@ -289,7 +316,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="back" role="status" aria-live="polite" hidden><span class="bic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>Conexión recuperada</b><span id="backp"></span></div><i id="backbar" aria-hidden="true"></i></div>
 <div id="gate" hidden><div class="gcard" id="gbody"></div></div>
 <div id="upd" hidden role="alertdialog" aria-modal="true" aria-labelledby="updt" aria-describedby="updp"><div class="ocard"><span class="oic uic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 20.5V16h-4.5"/></svg></span><h2 id="updt">Hay una actualización</h2><p id="updp">Para seguir usando Senda hay que actualizarla. Tus marcas no se pierden.</p><button type="button" id="updgo">Actualizar</button></div></div>
-<div id="bk" hidden role="dialog" aria-modal="true" aria-labelledby="bkt"></div><div id="bkw" hidden role="alertdialog" aria-modal="true" aria-labelledby="bkwt" aria-describedby="bkwp"></div>
+<div id="mzcap" hidden role="region" aria-label="Manzana elegida"></div><div id="bk" hidden role="dialog" aria-modal="true" aria-labelledby="bkt"></div><div id="bkw" hidden role="alertdialog" aria-modal="true" aria-labelledby="bkwt" aria-describedby="bkwp"></div>
 <div id="people" hidden role="dialog" aria-modal="true" aria-labelledby="ptitle"><div class="pcard"><div class="edh"><h2 id="ptitle">Personas</h2><button type="button" class="x" data-pclose aria-label="Cerrar">×</button></div><div id="pinv"></div><div id="plists"></div></div></div>
 <script src="firebase-config.js"></script>
 <script src="maplibre-gl.js"></script>
@@ -432,7 +459,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=36;
+const LS='ocha-marcas-v1',BUILD=37;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -674,7 +701,7 @@ const FIL={all:'Todos',pend:'Con pendientes',old:'Sin trabajar +30 días',done:'
 const passF=t=>{const s=stats(t);if(filt==='pend')return s.done<s.total;if(filt==='done')return s.total&&s.done===s.total;if(filt==='old')return daysAgo(s.last)>30;return true};
 function bar(s){const d=s.total?s.done/s.total*100:0,h=s.total?s.half/s.total*100:0;return`<span class="bar" aria-hidden="true"><i style="width:${d}%"></i><b style="width:${h}%"></b></span>`}
 function mzSel(){if(ready&&map.getLayer('mz-sel'))map.setFilter('mz-sel',['all',['==',['get','t'],cur||-1],['==',['get','n'],selBlock||-1]])}
-function render(){render0();if(addrCand&&!selPin)body.insertAdjacentHTML('afterbegin',`<div class="cand"><div><b>${esc(addrCand.label)}</b><span class="hint small">${addrCand.t?`Territorio ${addrCand.t}`:'Fuera de los territorios'}</span></div><button type="button" class="nopbtn" data-nopass>Marcar NO PASAR</button></div>`)}
+function render(){render0();capUI();if(addrCand&&!selPin)body.insertAdjacentHTML('afterbegin',`<div class="cand"><div><b>${esc(addrCand.label)}</b><span class="hint small">${addrCand.t?`Territorio ${addrCand.t}`:'Fuera de los territorios'}</span></div><button type="button" class="nopbtn" data-nopass>Marcar NO PASAR</button></div>`)}
 function render0(){mzSel();
  if(selPin&&store.m.get(selPin))return renderPin();
  if(cur)return renderTerr();
@@ -690,22 +717,13 @@ function render0(){mzSel();
 function renderTerr(){const t=TT[cur],s=stats(cur);
  $('peek').textContent=`Territorio ${cur} · ${s.done}/${s.total} completas`;
  const st=(t.s||'').split(', ').filter(Boolean);
- let ed='';
- if(selBlock){const m=mark(cur,selBlock)||{};const v=m.st||'todo';
-  if(!canEdit())ed=`<div class="ed" id="ed"><div class="edh"><h3>Manzana ${selBlock}</h3><button type="button" class="x" data-close aria-label="Cerrar">×</button></div><p><b>${ST[v]}</b>${m.d?` · ${fmtD(m.d)}`:''}</p>${m.note?`<p class="hint">${esc(m.note)}</p>`:''}${m.por?`<p class="hint small">Marcó: ${esc(m.por)}</p>`:''}</div>`;else
-  ed=`<div class="ed" id="ed"><div class="edh"><h3>Manzana ${selBlock}</h3><button type="button" class="x" data-close aria-label="Cerrar">×</button></div>
-  <div class="seg" role="group" aria-label="Estado">${Object.entries(ST).map(([k,l])=>`<button type="button" data-st="${k}" class="s-${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>
-  <label class="fl">Fecha<input type="date" id="bd" value="${esc(m.d||'')}" max="${today()}"></label>
-  <label class="fl">Nota<textarea id="bnote" maxlength="200" rows="2" placeholder="Ej: volver en la tarde">${esc(m.note||'')}</textarea></label>${m.por?`<p class="hint small">Última marca: ${esc(m.por)}</p>`:''}</div>`}
  const pins=[...store.m.entries()].filter(([k,v])=>v.k==='p'&&inT(cur,[v.x,v.y]));
  body.innerHTML=`<div class="th"><span class="sw" style="background:color-mix(in srgb, ${t.c} 40%, var(--paper));border-color:${t.r}">${cur}</span><div><h2>Territorio ${cur}</h2><p class="hint">${s.done} de ${s.total} completas${s.half?` · ${s.half} a medias`:''}${s.last?` · último: ${fmtD(s.last)}`:''}</p></div>${isAdmin()?`<button type="button" class="edbtn" data-edmenu>${eic('pen',18)} Editar</button>`:''}</div>
  ${bar(s)}
  <div class="row"><button type="button" data-go="${nextT(-1)}" aria-label="Territorio anterior">‹ ${nextT(-1)}</button><button type="button" data-all>Ver todos</button><button type="button" data-go="${nextT(1)}" aria-label="Territorio siguiente">${nextT(1)} ›</button></div>
- <h3>Manzanas</h3>
- <div class="blocks">${t.bl.map(n=>{const m=mark(cur,n);const v=m?m.st:'todo';return`<button type="button" class="blk s-${v}" data-b="${n}" aria-pressed="${selBlock===n}" aria-label="Manzana ${n}: ${ST[v]}">${n}</button>`}).join('')}</div>
- <p class="hint small">${!t.bl.length?(isAdmin()?'Este territorio aún no tiene manzanas. Agrégalas con «Editar manzanas».':'Este territorio aún no tiene manzanas.'):canEdit()?'Toca un número aquí o en el mapa para marcarlo.':'Toca un número para ver su estado.'}</p>
- ${ed}
- <div class="row"><button type="button" data-allst="done">Marcar todo completo</button><button type="button" data-allst="todo">Reiniciar</button></div>
+ <div class="mzh"><h3>Manzanas</h3>${canEdit()&&t.bl.length?`<button type="button" class="more" data-mzmore aria-label="Más opciones de las manzanas">${eic('dots')}</button>`:''}</div>
+ <div class="blocks">${t.bl.map(n=>{const m=mark(cur,n);const v=m?m.st:'todo';return`<button type="button" class="blk s-${v}" data-b="${n}" aria-pressed="${selBlock===n}" aria-label="Manzana ${n}: ${ST[v]}${m&&m.note?', con nota':''}">${n}${m&&m.note?'<i class="dotn" aria-hidden="true"></i>':''}</button>`}).join('')}</div>
+ ${t.bl.length?`<p class="leg2"><span><i></i>Pendiente</span><span><i style="background:#f2b632;border-color:#f2b632"></i>A medias</span><span><i style="background:#2e9b57;border-color:#2e9b57"></i>Completa</span></p>`:`<p class="hint small">${isAdmin()?'Este territorio aún no tiene manzanas. Agrégalas con «Editar».':'Este territorio aún no tiene manzanas.'}</p>`}
  ${pins.length?`<h3>${cloud()?'Puntos':'Tus puntos'}</h3><ul class="pins">${pins.map(([k,v])=>`<li><button type="button" data-pin="${esc(k)}"><span class="dot" style="background:${PT[v.ty]?PT[v.ty][1]:'#777'}">${esc(PT[v.ty]?PT[v.ty][0]:'•')}</span>${esc(PT[v.ty]?PT[v.ty][2]:'Punto')}${v.addr?` · ${esc(v.addr)}`:''}${v.note?` · ${esc(v.note)}`:''}</button></li>`).join('')}</ul>`:''}
  <details class="leg"><summary>${st.length} calles</summary><ul class="streets">${st.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
  `;
@@ -744,7 +762,8 @@ body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
  else if(b.dataset.n&&b.classList.contains('tb'))focus(+b.dataset.n);
  else if(b.dataset.go)focus(+b.dataset.go);
  else if('all' in b.dataset)reset();
- else if(b.dataset.b){selBlock=+b.dataset.b===selBlock?null:+b.dataset.b;render();if(selBlock)openSheet(true)}
+ else if(b.dataset.b){pickBlock(+b.dataset.b===selBlock?null:+b.dataset.b)}
+ else if('mzmore' in b.dataset){mzMore()}
  else if('close' in b.dataset){selBlock=null;render()}
  else if(b.dataset.st&&selBlock){const id=`b-${cur}-${selBlock}`,m=store.m.get(id)||{};const st=b.dataset.st;
    if(st==='todo'&&!m.note)del(id);else put(id,{k:'b',t:cur,n:selBlock,st,d:st==='todo'?'':(m.d||today()),note:m.note||'',ts:Date.now()})}
@@ -760,6 +779,52 @@ body.addEventListener('change',e=>{if(e.target.id==='bd'&&selBlock){const id=`b-
 let noteT=0;
 body.addEventListener('input',e=>{const el=e.target;if(el.id==='bnote'&&selBlock){clearTimeout(noteT);const t=cur,n=selBlock;noteT=setTimeout(()=>{const id=`b-${t}-${n}`,m=store.m.get(id)||{st:'todo',d:''};const v=el.value.trim();if(!v&&m.st==='todo')del(id);else{store.m.set(id,{k:'b',t,n,st:m.st||'todo',d:m.d||'',note:v,ts:Date.now()});persist(id)}},700)}
  if((el.id==='pnote'||el.id==='paddr')&&selPin){clearTimeout(noteT);const id=selPin,fld=el.id==='pnote'?'note':'addr';noteT=setTimeout(()=>{const v=store.m.get(id);if(!v)return;store.m.set(id,{...v,[fld]:el.value.trim(),ts:Date.now()});if(fld==='addr'&&ready)map.getSource('pins').setData(pinsFC());persist(id)},700)}});
+/* ---------- the chosen block: a capsule floating over the map, so the block stays in sight while it is marked ---------- */
+var SIC={todo:'<circle cx="12" cy="12" r="9"/>',half:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',done:'<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
+ cal:'<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',r:'<path d="M9 18l6-6-6-6"/>'};
+var sic=(k,z=24)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIC[k]}</svg>`;
+var noteOpen=false,capKey='';
+var dayLbl=d=>d===today()?`Hoy, ${fmtDay(d+'T12:00')}`:fmtDay(d+'T12:00');
+function capUI(){const c=$('mzcap'),on=!!(selBlock&&cur&&TT[cur]&&!ED&&!selPin);document.body.classList.toggle('mzon',on);
+ if(!on){if(!c.hidden){c.hidden=true;c.innerHTML='';capKey=''}noteOpen=false;return}
+ const bl=TT[cur].bl,i=bl.indexOf(selBlock),m=mark(cur,selBlock)||{},v=m.st||'todo';
+ const key=JSON.stringify([cur,selBlock,v,m.d||'',m.note||'',m.por||'',noteOpen,canEdit(),bl.length]);
+ /* typing a note re-renders nothing: the field keeps its focus and caret */
+ if(key===capKey&&!c.hidden)return;if(c.contains(document.activeElement)&&document.activeElement.id==='bnote'&&noteOpen&&!c.hidden){capKey=key;return}
+ capKey=key;const was=c.hidden;
+ const head=`<div class="r1"><button type="button" class="ib" data-bstep="-1" aria-label="Manzana anterior"${bl.length<2?' disabled':''}>${eic('back',20)}</button><b>Manzana ${selBlock}<small>${m.por&&v!=='todo'?`Marcó ${esc(m.por)}`:`Territorio ${cur} · ${i+1} de ${bl.length}`}</small></b><button type="button" class="ib" data-bstep="1" aria-label="Manzana siguiente"${bl.length<2?' disabled':''}>${sic('r',20)}</button><button type="button" class="ib" data-bclose aria-label="Cerrar">${eic('x',18)}</button></div>`;
+ if(!canEdit()){c.innerHTML=head+`<div class="ro"><p class="stl">${sic(v,22)}${ST[v]}${m.d&&v!=='todo'?` · ${dayLbl(m.d)}`:''}</p>${m.note?`<p class="hint">${esc(m.note)}</p>`:''}</div>`}
+ else c.innerHTML=head+`<div class="st3" role="group" aria-label="Estado de la manzana">${Object.entries(ST).map(([k,l])=>`<button type="button" class="s-${k}" data-st="${k}" aria-pressed="${v===k}">${sic(k)}${l}</button>`).join('')}</div>
+  <div class="r3">${v!=='todo'?`<label class="pill" aria-label="Fecha: ${m.d?dayLbl(m.d):'sin fecha'}. Toca para cambiarla">${sic('cal',18)}<span>${m.d?dayLbl(m.d):'Sin fecha'}</span><input type="date" id="bd" value="${esc(m.d||'')}" max="${today()}"></label>`:''}<button type="button" class="pill${m.note?'':' mt'}" data-bnote aria-expanded="${noteOpen}">${eic('pen',18)}<span>${m.note?esc(m.note):'Nota'}</span></button></div>
+  ${noteOpen?`<textarea id="bnote" maxlength="200" rows="2" placeholder="Ej: volver en la tarde" aria-label="Nota de la manzana ${selBlock}">${esc(m.note||'')}</textarea>`:''}`;
+ c.hidden=false;if(was&&!reduce)c.style.animation='';if(noteOpen){const t=$('bnote');if(t&&document.activeElement!==t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}}
+/* choose a block (or none): on phones the panel steps aside, and the map shows the block above the capsule */
+function pickBlock(n){selBlock=n;noteOpen=false;selPin=null;render();if(!n)return;if(!wide())openSheet(false);
+ const b=blocksOf(cur).find(x=>x.n===n);if(!b||!ready)return;
+ requestAnimationFrame(()=>{const ch=$('mzcap').getBoundingClientRect().height||170,pd=wide()?{top:80,bottom:ch+40,left:430,right:70}:{top:90,bottom:ch+40,left:30,right:70};
+  const q=map.project(b.p),r=map.getCanvas().getBoundingClientRect();
+  /* an offset, not a padding: a padding would stay on the map and squeeze every later camera move */
+  if(q.x<pd.left||q.x>r.width-pd.right||q.y<pd.top||q.y>r.height-pd.bottom)map.easeTo({center:b.p,offset:[(pd.left+r.width-pd.right)/2-r.width/2,(pd.top+r.height-pd.bottom)/2-r.height/2],duration:reduce?0:450})})}
+function stepBlock(d){if(!cur||!selBlock)return;const bl=TT[cur].bl;if(bl.length<2)return;const i=bl.indexOf(selBlock);pickBlock(bl[(i+d+bl.length)%bl.length])}
+const setSt=st=>{const id=`b-${cur}-${selBlock}`,m=store.m.get(id)||{};
+ if(st==='todo'&&!m.note)del(id);else put(id,{k:'b',t:cur,n:selBlock,st,d:st==='todo'?'':(m.d||today()),note:m.note||'',ts:Date.now()})};
+$('mzcap').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!selBlock)return;
+ if(b.dataset.bstep)stepBlock(+b.dataset.bstep);
+ else if('bclose' in b.dataset)pickBlock(null);
+ else if(b.dataset.st)setSt(b.dataset.st);
+ else if('bnote' in b.dataset){noteOpen=!noteOpen;capKey='';capUI()}});
+/* a tap on the date opens the phone's own calendar; on a computer it opens the browser's */
+$('mzcap').addEventListener('click',e=>{const i=e.target.closest('#bd');if(i&&i.showPicker)try{i.showPicker()}catch(_){}});
+$('mzcap').addEventListener('change',e=>{if(e.target.id==='bd'&&selBlock&&e.target.value){const id=`b-${cur}-${selBlock}`,m=store.m.get(id)||{st:'done'};put(id,{k:'b',t:cur,n:selBlock,st:m.st==='todo'?'done':m.st,d:e.target.value,note:m.note||'',ts:Date.now()})}});
+$('mzcap').addEventListener('input',e=>{const el=e.target;if(el.id!=='bnote'||!selBlock)return;clearTimeout(noteT);const t=cur,n=selBlock;
+ noteT=setTimeout(()=>{const id=`b-${t}-${n}`,m=store.m.get(id)||{st:'todo',d:''};const v=el.value.trim();if(!v&&m.st==='todo')del(id);else{store.m.set(id,{k:'b',t,n,st:m.st||'todo',d:m.d||'',note:v,ts:Date.now()});persist(id)}},700)});
+$('mzcap').addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.id==='bnote'){e.stopPropagation();noteOpen=false;capKey='';capUI();const b=$('mzcap').querySelector('[data-bnote]');if(b)b.focus()}});
+/* «Marcar todo completo» and «Reiniciar» live in the ⋯ next to «Manzanas» (Reiniciar asks for a second tap) */
+function mzMore(){let arm=0;
+ openActs(`Manzanas del territorio ${cur}`,'',[{attr:'data-alldone',ic:'check',label:'Marcar todo completo',sub:'Con la fecha de hoy'},{attr:'data-allreset',ic:'reset',label:'Reiniciar',sub:'Todas quedan pendientes',red:true,sep:true}],b=>{
+  if('alldone' in b.dataset){closeActs();for(const n of TT[cur].bl){const id=`b-${cur}-${n}`,m=store.m.get(id);if(!m||m.st!=='done')put(id,{k:'b',t:cur,n,st:'done',d:(m&&m.d)||today(),note:(m&&m.note)||'',ts:Date.now()})}toast('Todas las manzanas quedaron completas.');return}
+  if('allreset' in b.dataset){if(!arm){arm=1;const L=b.querySelector('span');L.innerHTML='¿Seguro? Toca otra vez<small>Se borran las marcas de este territorio</small>';setTimeout(()=>{arm=0},3500);return}
+   closeActs();for(const n of TT[cur].bl){const id=`b-${cur}-${n}`;if(store.m.get(id))del(id)}toast('Manzanas reiniciadas.')}})}
 /* sheet open/close (phone) */
 const openSheet=o=>{const h0=sheet.getBoundingClientRect().height,was=sheet.classList.contains('open');sheet.style.height='';sheet.classList.toggle('open',o);$('handle').setAttribute('aria-expanded',String(o));$('hcue').textContent=o?'Ver mapa':'Ver panel';
  if(ready&&cur&&!wide()&&was!==o)setTimeout(()=>{const dh=sheet.getBoundingClientRect().height-h0;if(Math.abs(dh)>40)map.panBy([0,dh/2],{duration:reduce?0:350})},330)};
@@ -1078,7 +1143,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    if(pinMode){const id=newPin([e.lngLat.lng,e.lngLat.lat]);setPinMode(false);toast(store.m.get(id).fp?'Casa marcada como NO PASAR. Revisa el número y agrega una nota si quieres.':'Punto agregado. Elige el tipo y escribe una nota.',3500);return}
    const box=[[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]];
    const p=map.queryRenderedFeatures(box,{layers:['pin-c']})[0];if(p){selPin=p.properties.id;render();openSheet(true);return}
-   if(cur&&bnOp){const b=map.queryRenderedFeatures(box,{layers:['bn']})[0];if(b&&b.properties.t===cur){selPin=null;selBlock=b.properties.n;render();openSheet(true);return}const z=map.queryRenderedFeatures(e.point,{layers:['mz-st']})[0];if(z&&z.properties.t===cur){selPin=null;selBlock=z.properties.n===selBlock?null:z.properties.n;render();if(selBlock)openSheet(true);return}}
+   if(cur&&bnOp){const b=map.queryRenderedFeatures(box,{layers:['bn']})[0];if(b&&b.properties.t===cur){selPin=null;pickBlock(b.properties.n);return}const z=map.queryRenderedFeatures(e.point,{layers:['mz-st']})[0];if(z&&z.properties.t===cur){selPin=null;pickBlock(z.properties.n===selBlock?null:z.properties.n);return}}
    const f=map.queryRenderedFeatures(e.point,{layers:['tfill']})[0];
    if(selPin){selPin=null;render()}
    if(f&&f.properties.n!==cur)focus(f.properties.n);else if(!f&&cur)reset()});
@@ -1609,7 +1674,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   map.on('dragstart',()=>{if(follow){follow=false;setBtn()}});
   if(!reduce)anim(1e9,()=>{if(meFC.features.length){meHalo=.12+.14*(1+Math.sin(performance.now()/450))/2;map.setPaintProperty('me-halo','circle-opacity',meHalo)}});}
  const step=d=>{if(!cur||ED)return;const n=nextT(d);const h=d>0?$('hr'):$('hl');h.classList.add('on');setTimeout(()=>h.classList.remove('on'),420);focus(n)};
- document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(ED||!$('acts').hidden||!$('people').hidden||!$('offdlg').hidden||!$('bk').hidden)return;if(e.key==='Escape'){if(pinMode)setPinMode(false);else if(selBlock){selBlock=null;render()}else if(cur)reset()}else if(cur&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();e.stopPropagation();step(e.key==='ArrowRight'?1:-1)}},true);
+ document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(ED||!$('acts').hidden||!$('people').hidden||!$('offdlg').hidden||!$('bk').hidden)return;if(e.key==='Escape'){if(pinMode)setPinMode(false);else if(selBlock){selBlock=null;render()}else if(cur)reset()}else if(cur&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();e.stopPropagation();if(selBlock)stepBlock(e.key==='ArrowRight'?1:-1);else step(e.key==='ArrowRight'?1:-1)}},true);
  let sw=null;const cv=map.getCanvasContainer();
  cv.addEventListener('touchstart',e=>{sw=cur&&e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()}:null},{passive:true});
  cv.addEventListener('touchmove',e=>{if(e.touches.length>1)sw=null},{passive:true});

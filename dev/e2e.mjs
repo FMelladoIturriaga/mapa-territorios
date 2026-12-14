@@ -77,13 +77,26 @@ try {
   await B.p.click('.blk[data-b="2"]'); await B.p.click('[data-st="half"]');
   await waitClass(A.p, 2, 's-half');
   step('Ana marca la manzana 2 a medias y Felipe la ve');
+  // la manzana elegida se marca desde una cápsula sobre el mapa
+  await A.p.click('.blk[data-b="3"]'); await A.p.waitForSelector('#mzcap:not([hidden])');
+  if (!/Manzana 3/.test(await A.p.textContent('#mzcap .r1 b'))) fail('la cápsula no muestra la manzana 3');
+  await A.p.click('#mzcap [data-bstep="1"]'); if (!/Manzana 4/.test(await A.p.textContent('#mzcap .r1 b'))) fail('la flecha › no pasa a la manzana 4');
+  await A.p.keyboard.press('ArrowLeft'); if (!/Manzana 3/.test(await A.p.textContent('#mzcap .r1 b'))) fail('la tecla ← no vuelve a la manzana 3');
+  await A.p.click('#mzcap [data-bnote]'); await A.p.fill('#bnote', 'Perro bravo en la esquina');
+  await B.p.waitForSelector('.blk[data-b="3"] .dotn', { timeout: 15000 });
+  await A.p.screenshot({ path: '/tmp/e2e-capsula.png' });
+  await A.p.keyboard.press('Escape'); await A.p.waitForSelector('#bnote', { state: 'detached' });
+  if (!/Perro bravo/.test(await A.p.textContent('#mzcap [data-bnote]'))) fail('la nota no se ve en la cápsula');
+  await A.p.keyboard.press('Escape'); await A.p.waitForSelector('#mzcap', { state: 'hidden' });
+  await A.p.click('[data-mzmore]'); await A.p.waitForSelector('#acts:not([hidden]) [data-alldone]'); await A.p.keyboard.press('Escape');
+  step('Felipe toca la manzana 3: aparece la cápsula sobre el mapa; › y ← cambian de manzana, escribe una nota y Ana ve el punto de nota; Escape la cierra; «Marcar todo completo» está en el ⋯');
 
   // dibujar y editar territorios (solo ancianos)
   if (await B.p.locator('[data-edmenu]').count()) fail('una Capitana ve el botón "Editar"');
   const edit = async () => { await A.p.click('[data-edmenu]'); await A.p.waitForSelector('#edbar:not([hidden])'); await A.p.waitForTimeout(700); await A.p.waitForFunction(() => !window.__map.isMoving()); };
   const menu = async (sel, n = 1) => { if (!(await A.p.locator('#edbar:not([hidden])').count())) await edit(); await A.p.click('#edbar [data-edmore]'); await A.p.waitForSelector('#acts:not([hidden]) ' + sel); for (let i = 0; i < n; i++) await A.p.click('#acts ' + sel); };
   const tapBorder = async n => { const xy = await A.p.evaluate(n => { const g = window.__TT[n].geom, r = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0], a = r[0], b = r[1], m = [a[0] + (b[0] - a[0]) * .3, a[1] + (b[1] - a[1]) * .3], c = window.__map.getCanvas().getBoundingClientRect(), q = window.__map.project(m); return [c.left + q.x, c.top + q.y]; }, n);
-    await A.p.waitForSelector('#toast', { state: 'hidden', timeout: 8000 }); await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('#edbar [data-terrdel]', { timeout: 5000 }); };
+    await A.p.waitForSelector('#toast', { state: 'hidden', timeout: 8000 }); await A.p.mouse.click(xy[0], xy[1]); await A.p.waitForSelector('#edbar [data-terrdel]', { timeout: 5000 }).catch(async e => { await A.p.screenshot({ path: '/tmp/tb-fail.png' }); throw e; }); };
   await B.p.click('#menu'); if (await B.p.locator('[data-d="draw"]').count()) fail('una Capitana ve "Dibujar territorio nuevo"'); await B.p.keyboard.press('Escape');
   const geom14 = p => p.evaluate(() => JSON.stringify(window.__TT[14].geom));
   const g0 = await geom14(B.p);
@@ -521,7 +534,8 @@ try {
   await B.p.setViewportSize({ width: 390, height: 844 });
   await B.p.reload(); await B.p.waitForSelector('#gate', { state: 'hidden', timeout: 30000 });
   await B.p.evaluate(() => location.hash = '#territorio-14'); await B.p.waitForTimeout(2500); await B.p.click('.blk[data-b="1"]'); await B.p.waitForTimeout(500); await B.p.screenshot({ path: '/tmp/e2e-publicador.png' });
-  if (await B.p.locator('[data-allst]').first().isVisible()) fail('al reabrir la app, la publicadora ve "Marcar todo completo"');
+  if (await B.p.locator('[data-mzmore]').count() || await B.p.locator('#mzcap [data-st]').count()) fail('al reabrir la app, la publicadora puede marcar');
+  if (!(await B.p.locator('#mzcap .ro').isVisible()) || !(await B.p.locator('.sheet').evaluate(e => e.getBoundingClientRect().top >= innerHeight - 2))) fail('en el teléfono la cápsula de solo lectura no aparece o el panel no se baja');
   await admin(db => setDoc(doc(db, 'config/app'), { minBuild: 99 }));
   await B.p.waitForSelector('#upd:not([hidden])', { timeout: 10000 }); await B.p.waitForTimeout(300); await B.p.screenshot({ path: '/tmp/e2e-update-phone.png' });
   await admin(db => setDoc(doc(db, 'config/app'), { minBuild: 1 }));
