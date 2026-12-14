@@ -416,7 +416,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=33;
+const LS='ocha-marcas-v1',BUILD=34;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -957,7 +957,10 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    for(const t of Object.values(TT))one('bn-'+t.n,P.box,isDark()?t.c:t.r);one('bn-done','#2e9b57','#1f6e3d');if(!map.hasImage('beam')){const S=2,R=64*S,c=document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d');const g=x.createRadialGradient(R,R,0,R,R,R);g.addColorStop(0,'rgba(66,135,245,.85)');g.addColorStop(.6,'rgba(66,135,245,.35)');g.addColorStop(1,'rgba(66,135,245,0)');x.fillStyle=g;x.beginPath();x.moveTo(R,R);x.arc(R,R,R,-Math.PI/2-.55,-Math.PI/2+.55);x.closePath();x.fill();map.addImage('beam',x.getImageData(0,0,R*2,R*2),{pixelRatio:S})}one('bn-half','#f2b632','#b07a10')};
  map.on('styleimagemissing',e=>{if(e.id.startsWith('bn-'))addImgs()});
  /* the map is usable as soon as its own data is in: a slow connection for the street tiles never holds the loading screen */
- const onLoad=()=>{if(ready)return;addImgs();ready=true;hideLoad();if(gateKind==='wait')showGate('wait');changed();
+ const onLoad=()=>{if(ready)return;addImgs();ready=true;
+   /* shapes and blocks that arrived from the congregation while the map was still loading were kept aside (the map had already
+      taken the original ones); now that it is ready, draw them */
+   if(ORIG)applyShapes();hideLoad();if(gateKind==='wait')showGate('wait');changed();
    getJSON('bld.json','casas').then(j=>{const sc=j.s,[ox,oy]=j.o,feats=[];for(const a of j.b){let x=a[0],y=a[1];const r=[[ox+x*sc,oy+y*sc]];for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];r.push([ox+x*sc,oy+y*sc])}r.push(r[0]);feats.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[r]}})}
      D.base.bld={type:'FeatureCollection',features:feats};map.getSource('bld').setData(D.base.bld)}).catch(()=>{});
    if(!reduce&&!location.hash){const z=map.getZoom(),c0=map.getCenter();map.jumpTo({zoom:z-.45,center:c0});setFillK(0);map.easeTo({zoom:z,center:c0,duration:1100,easing:ease});anim(1100,k=>setFillK(ease(k)))}
