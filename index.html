@@ -415,7 +415,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=30;
+const LS='ocha-marcas-v1',BUILD=31;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -702,7 +702,7 @@ function renderPin(){const v=store.m.get(selPin);
  <div class="row"><button type="button" data-closepin>Listo</button><button type="button" class="danger" data-delpin>Borrar punto</button></div></div>`}
 let delArm=0;
 /* ---------- action sheet (minimal contextual UI: rare or risky actions live here, out of sight) ---------- */
-const EIC={sel:'<path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/><path d="M5 3a2 2 0 0 0-2 2"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 3h1"/><path d="M9 21h2"/><path d="M14 3h1"/><path d="M3 9v1"/><path d="M21 9v2"/><path d="M3 14v1"/>',center:'<circle cx="12" cy="12" r="2.5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',pen:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',shape:'<path d="M4 18 8 5l12 3-3 11Z"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+const EIC={wand:'<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>',sel:'<path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/><path d="M5 3a2 2 0 0 0-2 2"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 3h1"/><path d="M9 21h2"/><path d="M14 3h1"/><path d="M3 9v1"/><path d="M21 9v2"/><path d="M3 14v1"/>',center:'<circle cx="12" cy="12" r="2.5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',pen:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',shape:'<path d="M4 18 8 5l12 3-3 11Z"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
  tag:'<path d="M20 12 12 20 3 11V3h8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',reset:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
  mag:'<path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/>',magoff:'<path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/><path d="M3 3l18 18"/>',redraw:'<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
  x:'<path d="M18 6 6 18M6 6l12 12"/>',dots:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M20 6 9 17l-5-5"/>',back:'<path d="M15 18l-6-6 6-6"/>'};
@@ -1087,6 +1087,28 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
      worked out from the map's own street tiles around the finger, and refreshed only when the finger goes far or the map moves */
   let curbs=null,snapHit=null,snapKey='';
   const SNAPK=['U','E','S','P','T','M','D'];
+  /* a block in one tap: the streets drawn on screen (each as wide as it is drawn) are cut out of the view, and the piece
+     under the finger is the block, edge on the curb. Footpaths in squares and service lanes don't cut blocks.
+     Returns a ring, or a word on why not */
+  const BLOCKK=['U','E','S','P','T','M','D','L'];
+  const streetBlock=pt=>{const C=window.ClipperLib;if(!C)return'lib';if(map.getZoom()<15.5)return'zoom';
+   const ll=map.unproject(pt),o=[ll.lng,ll.lat],S=20,cv=map.getCanvas(),cw=cv.clientWidth,ch=cv.clientHeight;
+   const ip=p=>({X:Math.round((p[0]-o[0])*KX*S),Y:Math.round((p[1]-o[1])*KY*S)}),back=q=>[r6(o[0]+q.X/S/KX),r6(o[1]+q.Y/S/KY)];
+   let fs=[];try{fs=map.queryRenderedFeatures([[0,0],[cw,ch]],{layers:BLOCKK.map(k=>'rf-'+k).filter(id=>map.getLayer(id))})}catch(_){}
+   const st=new C.Clipper();let any=false;
+   for(const f of fs){const k=f.layer.id.slice(3),g=f.geometry,L=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+    for(const l of L){if(l.length<2)continue;const co=new C.ClipperOffset(2,.25*S),out=new C.Paths();co.AddPath(l.map(ip),C.JoinType.jtRound,C.EndType.etOpenRound);co.Execute(out,(W[k]||8)/2*S);
+     if(out.length){st.AddPaths(out,C.PolyType.ptClip,true);any=true}}}
+   if(!any)return'calles';
+   /* the view is the frame: a piece that reaches its edge is not closed by streets on screen */
+   const F=[[0,0],[cw,0],[cw,ch],[0,ch]].map(q=>{const v=map.unproject(q);return ip([v.lng,v.lat])});
+   st.AddPath(F,C.PolyType.ptSubject,true);const t=new C.PolyTree();st.Execute(C.ClipType.ctDifference,t,C.PolyFillType.pftNonZero,C.PolyFillType.pftNonZero);
+   const O={X:0,Y:0};let hit=null;const walk=n=>{for(const k of n.Childs()){if(!k.IsHole()&&C.Clipper.PointInPolygon(O,k.Contour())===1&&!k.Childs().some(h=>C.Clipper.PointInPolygon(O,h.Contour())===1))hit=k;for(const h of k.Childs())walk(h)}};walk(t);
+   if(!hit)return'calle';
+   const ring=C.Clipper.CleanPolygon(hit.Contour(),.4*S),fp=F.map(q=>[q.X,q.Y]);
+   const onEdge=q=>fp.some((a,i)=>{const b=fp[(i+1)%4],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);return Math.abs((q.X-a[0])*dy-(q.Y-a[1])*dx)/L<1.5*S});
+   if(ring.length<3)return'calle';if(ring.some(onEdge))return'abierta';
+   return ring.map(back)};
   const curbsAt=pt=>{if(curbs&&Math.hypot(curbs.x-pt.x,curbs.y-pt.y)<90)return curbs.l;
    const out=[],names=[];curbs={x:pt.x,y:pt.y,l:out,names};if(map.getZoom()<15)return out;
    const box=[[pt.x-180,pt.y-180],[pt.x+180,pt.y+180]],ids=SNAPK.map(k=>'rf-'+k).filter(id=>map.getLayer(id)),mpp=2**map.getZoom()/MPP0;
@@ -1206,7 +1228,11 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    if(canSel&&nms)capH=capB('data-edundo','undo','Deshacer',!ED.hist.length)+`<span class="cn">${nms} ${nms===1?'punto':'puntos'}</span>`+capB('data-eddelms','trash',`Quitar ${nms===1?'el punto':`los ${nms} puntos`}`);
    if(canSel&&ED.selm&&!mcls)msg=nms?`Arrastra uno y se ${nms===1?'mueve':`mueven los ${nms}`} · 🗑 ${nms===1?'lo quita':'los quita'} · toca el mapa para soltar${nms===1?'lo':'los'}`:'Arrastra para encerrar puntos · toca uno para sumarlo o quitarlo';
    /* the selection tool (off each time the editor opens) sits just before the magnet */
-   const sb=canSel?`<button type="button" class="cb mag${ED.selm?' on':''}" data-edseltog aria-pressed="${ED.selm}" aria-label="Seleccionar varios puntos: ${ED.selm?'encendido':'apagado'}">${eic('sel')}</button>`:'';
+   /* the wand (blocks only, off each time the editor opens) */
+   const canWand=mz&&capH&&!ED.numEd&&ED.closed;
+   if(canWand&&ED.wand&&!mcls&&!nms)msg='Toca dentro de una manzana · se dibuja hasta la orilla de las calles';
+   const wb=canWand?`<button type="button" class="cb mag${ED.wand?' on':''}" data-edwandtog aria-pressed="${ED.wand}" aria-label="Manzanas con un toque: ${ED.wand?'encendido':'apagado'}">${eic('wand')}</button>`:'';
+   const sb=wb+(canSel?`<button type="button" class="cb mag${ED.selm?' on':''}" data-edseltog aria-pressed="${ED.selm}" aria-label="Seleccionar varios puntos: ${ED.selm?'encendido':'apagado'}">${eic('sel')}</button>`:'');
    /* the magnet sits in the capsule whenever points can be moved or placed; Senda remembers the choice */
    if(capH&&!ED.numEd&&!form){const mb=sb+`<button type="button" class="cb mag${ED.snap?' on':''}" data-edsnaptog aria-pressed="${ED.snap}" aria-label="Imán ${ED.snap?'encendido':'apagado'}: pega los puntos a las calles y a los bordes vecinos">${eic(ED.snap?'mag':'magoff')}</button>`,mo='<button type="button" class="cb" data-edmore';
     capH=capH.includes(mo)?capH.replace(mo,mb+mo):capH+mb}
@@ -1240,17 +1266,17 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    map.getCanvas().style.cursor='crosshair';paint()};
   edStart=function(n){if(!isAdmin()||!ready||ED)return;if(n&&!TT[n])return;closeDrawer();if(pinMode)setPinMode(false);
    if(!n&&cur)reset(true);
-   ED={kind:'t',n:n||null,isNew:!n,parts:n?partsOf(TT[n].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[[]],closed:!!n,sel:null,hist:[],step:'edit',snap:IMAN,selm:false,ms:null,num:'',st:'',col:0,cols:[]};
+   ED={kind:'t',n:n||null,isNew:!n,parts:n?partsOf(TT[n].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[[]],closed:!!n,sel:null,hist:[],step:'edit',snap:IMAN,selm:false,ms:null,wand:false,num:'',st:'',col:0,cols:[]};
    begin();map.getSource('fade').setData(fc([]));
    if(n)map.easeTo({...map.cameraForBounds(TT[n].bb,{padding:edPad()}),duration:reduce?0:600})};
   edInfo=function(n){if(!isAdmin()||!ready||ED||!TT[n])return;closeDrawer();if(pinMode)setPinMode(false);const t=TT[n];
-   ED={kind:'t',info:true,n,isNew:false,parts:partsOf(t.geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),closed:true,sel:null,hist:[],step:'save',snap:IMAN,selm:false,ms:null,num:String(n),numErr:'',st:t.s||'',col:0,cols:[]};
+   ED={kind:'t',info:true,n,isNew:false,parts:partsOf(t.geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),closed:true,sel:null,hist:[],step:'save',snap:IMAN,selm:false,ms:null,wand:false,num:String(n),numErr:'',st:t.s||'',col:0,cols:[]};
    ED.cols=[[t.c,t.r],...colors().filter(c=>c[0]!==t.c)].slice(0,8);
    begin();map.getSource('fade').setData(fc([]));map.easeTo({...map.cameraForBounds(t.bb,{padding:edPad()}),duration:reduce?0:600})};
   mzStart=function(t){if(!isAdmin()||!ready||ED||!TT[t])return;closeDrawer();if(pinMode)setPinMode(false);
    const bl=blocksOf(t).map(b=>({n:b.n,ns:String(b.n),o:b.n,g:b.g,p:b.p,pm:b.m||0,parts:b.g?partsOf(b.g).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[],dirty:0}));
    const tl=D.terr.tl.features.find(f=>f.properties.n===t);
-   ED={kind:'mz',n:t,blocks:bl,i:-1,parts:[],tparts:partsOf(TT[t].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),tdirty:0,tlp:tl?tl.geometry.coordinates.slice():labelPt(TT[t].geom),tlpm:TT[t].lp?1:0,tlpd:0,closed:true,sel:null,hist:[],step:'edit',snap:IMAN,selm:false,ms:null,warn:null};
+   ED={kind:'mz',n:t,blocks:bl,i:-1,parts:[],tparts:partsOf(TT[t].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),tdirty:0,tlp:tl?tl.geometry.coordinates.slice():labelPt(TT[t].geom),tlpm:TT[t].lp?1:0,tlpd:0,closed:true,sel:null,hist:[],step:'edit',snap:IMAN,selm:false,ms:null,wand:false,warn:null};
    begin();map.getSource('fade').setData(fc([]));
    map.easeTo({...map.cameraForBounds(TT[t].bb,{padding:edPad()}),duration:reduce?0:600});
 };
@@ -1308,6 +1334,16 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
     if(want){if(o!==n)put(id,{...want,n,ts:Date.now()})}else if(have)del(id)}
    for(const[o]of old)if(!fin.has(o)&&store.m.get(`b-${t}-${o}`))del(`b-${t}-${o}`);
    finish(t);toast(fd?`Territorio ${t} guardado. Ya lo ven todos.`:`Manzanas del territorio ${t} guardadas. Ya las ven todos.`,3500)}
+  /* with the wand on, a tap inside a block redraws it from the streets; a tap where there is none makes a new one */
+  function wandTap(pt){const r=streetBlock(pt);
+   const why={lib:'No se pudo calcular. Recarga Senda e intenta de nuevo.',zoom:'Acércate un poco más para tocar la manzana.',calles:'Aquí no se ven calles. Acércate o mueve el mapa.',calle:'Toca dentro de la manzana, no sobre la calle.',abierta:'La manzana no entra completa en la pantalla, o las calles no la cierran. Aleja un poco el mapa, o dibújala con +.'};
+   if(typeof r==='string'){toast(why[r],3500);return}
+   const ll=map.unproject(pt),p=[ll.lng,ll.lat];if(!ED.tparts.some(q=>inRing(p,q))){toast('Toca dentro del territorio.',2500);return}
+   let bi=-1,ba=Infinity;ED.blocks.forEach((b,i)=>{for(const q of ringsOf(b))if(inRing(p,q)){const a=Math.abs(sArea(q));if(a<ba){ba=a;bi=i}}});
+   push();ED.warn=null;let msg;
+   if(bi>=0){const b=ED.blocks[bi];b.parts=[r];b.dirty=1;if(b.p&&!inRing(b.p,r)){b.p=null;b.pm=0}selectBlock(bi);msg=`Manzana ${b.ns} ajustada a la orilla de las calles. Deshacer la devuelve.`}
+   else{const n=freeNum();ED.blocks.push({n,ns:String(n),o:null,g:null,p:null,parts:[r],dirty:1});selectBlock(ED.blocks.length-1);msg=`Manzana ${n} lista. Toca otra, o el número para cambiarlo.`}
+   fitIn();paint();edRender();toast(msg,2600)}
   /* take away every chosen point at once; a shape keeps at least 3 corners */
   function delMs(){msOk();if(!ED.ms)return;const by=new Map();for(const k of ED.ms){const[a,b]=k.split(',').map(Number);(by.get(a)||by.set(a,[]).get(a)).push(b)}
    for(const[a,ix]of by)if(ED.parts[a].length-ix.length<3){toast(MZ()?'Una manzana necesita al menos 3 esquinas. Deja 3 sin seleccionar.':'Un territorio necesita al menos 3 esquinas. Deja 3 sin seleccionar.',3500);return}
@@ -1319,7 +1355,8 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    if('edcancel' in k){if(ED.hist.length&&!cArm){cArm=1;edRender();setTimeout(()=>{if(cArm){cArm=0;if(ED)edRender()}},3500);return}const n=ED.n;finish(n);return}
    cArm=0;if(!('mzdel' in k))mzArm=0;if(!('terrdel' in k))tArm=0;if(!('edsave' in k)&&MZ())ED.warn=null;
    if('edsnaptog' in k){ED.snap=IMAN=!ED.snap;try{localStorage.setItem('senda-iman',IMAN?'1':'0')}catch(_){}edRender();toast(IMAN?'Imán encendido · se pega a calles y bordes':'Imán apagado · se mueve libre',1600);return}
-   if('edseltog' in k){ED.selm=!ED.selm;ED.ms=null;ED.sel=null;paint();edRender();return}
+   if('edseltog' in k){ED.selm=!ED.selm;if(ED.selm)ED.wand=false;ED.ms=null;ED.sel=null;paint();edRender();return}
+   if('edwandtog' in k){ED.wand=!ED.wand;if(ED.wand){ED.selm=false;ED.ms=null;ED.sel=null}paint();edRender();return}
    if('eddelms' in k){delMs();return}
    if('mzdel' in k){if(ED.i<0)return;if(!mzArm){mzArm=1;edRender();setTimeout(()=>{if(mzArm){mzArm=0;if(ED)edRender()}},3500);return}
     mzArm=0;const ns=ED.blocks[ED.i].ns;push();ED.blocks.splice(ED.i,1);selectBlock(-1);paint();edRender();toast(`Manzana ${ns} quitada. Toca Guardar para confirmarlo, o Deshacer.`,3500);return}
@@ -1398,6 +1435,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   addEventListener('mouseup',()=>up());addEventListener('touchend',()=>up());addEventListener('touchcancel',()=>up());
   edTap=function(e){if(skip||!ED||ED.step==='save')return;
    if(ED.numEd){if(numDone()){paint();edRender()}return}
+   if(MZ()&&ED.wand&&ED.closed){wandTap(e.point);return}
    if(!ED.closed){push();dirty();let v=snap(e.point);if(MZ()&&ED.i>=0&&!inT(v))v=toEdge(ED.tparts,v);ED.parts[ED.parts.length-1].push(v);ED.sel=null;paint();edRender();return}
    const had=!!ED.sel;if(had){ED.sel=null;if(!MZ()){paint();edRender();return}}
    if(MZ()){const i=blockAt(e.point);if(i===ED.i){if(had){paint();edRender()}return}if(i===-1){if(ED.i!==-1){leaveBlock();paint();edRender()}return}
