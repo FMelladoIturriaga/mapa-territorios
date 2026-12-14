@@ -94,6 +94,12 @@ def fuentes_vacias(d):
 
 
 def main():
+    # Al publicar código (sin tocar este script) no hace falta volver a armar las calles: se reusan las ya publicadas,
+    # que la corrida de cada noche mantiene al día. Así una publicación toma 1-2 minutos en vez de 10
+    if os.environ.get('CALLES_REUSAR') == '1':
+        if respaldo():
+            return
+        print('::notice::No se pudieron reusar las calles publicadas; se arman de nuevo', flush=True)
     Z = zona()
     R = rangos(Z)
     x0, x1, y0, y1 = R[ZOOMS[0]]
