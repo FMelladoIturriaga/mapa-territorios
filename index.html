@@ -140,6 +140,21 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;min-height:48px}
 #net{position:fixed;top:64px;left:12px;z-index:12;padding:5px 12px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mut);box-shadow:0 2px 8px rgba(0,0,0,.08)}
 #net.off{border-color:#d9a13a;color:light-dark(#8a5a00,#f2c46b)}
+#bk{position:fixed;inset:0;z-index:36;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:12px 14px calc(16px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;box-shadow:0 0 0 100vmax var(--bg)}
+#bk[hidden],#bkw[hidden]{display:none}
+#bk .bh{display:flex;align-items:center;gap:8px;min-height:48px}#bk .bh h2{margin:0;font-size:20px;font-weight:800;flex:1}
+#bk .bx{width:44px;height:44px;border-radius:50%;background:var(--paper);border:1px solid var(--line);font-size:22px;padding:0}
+#bk .info{display:flex;gap:12px;align-items:flex-start;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;margin:6px 0 12px}
+#bk .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc);flex:none}
+#bk .info b{display:block;font-size:17px}#bk .info span{display:block;color:var(--mut);font-size:14px;line-height:1.45}
+#bk .mapw{position:relative;flex:1;min-height:200px;border-radius:16px;overflow:hidden;border:1px solid var(--line)}#bk #bkmap{position:absolute;inset:0}
+#bk .tag{position:absolute;left:10px;top:10px;z-index:2;background:color-mix(in srgb,var(--paper) 88%,transparent);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;pointer-events:none}
+#bk .go{margin-top:12px;width:100%;min-height:52px;border-radius:14px;background:var(--ink);color:var(--paper);border:0;font-weight:800;font-size:16px}
+#bk .hint2{text-align:center;color:var(--mut);font-size:13px;margin-top:8px}
+#bkw{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#bkw .oic{background:light-dark(#fde2e0,#3d1d1b);color:light-dark(#c62828,#ff8a80)}
+#bkw .red{width:100%;min-height:48px;background:#d93025;color:#fff;border:0;font-weight:800;font-size:16px;border-radius:12px}
+#bkw .no{width:100%;min-height:44px;background:transparent;border:0;color:var(--ink);font-weight:700}
 #people{position:fixed;inset:0;z-index:35;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.35)}
 .pcard{background:var(--paper);color:var(--ink);border-radius:16px;max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
 .badge{font-style:normal;background:#c62828;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:4px}
@@ -274,6 +289,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="back" role="status" aria-live="polite" hidden><span class="bic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>Conexión recuperada</b><span id="backp"></span></div><i id="backbar" aria-hidden="true"></i></div>
 <div id="gate" hidden><div class="gcard" id="gbody"></div></div>
 <div id="upd" hidden role="alertdialog" aria-modal="true" aria-labelledby="updt" aria-describedby="updp"><div class="ocard"><span class="oic uic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 20.5V16h-4.5"/></svg></span><h2 id="updt">Hay una actualización</h2><p id="updp">Para seguir usando Senda hay que actualizarla. Tus marcas no se pierden.</p><button type="button" id="updgo">Actualizar</button></div></div>
+<div id="bk" hidden role="dialog" aria-modal="true" aria-labelledby="bkt"></div><div id="bkw" hidden role="alertdialog" aria-modal="true" aria-labelledby="bkwt" aria-describedby="bkwp"></div>
 <div id="people" hidden role="dialog" aria-modal="true" aria-labelledby="ptitle"><div class="pcard"><div class="edh"><h2 id="ptitle">Personas</h2><button type="button" class="x" data-pclose aria-label="Cerrar">×</button></div><div id="pinv"></div><div id="plists"></div></div></div>
 <script src="firebase-config.js"></script>
 <script src="maplibre-gl.js"></script>
@@ -416,7 +432,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=34;
+const LS='ocha-marcas-v1',BUILD=35;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -424,7 +440,7 @@ const NIV={publicador:'Ve el mapa y las manzanas, sin marcar.',conductor:'Ademá
 const INVK='senda-inv';
 try{const u=new URL(location.href),c=u.searchParams.get('inv');if(c){if(/^[a-z0-9]{6,40}$/.test(c))localStorage.setItem(INVK,c);u.searchParams.delete('inv');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}
 const invCode=()=>{try{return localStorage.getItem(INVK)}catch(e){return null}};
-const store={m:new Map(),mode:'local',role:null,user:null,db:null,auth:null,cache:false,pend:false,lastSync:0,unsub:[],nPend:0,formas:new Map(),mzs:new Map()};
+const store={m:new Map(),mode:'local',role:null,user:null,db:null,auth:null,cache:false,pend:false,lastSync:0,unsub:[],nPend:0,formas:new Map(),mzs:new Map(),copia:null};
 const localM=()=>{try{return new Map(Object.entries(JSON.parse(localStorage.getItem(LS)||'{}')))}catch(e){return new Map()}};
 store.m=localM();
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(store.m)))}catch(e){}};
@@ -460,8 +476,9 @@ function startTerr(){if(store.unsub.length)return;const A=FBX;
     store.cache=s.metadata.fromCache;store.pend=s.metadata.hasPendingWrites;if(!store.cache)store.lastSync=Date.now();
     if(s.docChanges().length||!store.loaded){store.loaded=true;const m=new Map();for(const d of s.docs){const o=d.data().m||{};for(const k in o)m.set(k,o[k])}store.m=m;changed()}
     netUI();if(!store.cache&&canEdit()&&localM().size)migrate();document.dispatchEvent(new CustomEvent('terr-sync',{detail:{cache:store.cache,pend:store.pend,n:store.m.size}}))},e=>{if(e.code==='permission-denied')return;toast('Se perdió la conexión con la congregación.',3500)}));
-  store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/formas`),s=>{store.formas=new Map(s.docs.map(d=>[+d.id,d.data()]));applyShapes()},()=>{}));
-  store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/manzanas`),s=>{store.mzs=new Map(s.docs.map(d=>[+d.id,d.data()]));applyShapes()},()=>{}));
+  {let f1=true;store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/formas`),{includeMetadataChanges:true},s=>{store.fSrv=!s.metadata.fromCache;if(!f1&&!s.docChanges().length)return;f1=false;store.formas=new Map(s.docs.map(d=>[+d.id,d.data()]));applyShapes()},()=>{}))}
+  store.unsub.push(A.onSnapshot(A.doc(store.db,`congregaciones/${CID}/copia/actual`),s=>{store.copia=s.exists()?s.data():null;setBase();if(!$('bk').hidden)renderCopia()},()=>{}));
+  {let f1=true;store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/manzanas`),{includeMetadataChanges:true},s=>{store.mSrv=!s.metadata.fromCache;if(!f1&&!s.docChanges().length)return;f1=false;store.mzs=new Map(s.docs.map(d=>[+d.id,d.data()]));applyShapes()},()=>{}))}
   if(ADM.includes(store.role))store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/miembros`),s=>{store.people=s.docs.map(d=>({id:d.id,...d.data()}));store.nPend=store.people.filter(p=>p.rol==='pendiente').length;if(!$('people').hidden)renderPeople();menuUI()},()=>{}));
   if(ADM.includes(store.role))store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/invitaciones`),s=>{store.invs=s.docs.map(d=>({id:d.id,...d.data()}));if(!$('people').hidden)renderPeople()},()=>{}))}
 function onMember(s){const was=store.role;
@@ -473,7 +490,7 @@ function onMember(s){const was=store.role;
   if(!ok){stopTerr();store.m=new Map();changed();showGate('pend');return}
   store.mode='cloud';if(was!==store.role){stopTerr();applyRole()}
   showGate(null);startTerr();if(was&&was!==store.role&&ROL[was])toast(`Tu rol ahora es: ${ROL[store.role]}`,3500);if(ready)render()}
-function stopTerr(){for(const u of store.unsub)u();store.unsub=[];store.loaded=false;if(store.formas.size||store.mzs.size){store.formas=new Map();store.mzs=new Map();applyShapes()}}
+function stopTerr(){for(const u of store.unsub)u();store.unsub=[];store.loaded=false;store.fSrv=store.mSrv=false;closeCopia();if(store.copia){store.copia=null;setBase()}if(store.formas.size||store.mzs.size){store.formas=new Map();store.mzs=new Map();applyShapes()}}
 function applyRole(){document.body.classList.toggle('ro',!canEdit());$('addpin').hidden=!canEdit();menuUI()}
 function reqAccess(inv){const u=store.user;if(!u)return;const d={nombre:(u.displayName||u.email||'').slice(0,100),email:(u.email||'').slice(0,200),foto:(u.photoURL||'').slice(0,500),rol:'pendiente',desde:Date.now()};if(inv)d.inv=inv;
   showGate('wait');FBX.setDoc(FBX.doc(store.db,`congregaciones/${CID}/miembros/${u.uid}`),d).then(()=>{try{localStorage.removeItem(INVK)}catch(e){}}).catch(()=>{toast('No se pudo enviar la solicitud. Revisa tu conexión.',3500);showGate('ask')})}
@@ -581,12 +598,12 @@ $('people').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   else{const p=(store.people||[]).find(x=>x.id===id);FBX.deleteDoc(mref(id)).then(()=>toast(k==='out'?`${(p&&p.nombre)||'Persona'} ya no tiene acceso`:'Solicitud rechazada')).catch(()=>toast('No se pudo.'));if(k==='no'&&p&&p.inv&&(store.invs||[]).some(i=>i.id===p.inv))FBX.deleteDoc(iref(p.inv)).catch(()=>{})}
   renderPeople()});
 /* side menu */
-const ICO={gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',pen:'<path d="M4 20h4L19.5 8.5a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',map:'<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',add:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>',up:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',inst:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>'};
+const ICO={shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',pen:'<path d="M4 20h4L19.5 8.5a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',map:'<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',add:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>',up:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',inst:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>'};
 const di=(k,ic,l,x='')=>`<button type="button" class="di" data-d="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[ic]}</svg>${l}${x}</button>`;
 let drPrev=null;
 function menuUI(){const dot=document.querySelector('.mdot');if(dot)dot.hidden=!(isAdmin()&&store.nPend);if(!$('drawer').hidden)renderDrawer()}
 function renderDrawer(){let h=di('map','map','Mapa de territorios');
-  if(isAdmin())h+=di('draw','pen','Dibujar territorio nuevo');if(isAdmin())h+=di('people','people','Personas',store.nPend?`<i class="badge" aria-label="${store.nPend} solicitudes">${store.nPend}</i>`:'')+di('invite','add','Invitar a alguien');
+  if(isAdmin())h+=di('draw','pen','Dibujar territorio nuevo');if(isAdmin())h+=di('people','people','Personas',store.nPend?`<i class="badge" aria-label="${store.nPend} solicitudes">${store.nPend}</i>`:'')+di('invite','add','Invitar a alguien')+di('copia','shield','Copia de seguridad');
   if(!standalone&&instEv)h+=di('install','inst','Instalar la app');else if(!standalone&&isIOS)h+=`<p class="hint small" style="padding:8px 12px">Para tenerla como app: toca Compartir y luego «Agregar a inicio».</p>`;
   h+=di('settings','gear','Configuración');
   $('dlist').innerHTML=h;const u=store.user;
@@ -601,6 +618,7 @@ $('drawer').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if
   if(k==='map'){closeDrawer();if(cur||selPin){selPin=null;reset()}return}
   if(k==='people'||k==='invite'){drPrev=null;openPeople(k==='invite');return}
   if(k==='draw'){drPrev=null;closeDrawer();edStart(null);return}
+  if(k==='copia'){drPrev=null;closeDrawer();openCopia();return}
   if(k==='install'){closeDrawer();doInstall();return}
   if(k==='settings'){drPrev=null;closeDrawer();openSettings();return}
   if(k==='logout'){drPrev=null;closeDrawer();logout()}});
@@ -763,7 +781,7 @@ const terrAt=p=>{for(const t of Object.values(TT)){const b=t.bb;if(p[0]<b[0][0]-
 function applyMatch(){if(!ready)return;for(const t of Object.values(TT)){const d=(!!match&&!match.has(t.n))||!passF(t.n);map.setFeatureState({source:'terr',id:t.n},{dim:d});map.setFeatureState({source:'tl',id:t.n},{dim:d})}}
 let ED=null;
 /* ---------- territory shapes: the original map, plus the borders an elder drew or changed (Firestore "formas") ---------- */
-let ORIG=null,FADE0=null,MZ0=new Map();
+let ORIG=null,FADE0=null,MZ0=new Map(),BASE0=null;
 const NS=()=>Object.keys(TT).map(Number).sort((a,b)=>a-b);
 const nextT=d=>{const ns=NS(),i=ns.indexOf(cur);return ns[(i+d+ns.length)%ns.length]};
 const KX=Math.cos(LAT*Math.PI/180)*111320,KY=110540;
@@ -779,7 +797,7 @@ const FO=[[0,.2],[16,.24],[37,.3],[60,.38],[95,.5],[130,.66],[170,1]];
 /* the fade outside a territory: 7 rings at growing distances. Each ring is a real buffer (round corners) of the union of the
    territory's parts, made with Clipper (offset.js): the simple per-part offset crossed itself on concave corners and overlapped
    between parts, which the map drew as dark and light rectangles over the territory */
-function mkFade(g){const box=FADE0['1'][0].geometry.coordinates[0],C=window.ClipperLib;
+function mkFade(g){const box=(BASE0?BASE0.F:FADE0)['1'][0].geometry.coordinates[0],C=window.ClipperLib;
  if(!C){const sb=Math.sign(sArea(box));return FO.map(([d,o])=>({type:'Feature',properties:{o},geometry:{type:'Polygon',coordinates:[box,...partsOf(g).map(p=>{const h=offRing(p[0],d);return Math.sign(sArea(h))===sb?h.slice().reverse():h})]}}))}
  /* work in 5 cm integer steps around the box centre */
  const o=[(box[0][0]+box[2][0])/2,(box[0][1]+box[2][1])/2],S=20,ip=p=>({X:Math.round((p[0]-o[0])*KX*S),Y:Math.round((p[1]-o[1])*KY*S)}),ll=q=>[r6(o[0]+q.X/S/KX),r6(o[1]+q.Y/S/KY)];
@@ -829,6 +847,91 @@ function applyShapes(){if(!ORIG)return;const F=store.formas||new Map();
  blocksAll();
  D.fade.all=wide?mkFade({type:'Polygon',coordinates:[hull(terr.flatMap(t=>partsOf(t.geometry).flatMap(p=>p[0])))]}):FADE0.all;
  buildIndex();if(ready){map.getSource('terr').setData(D.terr.terr);map.getSource('tl').setData(D.terr.tl);afterShapes()}if(ready)changed();else if(body)render()}
+/* ---------- the backup ("copia de seguridad"): one Firestore doc with every border and block as they looked when an
+   elder saved it. When there is one it is Senda's base instead of the PDF map: changes in "formas"/"manzanas" go on top of
+   it, and "back to the original" means back to the backup ---------- */
+function copiaParse(cp){try{const T=JSON.parse(cp.terr),B=JSON.parse(cp.mz),O={},MZ=new Map();
+  for(const f of T.features){const p=f.properties||{};if(!Number.isInteger(p.n)||!f.geometry||!/Polygon$/.test(f.geometry.type))continue;
+   O[p.n]={c:p.c||'#c9c9c9',r:p.r||'#666666',s:typeof p.s==='string'?p.s:'',geom:f.geometry,tl:okPt(p.lp)?p.lp:labelPt(f.geometry)}}
+  for(const[t,a]of Object.entries(B))if(Array.isArray(a))MZ.set(+t,a.map(b=>({n:b.n,g:b.g&&/Polygon$/.test(b.g.type)?b.g:null,p:okPt(b.p)?b.p:b.g?labelPt(b.g):null,m:b.m?1:0})).filter(b=>Number.isInteger(b.n)&&b.p).sort((x,y)=>x.n-y.n));
+  return Object.keys(O).length?{O,MZ}:null}catch(e){return null}}
+let baseKey=null;
+function setBase(){if(!BASE0)return;const cp=store.copia,key=cp?cp.ts+'|'+cp.por:'pdf';if(key===baseKey)return;
+ const x=cp&&copiaParse(cp);
+ if(x){const F={...BASE0.F};for(const n in x.O)F[n]=mkFade(x.O[n].geom);ORIG=x.O;MZ0=x.MZ;FADE0=F}
+ else{ORIG=BASE0.O;MZ0=BASE0.MZ;FADE0=BASE0.F}
+ baseKey=key;for(const o of store.mzs.values())delete o._p;applyShapes()}
+/* the map as everyone sees it right now, ready to be saved as the backup */
+function copiaData(){const terr=[],mz={};let nm=0;
+ for(const t of Object.values(TT).sort((a,b)=>a.n-b.n)){terr.push({type:'Feature',properties:{n:t.n,c:t.c,r:t.r,s:t.s||'',...(t.lp?{lp:t.lp}:{})},geometry:t.geom});
+  const bl=blocksOf(t.n).map(b=>({n:b.n,g:b.g||null,p:b.p,...(b.m?{m:1}:{})}));nm+=bl.length;mz[t.n]=bl}
+ return{terr:JSON.stringify({type:'FeatureCollection',features:terr}),mz:JSON.stringify(mz),nt:terr.length,nm,por:who(),ts:Date.now()}}
+/* the "Copia de seguridad" panel (menu ☰, elders only): the last backup with its date and who saved it, a small map
+   of the backup alone (the main map may have changes made after it), and one button to save the map as it is now */
+const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fmtCopia=(ts,h=true)=>{const d=new Date(ts),z=x=>String(x).padStart(2,'0');return`${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`+(h?` · ${z(d.getHours())}:${z(d.getMinutes())}`:'')};
+const SVGI=(p,s=22,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const WARN='<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>';
+let bkMap=null,bkKey=null,bkPrev=null,bkBusy=false;
+/* what the small map shows: the backup, or the PDF map while there is none */
+function bkSrc(){const x=store.copia&&copiaParse(store.copia),O=x?x.O:BASE0.O,MZ=x?x.MZ:BASE0.MZ,terr=[],tl=[],mz=[];let A=[1e9,1e9,-1e9,-1e9];
+ for(const n of Object.keys(O).map(Number).sort((a,b)=>a-b)){const o=O[n],pr={n,c:o.c,r:o.r},b=bbOf(o.geom);
+  A=[Math.min(A[0],b[0][0]),Math.min(A[1],b[0][1]),Math.max(A[2],b[1][0]),Math.max(A[3],b[1][1])];
+  terr.push({type:'Feature',properties:pr,geometry:o.geom});tl.push({type:'Feature',properties:pr,geometry:{type:'Point',coordinates:o.tl||labelPt(o.geom)}});
+  for(const k of MZ.get(n)||[])if(k.g)mz.push({type:'Feature',properties:{t:n},geometry:windG(k.g)})}
+ const fc=f=>({type:'FeatureCollection',features:f});return{terr:fc(terr),tl:fc(tl),mz:fc(mz),bb:[[A[0],A[1]],[A[2],A[3]]]}}
+/* the same streets and colours as the main map, with only the territories and their blocks on top: no fog,
+   no selection, no marks, no pins, no editor */
+function bkStyle(s){const st=map.getStyle(),drop=new Set(['fade','sel','hlpt','pins','nop','me','edp','edv','edm','edb','edl','nw','mz','bn','roads']);
+ st.layers=st.layers.filter(l=>!drop.has(l.source)&&l.id!=='sel-pulse');for(const k of drop)delete st.sources[k];
+ for(const l of st.layers)if(l.source==='terr'||l.source==='tl')delete l.filter;
+ st.sources.terr={type:'geojson',data:s.terr,promoteId:'n'};st.sources.tl={type:'geojson',data:s.tl,promoteId:'n'};st.sources.bkmz={type:'geojson',data:s.mz};
+ const i=st.layers.findIndex(l=>l.id==='tline-h');
+ st.layers.splice(i<0?st.layers.length:i,0,{id:'bk-mz',type:'line',source:'bkmz',minzoom:13.5,layout:{'line-join':'round'},paint:{'line-offset':2,'line-color':P.ink,'line-opacity':['interpolate',['linear'],['zoom'],13.5,0,14.5,.35],'line-width':.9,'line-dasharray':[2,2]}});
+ return st}
+function drawBk(){if(!ready||!$('bkmap'))return;const s=bkSrc();
+ if(bkMap){bkMap.getSource('terr').setData(s.terr);bkMap.getSource('tl').setData(s.tl);bkMap.getSource('bkmz').setData(s.mz);bkMap.fitBounds(s.bb,{padding:16,duration:0});return}
+ bkMap=new maplibregl.Map({container:'bkmap',style:bkStyle(s),bounds:s.bb,fitBoundsOptions:{padding:16},attributionControl:false,maxZoom:20,minZoom:11,dragRotate:false,pitchWithRotate:false,fadeDuration:0});
+ bkMap.touchZoomRotate.disableRotation();if(CFG.emulador)window.__bkMap=bkMap}
+function openCopia(){if(!isAdmin())return;bkPrev=document.activeElement;$('bk').hidden=false;renderCopia();const x=$('bk').querySelector('[data-bkclose]');if(x)x.focus()}
+function closeCopia(){const d=$('bk');if(!d||d.hidden)return;closeBkw(true);d.hidden=true;if(bkMap){bkMap.remove();bkMap=null}d.innerHTML='';bkKey=null;
+ const f=bkPrev&&document.contains(bkPrev)&&bkPrev.offsetParent?bkPrev:$('menu');bkPrev=null;if(f&&f.focus)f.focus()}
+function renderCopia(){const d=$('bk'),cp=store.copia;if(d.hidden)return;
+ if(!d.firstChild)d.innerHTML=`<div class="bh"><h2 id="bkt">Copia de seguridad</h2><button type="button" class="bx" data-bkclose aria-label="Cerrar">×</button></div>
+  <div class="info"><span class="ic">${SVGI(ICO.shield)}</span><div id="bkinfo" aria-live="polite"></div></div>
+  <div class="mapw"><span class="tag" id="bktag"></span><div id="bkmap" role="img" aria-label="Mapa de la copia de seguridad"></div></div>
+  <button type="button" class="go" data-bksave>Guardar copia del mapa actual</button><div class="hint2" id="bkhint"></div>`;
+ $('bkinfo').innerHTML=cp?`<b>${fmtCopia(cp.ts)}</b><span>Guardada por ${esc(cp.por||'alguien')}</span><span>${cp.nt} territorios · ${cp.nm} manzanas</span>`
+  :'<b>Todavía no hay copia</b><span>Por ahora, la base de Senda es el mapa original del PDF.</span>';
+ $('bktag').textContent=cp?'Mapa de la copia':'Mapa original (PDF)';
+ $('bkhint').textContent=cp?'Reemplaza la copia anterior. El mapa de todos no cambia.':'Guarda el mapa como se ve hoy, con todos sus cambios.';
+ const key=cp?cp.ts+'|'+cp.por:'pdf';if(key!==bkKey){bkKey=key;drawBk()}}
+/* the warning before saving: says which backup is going to be replaced */
+function askCopia(){if(!isAdmin()||bkBusy)return;const cp=store.copia,nt=Object.keys(TT).length,w=$('bkw');
+ w.innerHTML=`<div class="ocard"><span class="oic">${SVGI(WARN,30,2.2)}</span><h2 id="bkwt">${cp?'¿Reemplazar la copia?':'¿Guardar la copia?'}</h2>
+  <p id="bkwp">${cp?`La copia del <b>${fmtCopia(cp.ts,false)}</b>, guardada por <b>${esc(cp.por||'alguien')}</b>, se borrará. En su lugar quedará el mapa como se ve ahora: ${nt} territorios y sus manzanas.`
+   :`Se guardará el mapa como se ve ahora: ${nt} territorios y sus manzanas. Desde entonces será la base de Senda, en vez del mapa del PDF.`}</p>
+  <p style="margin-top:-4px">Esto no cambia el mapa que usan todos.</p>
+  <button type="button" class="red" data-bkok>${cp?'Reemplazar copia':'Guardar copia'}</button><button type="button" class="no" data-bkno>Cancelar</button></div>`;
+ w.hidden=false;w.querySelector('[data-bkno]').focus()}
+function closeBkw(quiet){const w=$('bkw');if(w.hidden||bkBusy)return;w.hidden=true;w.innerHTML='';if(!quiet){const b=$('bk').querySelector('[data-bksave]');if(b)b.focus()}}
+async function saveCopia(){if(bkBusy||!isAdmin())return;
+ const fail=m=>{closeBkw();toast(m,4000)};
+ if(ED)return fail('Primero guarda o cierra el editor.');
+ if(!navigator.onLine)return fail('Se necesita internet para guardar la copia.');
+ if(!store.fSrv||!store.mSrv)return fail('Todavía se están bajando los cambios del mapa. Inténtalo en unos segundos.');
+ const d=copiaData();if(!d.nt)return fail('No hay territorios para guardar.');
+ if(d.terr.length>400000||d.mz.length>600000)return fail('El mapa es demasiado grande para guardarlo como copia.');
+ bkBusy=true;const b=$('bkw').querySelector('[data-bkok]');if(b){b.disabled=true;b.textContent='Guardando…'}$('bkw').querySelector('[data-bkno]').disabled=true;
+ let ok=false,code='';try{await FBX.setDoc(FBX.doc(store.db,`congregaciones/${CID}/copia/actual`),d);ok=true}catch(e){code=e&&e.code||''}
+ bkBusy=false;closeBkw();
+ toast(ok?'Copia de seguridad guardada.':code==='permission-denied'?'No se pudo guardar: solo los ancianos pueden hacerlo.':'No se pudo guardar la copia. Inténtalo de nuevo.',3500)}
+$('bk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('bkclose' in b.dataset)closeCopia();else if('bksave' in b.dataset)askCopia()});
+$('bkw').addEventListener('click',e=>{if(e.target===$('bkw')){closeBkw();return}const b=e.target.closest('button');if(!b)return;if('bkok' in b.dataset)saveCopia();else if('bkno' in b.dataset)closeBkw()});
+addEventListener('keydown',e=>{if($('bk').hidden)return;const w=!$('bkw').hidden,box=w?$('bkw'):$('bk');
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(w)closeBkw();else closeCopia();return}
+ if(e.key!=='Tab')return;const f=[...box.querySelectorAll('button:not([disabled])')];if(!f.length)return;const a=f[0],z=f[f.length-1];
+ if(!box.contains(document.activeElement)){e.preventDefault();a.focus()}else if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}},true);
 /* ---------- blocks: the original ones, or the ones an elder drew or changed (Firestore "manzanas", one doc per territory;
    its map "b" is keyed by block number, so a number can't appear twice in a territory) ---------- */
 function blocksOf(t){const o=store.mzs.get(t);if(!o)return MZ0.get(t)||[];
@@ -945,7 +1048,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   for(const f of D.terr.bn.features)at(f.properties.t,f.properties.n).p=f.geometry.coordinates;
   for(const f of D.mz.features){const b=at(f.properties.t,f.properties.n);b.g=f.geometry;if(!b.p)b.p=labelPt(f.geometry)}
   for(const[t,a]of M)MZ0.set(t,[...a.values()].sort((x,y)=>x.n-y.n))}
- FADE0={...D.fade};ORIG=O;applyShapes();
+ FADE0={...D.fade};ORIG=O;BASE0={O,MZ:MZ0,F:FADE0};if(store.copia)setBase();else applyShapes();
  let A=[1e9,1e9,-1e9,-1e9];for(const t of Object.values(TT)){A=[Math.min(A[0],t.bb[0][0]),Math.min(A[1],t.bb[0][1]),Math.max(A[2],t.bb[1][0]),Math.max(A[3],t.bb[1][1])]}
  const FULL=[[A[0],A[1]],[A[2],A[3]]];
  render();
@@ -1415,7 +1518,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   const tabOut=()=>{if(!ED.hist.length){finish(ED.n);return}
    openActs('¿Guardar los cambios?',`Hiciste cambios en el territorio ${ED.n}.`,[{attr:'data-tabsave',ic:'check',label:'Guardar cambios'},{attr:'data-tabstay',ic:'pen',label:'Seguir editando'},{attr:'data-tabquit',ic:'x',label:'Salir sin guardar',sub:'Se pierden los cambios',red:true,sep:true}],
     b=>{closeActs();if(!ED)return;if('tabsave' in b.dataset){const sv=$('edbar').querySelector('[data-edsave]');if(sv)edAct(sv)}else if('tabquit' in b.dataset)finish(ED.n)})};
-  document.addEventListener('keydown',e=>{if(e.key!=='Tab'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!$('acts').hidden||!$('drawer').hidden)return;
+  document.addEventListener('keydown',e=>{if(e.key!=='Tab'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!$('acts').hidden||!$('drawer').hidden||!$('bk').hidden)return;
    if(ED){e.preventDefault();tabOut()}else if(cur&&document.querySelector('[data-edmenu]')){e.preventDefault();mzStart(cur)}});
   /* Delete or Backspace takes the chosen points away (not while typing in a field) */
   document.addEventListener('keydown',e=>{if(!ED||!ED.ms||(e.key!=='Delete'&&e.key!=='Backspace')||/INPUT|TEXTAREA/.test(e.target.tagName)||!$('acts').hidden)return;e.preventDefault();delMs()});
@@ -1499,7 +1602,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
   map.on('dragstart',()=>{if(follow){follow=false;setBtn()}});
   if(!reduce)anim(1e9,()=>{if(meFC.features.length){meHalo=.12+.14*(1+Math.sin(performance.now()/450))/2;map.setPaintProperty('me-halo','circle-opacity',meHalo)}});}
  const step=d=>{if(!cur||ED)return;const n=nextT(d);const h=d>0?$('hr'):$('hl');h.classList.add('on');setTimeout(()=>h.classList.remove('on'),420);focus(n)};
- document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(ED||!$('acts').hidden||!$('people').hidden||!$('offdlg').hidden)return;if(e.key==='Escape'){if(pinMode)setPinMode(false);else if(selBlock){selBlock=null;render()}else if(cur)reset()}else if(cur&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();e.stopPropagation();step(e.key==='ArrowRight'?1:-1)}},true);
+ document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(ED||!$('acts').hidden||!$('people').hidden||!$('offdlg').hidden||!$('bk').hidden)return;if(e.key==='Escape'){if(pinMode)setPinMode(false);else if(selBlock){selBlock=null;render()}else if(cur)reset()}else if(cur&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();e.stopPropagation();step(e.key==='ArrowRight'?1:-1)}},true);
  let sw=null;const cv=map.getCanvasContainer();
  cv.addEventListener('touchstart',e=>{sw=cur&&e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()}:null},{passive:true});
  cv.addEventListener('touchmove',e=>{if(e.touches.length>1)sw=null},{passive:true});

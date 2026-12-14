@@ -48,6 +48,14 @@ Estilo de interfaz: *minimalista contextual* (componentes Material 3). Un solo b
 
 Las reglas de seguridad (`dev/firestore.rules`) hacen cumplir esto en el servidor.
 
+## Copia de seguridad (solo Anciano y Dev)
+
+Menú ☰ → «Copia de seguridad». Muestra la última copia (fecha, quién la guardó, cuántos territorios y manzanas) y un mapa aparte con solo la copia, porque el mapa principal puede tener cambios hechos después. El botón «Guardar copia del mapa actual» guarda el mapa tal como se ve (bordes, colores, calles, números y manzanas), después de un aviso que dice qué copia se reemplaza.
+
+- Hay una sola copia (`copia/actual`); guardar otra reemplaza la anterior. Guardarla no cambia el mapa que usan todos.
+- Si existe, la copia es la base de Senda en vez del mapa del PDF (`terr.json`/`mz.json`): los cambios de `formas` y `manzanas` van encima de ella, y borrar uno de esos documentos en la consola vuelve a lo que dice la copia. Sin copia, la base es el PDF.
+- Solo se guarda con internet y con los cambios del mapa ya bajados del servidor.
+
 ## Puesta en marcha (una vez)
 
 El proyecto Firebase `senda-ochagavia` ya está creado (pasos 1 a 6 hechos el 11 dic 2026). Referencia por si hay que repetirlo:
@@ -88,6 +96,7 @@ En el computador, `http://localhost:8000/?emu=1` usa el emulador en vez del proy
 - `congregaciones/{id}/territorios/{n}`: un documento por territorio con el mapa `m` de marcas (`b-{t}-{n}` manzanas, `p-…` puntos). El territorio 0 guarda los puntos fuera de los territorios.
 - `congregaciones/{id}/formas/{n}`: bordes dibujados o cambiados en la app (`g` = geometría GeoJSON como texto, `c`/`r` colores, `s` calles, `por`, `ts`). Si no existe, se usa la forma de `terr.json`.
 - `congregaciones/{id}/manzanas/{n}`: manzanas del territorio cambiadas en la app. `b` es un mapa con el número de manzana como clave (así no se puede repetir) y `{g: geometría como texto, p: [lng, lat] del número}` como valor; `por`, `ts`. Si no existe, se usan `mz.json` y los números de `terr.json`.
+- `congregaciones/{id}/copia/actual`: la copia de seguridad. `terr` (FeatureCollection de territorios como texto, con `n`, `c`, `r`, `s` y `lp`), `mz` (manzanas por territorio como texto: `{n, g, p, m}`), `nt`, `nm`, `por`, `ts`.
 - `config/app`: `minBuild`.
 
 Las formas de los territorios y calles (`*.json`) están en este repositorio, que es público. Las marcas y las casas NO PASAR solo viven en Firestore, detrás del inicio de sesión.

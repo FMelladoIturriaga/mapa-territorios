@@ -89,6 +89,22 @@ service cloud.firestore {
         allow delete: if admin();
       }
 
+      // Copia de seguridad del mapa: un solo documento "actual" con los bordes y las manzanas tal como se veían al
+      // guardarla. Es la base de Senda (en lugar del mapa del PDF). Todos los aprobados la leen; solo los ancianos la
+      // reemplazan, y nadie la borra desde la app.
+      match /copia/{id} {
+        allow read: if aprobado();
+        allow create, update: if admin() && id == 'actual'
+          && request.resource.data.keys().hasOnly(['terr', 'mz', 'nt', 'nm', 'por', 'ts'])
+          && request.resource.data.terr is string && request.resource.data.terr.size() <= 400000
+          && request.resource.data.mz is string && request.resource.data.mz.size() <= 600000
+          && request.resource.data.nt is int && request.resource.data.nt >= 1 && request.resource.data.nt <= 999
+          && request.resource.data.nm is int && request.resource.data.nm >= 0
+          && request.resource.data.por is string && request.resource.data.por.size() <= 100
+          && request.resource.data.ts is number;
+        allow delete: if false;
+      }
+
       // Un documento por territorio con todas sus marcas en el mapa "m".
       match /territorios/{t} {
         allow read: if aprobado();
