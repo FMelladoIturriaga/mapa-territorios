@@ -108,7 +108,15 @@ def main():
     if not os.environ.get('OSM_PBF'):
         if pbf.exists() and time.time() - pbf.stat().st_mtime > 6 * 3600:
             pbf.unlink()
-        bajar(CHILE, pbf)
+        try:
+            bajar(CHILE, pbf)
+        except OSError as e:
+            # Geofabrik no respondió ni tras reintentar: se publican las calles que ya están en línea (las de ayer),
+            # así una caída de la red no deja a Senda sin sus calles hasta la noche siguiente
+            print(f'::warning::No se pudo bajar Chile de Geofabrik ({e}); se reusan las calles ya publicadas', flush=True)
+            if not respaldo():
+                raise
+            return
     mb = TRABAJO / 'zona.mbtiles'
     cmd = ['java', '-Xmx3g', '-jar', str(jar), f'--osm_path={pbf}', f'--output={mb}', '--force',
            f'--lake_centerlines_path={src / "lake_centerline.shp.zip"}',
@@ -148,6 +156,37 @@ def main():
     SALIDA.mkdir(parents=True, exist_ok=True)
     shutil.move(str(out), str(SALIDA / 'calles'))
     print(f'{n} cuadritos ({vacios} vacíos), {total / 1e6:.2f} MB, versión {indice["v"]}, datos {fecha}')
+
+
+
+def respaldo():
+    """Copia a <salida>/calles los cuadritos que la página publicada ya tiene. Devuelve False si no se pudo."""
+    import shutil, urllib.error
+    repo = os.environ.get('GITHUB_REPOSITORY', 'FMelladoIturriaga/mapa-territorios')
+    base = os.environ.get('CALLES_RESPALDO') or f'https://{repo.split("/")[0].lower()}.github.io/{repo.split("/")[1]}/calles/'
+    out = TRABAJO / 'calles-respaldo'
+    shutil.rmtree(out, ignore_errors=True)
+    traer = lambda ruta: urllib.request.urlopen(urllib.request.Request(base + ruta, headers={'User-Agent': 'Senda-territorios (GitHub Actions)'}), timeout=60).read()
+    try:
+        crudo = traer('indice.json')
+        indice = json.loads(crudo)
+        n = 0
+        for z, (a, b, c, d) in indice['r'].items():
+            for x in range(a, b + 1):
+                for y in range(c, d + 1):
+                    p = out / z / str(x) / f'{y}.pbf'
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    p.write_bytes(traer(f'{z}/{x}/{y}.pbf'))
+                    n += 1
+    except (OSError, ValueError, KeyError) as e:
+        print(f'tampoco se pudieron traer las calles publicadas ({e})', flush=True)
+        return False
+    (out / 'indice.json').write_bytes(crudo)
+    shutil.rmtree(SALIDA / 'calles', ignore_errors=True)
+    SALIDA.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(out), str(SALIDA / 'calles'))
+    print(f'{n} cuadritos reusados de {base}, versión {indice.get("v")}, datos {indice.get("datos")}')
+    return True
 
 
 if __name__ == '__main__':

@@ -429,6 +429,12 @@ try {
   await A.p.waitForSelector('#upd', { state: 'hidden', timeout: 30000 });
   await A.p.waitForSelector('#gate', { state: 'hidden', timeout: 30000 });
   step('al tocar Actualizar se recarga y sigue con la sesión abierta');
+  // al abrir, el mapa dibuja los bordes cambiados en Senda (no los originales), aunque lleguen mientras el mapa carga
+  await A.p.waitForFunction(() => window.__map && window.__map.loaded() && Object.values(window.__TT).some(t => t.edited), null, { timeout: 20000 }).catch(() => fail('después de recargar no hay territorios cambiados para revisar'));
+  await A.p.waitForTimeout(800);
+  const drawn = await A.p.evaluate(() => { const d = window.__map.getSource('terr')._data, D = d.geojson || d; return Object.values(window.__TT).filter(t => t.edited).map(t => { const f = D.features.find(f => f.properties.n === t.n); return [t.n, !!f && JSON.stringify(f.geometry.coordinates) === JSON.stringify(t.geom.coordinates)]; }); });
+  if (drawn.some(x => !x[1])) fail('al abrir, el mapa dibuja la forma original de: ' + drawn.filter(x => !x[1]).map(x => x[0]).join(', '));
+  step(`al abrir, el mapa dibuja ${drawn.length === 1 ? 'el territorio cambiado' : `los ${drawn.length} territorios cambiados`} con su forma guardada`);
   await A.p.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 30000 });
   await A.ctx.setOffline(true);
   await A.p.reload();
