@@ -416,7 +416,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=32;
+const LS='ocha-marcas-v1',BUILD=33;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -1001,11 +1001,19 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
    render();document.title='Territorios Ochagavía';
    if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
  map.on('moveend',e=>{if(e.tok){if(e.tok!==tok)return;busy=false;if(e.kind==='focus'&&cur===e.n){drawSel();setTimeout(()=>{if(cur===e.n)showBn(true)},250)}}});
- map.on('zoomend',()=>{if(cur&&!busy&&!ED&&map.getZoom()<focusZoom-1.15)reset()});
- /* zoomed in close: the territory in the middle of the screen takes the focus */
- const AUTOZ=15.6;
- map.on('moveend',e=>{if(e.tok||busy||pinMode||ED||map.getZoom()<AUTOZ)return;const p=pad(),c=map.getCanvas(),W=c.clientWidth,H=c.clientHeight;
-   const ll=map.unproject([(p.left+W-p.right)/2,(p.top+H-p.bottom)/2]);const t=terrAt([ll.lng,ll.lat]);if(t&&t!==cur)focus(t,false,true)});
+ /* the screen decides which territory is in focus: after the map stops moving, Senda looks at how much of the view each
+    territory fills. One that clearly fills the most takes the focus (the camera stays where you left it); when the one in focus
+    has left the screen and none takes its place, all of them come back. A small margin keeps it from switching back and forth
+    when you stand on the line between two */
+ const viewShare=()=>{const p=pad(),c=map.getCanvas(),W=c.clientWidth-p.left-p.right,H=c.clientHeight-p.top-p.bottom,m=new Map(),N=9;let tot=0;
+   if(W<40||H<40)return{m,tot:0};
+   for(let i=0;i<N;i++)for(let j=0;j<N;j++){const ll=map.unproject([p.left+W*(i+.5)/N,p.top+H*(j+.5)/N]);tot++;const t=terrAt([ll.lng,ll.lat]);if(t)m.set(t,(m.get(t)||0)+1)}
+   return{m,tot}};
+ map.on('moveend',e=>{if(e.tok||busy||pinMode||ED)return;const{m,tot}=viewShare();if(!tot)return;
+   let bn=0,bc=0;for(const[n,c]of m)if(c>bc){bc=c;bn=n}
+   const bS=bc/tot,cS=cur?(m.get(cur)||0)/tot:0;
+   if(bn&&bn!==cur&&bS>=(cur?.3:.45)&&bS>cS+.15){focus(bn,false,true);return}
+   if(cur&&cS<.12)reset(true)});
  $('zin').onclick=()=>map.zoomIn({duration:250});$('zout').onclick=()=>map.zoomOut({duration:250});
  const setPinMode=on=>{pinMode=on;$('addpin').setAttribute('aria-pressed',String(on));map.getCanvas().style.cursor=on?'crosshair':'';if(on)toast('Toca el mapa donde quieras poner el punto.',0);else toastEl.hidden=true};
  $('addpin').onclick=()=>setPinMode(!pinMode);
