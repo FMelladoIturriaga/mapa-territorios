@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDocs, collection, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, getDocs, collection, updateDoc, deleteDoc } from 'firebase/firestore';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const URL0 = 'http://localhost:8000/?emu=1';
@@ -16,7 +16,7 @@ const browser = await chromium.launch();
 async function user(name, sub, link) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   const p = await ctx.newPage();
-  p.on('pageerror', e => fail(`${name}: error de JS: ${e.message}`));
+  p.on('pageerror', e => fail(`${name}: error de JS: ${e.message} ${(e.stack || "").split("\n").slice(1, 4).join(" | ")}`));
   p.on('console', m => { if (m.type() === 'error' || /Firestore|SYNC/.test(m.text())) console.log('  [' + name + ']', m.text().slice(0, 250)); });
   await p.addInitScript(n => { const t0 = Date.now(); document.addEventListener('terr-sync', e => console.log('SYNC', n, Date.now() % 100000, JSON.stringify(e.detail))); }, name);
   await p.goto(link || URL0);
@@ -357,6 +357,57 @@ try {
   await A.p.click('[data-restore="45"]');
   await B.p.waitForFunction(() => !!window.__TT[45], null, { timeout: 15000 });
   step('Felipe borra el T45 (original) para todos y lo recupera desde la lista; Ana lo ve desaparecer y volver');
+
+  // copia de seguridad: solo ancianos, aviso antes de guardar, mapa aparte, y la copia pasa a ser la base
+  await A.p.waitForSelector('#edbar', { state: 'hidden', timeout: 8000 }).catch(() => {});
+  await B.p.click('#menu'); await B.p.waitForSelector('#drawer:not([hidden])');
+  if (await B.p.locator('#drawer [data-d="copia"]').count()) fail('un Capitán ve «Copia de seguridad» en el menú');
+  await B.p.keyboard.press('Escape');
+  await A.p.click('#menu'); await A.p.click('#drawer [data-d="copia"]'); await A.p.waitForSelector('#bk:not([hidden])');
+  if (!/Todavía no hay copia/.test(await A.p.textContent('#bkinfo'))) fail('sin copia no dice «Todavía no hay copia»');
+  if (await A.p.textContent('#bktag') !== 'Mapa original (PDF)') fail('sin copia el mapa no dice que es el original del PDF');
+  await A.p.waitForFunction(() => window.__bkMap && window.__bkMap.loaded() && window.__bkMap.getSource('terr'), null, { timeout: 15000 });
+  await A.p.waitForTimeout(800); await A.p.screenshot({ path: '/tmp/e2e-copia-vacia.png' });
+  step('Felipe abre ☰ → Copia de seguridad: «Todavía no hay copia» y el mapa original del PDF aparte (Ana, Capitán, no ve esa opción)');
+  await A.p.click('[data-bksave]'); await A.p.waitForSelector('#bkw:not([hidden])');
+  if (!/Guardar la copia/.test(await A.p.textContent('#bkwt'))) fail('el aviso de la primera copia tiene otro título');
+  await A.p.click('[data-bkno]'); await A.p.waitForSelector('#bkw', { state: 'hidden' });
+  if ((await admin(db => getDoc(doc(db, C + '/copia/actual')))).exists()) fail('«Cancelar» guardó la copia igual');
+  const nt0 = await A.p.evaluate(() => Object.keys(window.__TT).length), g14 = await geom14(A.p);
+  await A.p.click('[data-bksave]'); await A.p.click('[data-bkok]');
+  await A.p.waitForFunction(() => /Copia de seguridad guardada/.test(document.getElementById('toast').textContent), null, { timeout: 15000 });
+  const cp = (await admin(db => getDoc(doc(db, C + '/copia/actual')))).data();
+  if (!cp || cp.nt !== nt0 || cp.por !== 'Felipe Prueba' || !(cp.nm > 0)) fail('la copia guardada no tiene lo esperado: ' + JSON.stringify(cp && { nt: cp.nt, nm: cp.nm, por: cp.por }));
+  if (JSON.stringify(JSON.parse(cp.terr).features.find(f => f.properties.n === 14).geometry) !== g14) fail('la copia no guardó el T14 como se ve en el mapa');
+  await A.p.waitForFunction(() => /Guardada por Felipe Prueba/.test(document.getElementById('bkinfo').textContent), null, { timeout: 10000 });
+  if (await A.p.textContent('#bktag') !== 'Mapa de la copia') fail('con copia el mapa no dice «Mapa de la copia»');
+  if (await geom14(B.p) !== g14) fail('guardar la copia cambió el mapa de Ana');
+  step(`Felipe toca «Guardar copia del mapa actual», confirma, y el panel muestra «${(await A.p.evaluate(() => [...document.querySelectorAll('#bkinfo b, #bkinfo span')].map(x => x.textContent).join(' · ')))}»; el mapa de todos no cambia`);
+  await A.p.click('[data-bksave]'); await A.p.waitForSelector('#bkw:not([hidden])');
+  const wt = await A.p.textContent('#bkwt');
+  if (!/Reemplazar la copia/.test(wt) || !/guardada por Felipe Prueba, se borrará/.test(await A.p.textContent('#bkwp'))) fail('el aviso no dice qué copia se va a reemplazar');
+  if (await A.p.textContent('#bkw [data-bkok]') !== 'Reemplazar copia') fail('el botón rojo no dice «Reemplazar copia»');
+  await A.p.screenshot({ path: '/tmp/e2e-copia-aviso.png' });
+  await A.p.keyboard.press('Escape'); await A.p.waitForSelector('#bkw', { state: 'hidden' });
+  if (await A.p.locator('#bk').isHidden()) fail('Escape en el aviso cerró también el panel');
+  await A.p.screenshot({ path: '/tmp/e2e-copia.png' });
+  step(`al guardar otra vez avisa: «${wt}» y el botón rojo «Reemplazar copia»; Escape lo cierra`);
+  await A.p.keyboard.press('Escape'); await A.p.waitForSelector('#bk', { state: 'hidden' });
+  if (await A.p.evaluate(() => !!window.__bkMap && !!window.__bkMap.getContainer().isConnected)) fail('el mapa de la copia sigue vivo después de cerrar');
+  // la copia es la base: un T14 distinto en la copia (y sin cambios encima) es lo que ven todos
+  const keep14 = await admin(async db => [(await getDoc(doc(db, C + '/formas/14'))).data(), (await getDoc(doc(db, C + '/manzanas/14'))).data()]);
+  await admin(db => deleteDoc(doc(db, C + '/formas/14'))); await admin(db => deleteDoc(doc(db, C + '/manzanas/14')));
+  const moved = await admin(async db => { const T = JSON.parse(cp.terr); const f = T.features.find(f => f.properties.n === 14);
+    const sh = x => typeof x[0] === 'number' ? [x[0] + 0.0004, x[1]] : x.map(sh); f.geometry = { type: f.geometry.type, coordinates: sh(f.geometry.coordinates) };
+    const M = JSON.parse(cp.mz); M[14] = M[14].slice(0, 2);
+    await setDoc(doc(db, C + '/copia/actual'), { ...cp, terr: JSON.stringify(T), mz: JSON.stringify(M), ts: cp.ts + 1 }); return { g: JSON.stringify(f.geometry), bl: M[14].map(b => b.n).join(',') }; });
+  for (const x of [A, B]) await x.p.waitForFunction(m => JSON.stringify(window.__TT[14].geom) === m.g && window.__TT[14].bl.join(',') === m.bl && !window.__TT[14].edited, moved, { timeout: 15000 });
+  step('cuando la copia tiene otro T14, Felipe y Ana ven el T14 de la copia: la copia es la base en vez del PDF');
+  await admin(db => deleteDoc(doc(db, C + '/copia/actual')));
+  for (const x of [A, B]) await x.p.waitForFunction(m => window.__TT[14].bl.join(',') === m.bl && JSON.stringify(window.__TT[14].geom) !== m.g && !window.__TT[14].edited, { bl: bl0, g: moved.g }, { timeout: 15000 });
+  step('sin copia, todo vuelve al mapa original del PDF');
+  await admin(async db => { if (keep14[0]) await setDoc(doc(db, C + '/formas/14'), keep14[0]); if (keep14[1]) await setDoc(doc(db, C + '/manzanas/14'), keep14[1]); });
+  if (keep14[0]) for (const x of [A, B]) await x.p.waitForFunction(() => window.__TT[14].edited, null, { timeout: 15000 });
 
   // el enfoque sigue a la pantalla: mover el mapa a otro territorio lo enfoca sin mover la cámara; alejarse muestra todos
   await A.p.evaluate(() => location.hash = '#territorio-14'); await A.p.waitForFunction(() => location.hash === '#territorio-14'); await A.p.waitForTimeout(1500);

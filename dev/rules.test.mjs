@@ -127,3 +127,18 @@ test('manzanas: sin campos raros, número de territorio válido y "b" como mapa'
   await assertFails(setDoc(doc(as('admin1'), C + '/manzanas/abc'), mzs));
   await assertFails(setDoc(doc(as('admin1'), C + '/manzanas/14'), { ...mzs, b: '[]' }));
 });
+
+test('copia de seguridad: todos los aprobados la leen, solo ancianos la reemplazan y nadie la borra', async () => {
+  const cp = { terr: '{"type":"FeatureCollection","features":[]}', mz: '{}', nt: 45, nm: 383, por: 'Admin', ts: 1 };
+  await assertFails(setDoc(doc(as('cond1'), C + '/copia/actual'), cp));
+  await assertFails(setDoc(doc(as('pub1'), C + '/copia/actual'), cp));
+  await assertFails(setDoc(doc(as(null), C + '/copia/actual'), cp));
+  await assertSucceeds(setDoc(doc(as('admin1'), C + '/copia/actual'), cp));
+  await assertSucceeds(setDoc(doc(as('dev1'), C + '/copia/actual'), { ...cp, por: 'Dev', ts: 2 }));
+  await assertSucceeds(getDoc(doc(as('cond1'), C + '/copia/actual')));
+  await assertFails(getDoc(doc(as('otro'), C + '/copia/actual')));
+  await assertFails(setDoc(doc(as('admin1'), C + '/copia/otra'), cp));
+  await assertFails(setDoc(doc(as('admin1'), C + '/copia/actual'), { ...cp, x: 1 }));
+  await assertFails(setDoc(doc(as('admin1'), C + '/copia/actual'), { ...cp, nt: 0 }));
+  await assertFails(deleteDoc(doc(as('admin1'), C + '/copia/actual')));
+});
