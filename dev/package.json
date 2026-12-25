@@ -5,7 +5,8 @@
   "scripts": {
     "build": "esbuild fb.src.js --bundle --minify --format=iife --global-name=FBX --target=es2020 --outfile=../fb.js",
     "test:rules": "firebase emulators:exec --project demo-territorios --only firestore \"node --test rules.test.mjs\"",
-    "test:e2e": "firebase emulators:exec --project demo-territorios --only firestore,auth \"node e2e.mjs\""
+    "test:e2e": "firebase emulators:exec --project demo-territorios --only firestore,auth \"node e2e.mjs\"",
+    "test:ubicacion": "firebase emulators:exec --project demo-territorios --only firestore,auth \"node e2e-ubicacion.mjs\""
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

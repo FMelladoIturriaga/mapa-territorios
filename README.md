@@ -52,6 +52,16 @@ Estilo de interfaz: *minimalista contextual* (componentes Material 3). Un solo b
 
 Las reglas de seguridad (`dev/firestore.rules`) hacen cumplir esto en el servidor.
 
+## Ubicación al abrir
+
+Al entrar, con el mapa listo, Senda muestra dónde está la persona (`autoLoc` en index.html). La ubicación se usa solo en el teléfono; no se envía a Firestore.
+
+- **Primera vez:** una ventana explica para qué es y recién al tocar «Activar ubicación» el navegador pide el permiso. «Ahora no» no vuelve a preguntar; queda el botón de ubicación.
+- **Con permiso:** el punto aparece solo al abrir. El mapa va hacia la persona si está en la zona (con ~400 m de margen) y todavía no ha movido el mapa ni abierto un territorio; lejos de la zona, el mapa no se mueve.
+- **Permiso bloqueado:** no insiste al abrir. El botón de ubicación muestra los pasos para activarlo en iPhone, Android o computador.
+- `localStorage` `senda-ubic`: `1` = mostrar al abrir, `0` = apagada con el botón o «Ahora no». En iPhone el navegador olvida el permiso en cada apertura y lo vuelve a pedir; por eso manda lo guardado aquí.
+- Prueba: `npm run test:ubicacion` en `dev/`.
+
 ## Copia de seguridad (solo Anciano y Dev)
 
 Menú ☰ → «Copia de seguridad». Muestra la última copia (fecha, quién la guardó, cuántos territorios y manzanas) y un mapa aparte con solo la copia, porque el mapa principal puede tener cambios hechos después. El botón «Guardar copia del mapa actual» guarda el mapa tal como se ve (bordes, colores, calles, números y manzanas), después de un aviso que dice qué copia se reemplaza.

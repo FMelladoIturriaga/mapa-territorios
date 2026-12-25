@@ -15,6 +15,7 @@ const fail = m => { console.error('✖', m); process.exitCode = 1; };
 const browser = await chromium.launch();
 async function user(name, sub, link) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  await ctx.addInitScript(() => { if (localStorage.getItem('senda-ubic') === null) localStorage.setItem('senda-ubic', '0'); });
   const p = await ctx.newPage();
   p.on('pageerror', e => fail(`${name}: error de JS: ${e.message} ${(e.stack || "").split("\n").slice(1, 4).join(" | ")}`));
   p.on('console', m => { if (m.type() === 'error' || /Firestore|SYNC/.test(m.text())) console.log('  [' + name + ']', m.text().slice(0, 250)); });
