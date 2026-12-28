@@ -129,4 +129,6 @@ Las formas de los territorios y calles (`*.json`) están en este repositorio, qu
 
 ## Temas
 
-Menú ☰ → Configuración → Tema: **Oscuro** (por defecto, grises grafito sin tinte azul) o **Claro**. Se guarda en el teléfono (`localStorage` `senda-tema`) y se aplica antes de pintar la página. Los colores del mapa están en `PAL` (index.html) y los de la interfaz en las variables `light-dark()` de `:root`.
+Menú ☰ → Temas: **Oscuro** (por defecto, grises grafito sin tinte azul), **Claro** o **Radar** (negros y grises con calles claras, como el mapa de un videojuego; los territorios no usan su color propio). Cada persona elige el suyo: se guarda en el equipo (`localStorage` `senda-tema`) y se aplica antes de pintar la página.
+
+Para agregar un tema: su paleta del mapa en `PAL`, sus variables en `:root[data-theme=…]`, su nombre en `TEMAS` (todo en index.html) y su clave en el script del `<head>`. Prueba: `npm run test:temas` en `dev/`.
