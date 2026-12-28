@@ -71,6 +71,17 @@ Menú ☰ → «Copia de seguridad». Muestra la última copia (fecha, quién la
 - Solo se guarda con internet y con los cambios del mapa ya bajados del servidor.
 - **Volver a la copia:** en Editar → ⋯ → «Volver a la copia» (aparece si hay copia y el territorio está en ella). El borde, el número y las manzanas quedan como en la copia, como un cambio más del editor: Deshacer lo revierte, ✕ sale sin guardar y Guardar lo publica para todos. Las marcas de las manzanas que siguen existiendo se conservan.
 
+## Registro de entradas (solo Dev)
+
+Menú ☰ → «Registro de entradas»: quién abrió Senda, qué día y a qué hora, por día o por persona. Los demás roles no ven
+la opción y las reglas no los dejan leerlo.
+
+- Se anota al abrir la app y al volver a ella después de 30 minutos o más; antes de eso cuenta como la misma entrada.
+- La hora la pone el servidor. Si la persona entró sin internet, se usa la hora de su teléfono y llega al reconectarse.
+- Solo guarda la persona, la fecha y la hora (`congregaciones/{id}/entradas`). Nadie puede cambiar una entrada.
+- Las de más de 30 días se borran solas cuando el Dev abre Senda. Hacerlo desde Firebase (TTL) exige facturación.
+- Prueba: `npm run test:registro` en `dev/`.
+
 ## Puesta en marcha (una vez)
 
 El proyecto Firebase `senda-ochagavia` ya está creado (pasos 1 a 6 hechos el 11 dic 2026). Referencia por si hay que repetirlo:

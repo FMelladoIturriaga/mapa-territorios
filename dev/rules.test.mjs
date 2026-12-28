@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 
 let env;
 const C = 'congregaciones/ochagavia';
@@ -141,4 +141,28 @@ test('copia de seguridad: todos los aprobados la leen, solo ancianos la reemplaz
   await assertFails(setDoc(doc(as('admin1'), C + '/copia/actual'), { ...cp, x: 1 }));
   await assertFails(setDoc(doc(as('admin1'), C + '/copia/actual'), { ...cp, nt: 0 }));
   await assertFails(deleteDoc(doc(as('admin1'), C + '/copia/actual')));
+});
+
+test('registro de entradas: cada uno anota solo la suya y solo el Dev lo lee', async () => {
+  // Las pruebas anteriores cambian niveles y expulsan: aquí se parte de nuevo con todas las fichas.
+  await env.withSecurityRulesDisabled(async ctx => { for (const [u, nombre, rol] of [['pub1', 'Pub', 'publicador'], ['cond1', 'Cond', 'conductor'], ['admin1', 'Admin', 'admin'], ['dev1', 'Dev', 'dev'], ['pend1', 'Pend', 'pendiente']]) await setDoc(doc(ctx.firestore(), C + '/miembros/' + u), { nombre, email: 'x@x', foto: '', rol, desde: 1 }); });
+  const e = (uid, id, x = {}) => setDoc(doc(as(uid), C + '/entradas/' + id), { uid, nombre: { pub1: 'Pub', cond1: 'Cond', admin1: 'Admin', dev1: 'Dev', pend1: 'Pend' }[uid] || 'X', ts: serverTimestamp(), ...x });
+  await assertSucceeds(e('pub1', 'e1')); await assertSucceeds(e('cond1', 'e2')); await assertSucceeds(e('admin1', 'e3')); await assertSucceeds(e('dev1', 'e4'));
+  await assertSucceeds(e('pub1', 'e5', { h: 1700000000000 }));
+  await assertFails(e('pend1', 'x1')); await assertFails(e('otro', 'x2'));
+  await assertFails(e('pub1', 'x3', { uid: 'cond1', nombre: 'Cond' }));
+  await assertFails(e('pub1', 'x4', { nombre: 'Otra persona' }));
+  await assertFails(e('pub1', 'x5', { ts: Timestamp.fromMillis(Date.now() - 864e5) }));
+  await assertFails(e('pub1', 'x6', { h: 'ayer' })); await assertFails(e('pub1', 'x7', { extra: 1 }));
+  for (const u of ['pub1', 'cond1', 'admin1', 'pend1', 'otro', null]) { await assertFails(getDocs(collection(as(u), C + '/entradas'))); await assertFails(getDoc(doc(as(u), C + '/entradas/e1'))); }
+  await assertSucceeds(getDocs(collection(as('dev1'), C + '/entradas')));
+});
+test('registro de entradas: nadie lo cambia y solo se borran las de más de 30 días', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { for (const [id, d] of [['v31', 31], ['v29', 29]]) await setDoc(doc(ctx.firestore(), C + '/entradas/' + id), { uid: 'pub1', nombre: 'Pub', ts: Timestamp.fromMillis(Date.now() - d * 864e5) }); });
+  await assertFails(updateDoc(doc(as('dev1'), C + '/entradas/v29'), { nombre: 'Otro' }));
+  await assertFails(updateDoc(doc(as('pub1'), C + '/entradas/v29'), { ts: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(as('admin1'), C + '/entradas/v31')));
+  await assertFails(deleteDoc(doc(as('pub1'), C + '/entradas/v31')));
+  await assertFails(deleteDoc(doc(as('dev1'), C + '/entradas/v29')));
+  await assertSucceeds(deleteDoc(doc(as('dev1'), C + '/entradas/v31')));
 });

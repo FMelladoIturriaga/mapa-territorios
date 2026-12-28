@@ -206,6 +206,20 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
 #bkw .oic{background:light-dark(#fde2e0,#3d1d1b);color:light-dark(#c62828,#ff8a80)}
 #bkw .red{width:100%;min-height:48px;background:#d93025;color:#fff;border:0;font-weight:800;font-size:16px;border-radius:12px}
 #bkw .no{width:100%;min-height:44px;background:transparent;border:0;color:var(--ink);font-weight:700}
+#rg{position:fixed;inset:0;z-index:36;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 14px 0;max-width:720px;margin:0 auto;box-shadow:0 0 0 100vmax var(--bg)}
+#rg[hidden]{display:none}
+#rg .bh{display:flex;align-items:center;gap:8px;min-height:48px}#rg h2{margin:0;font-size:20px;font-weight:800;flex:1}
+#rg .bx{width:44px;height:44px;border-radius:50%;background:var(--paper);border:1px solid var(--line);font-size:22px;padding:0}
+#rg .sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+#rgl{flex:1;overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#rgl h3{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin:16px 4px 6px;font-weight:800}#rgl h3 span{color:var(--mut);font-weight:600}
+#rgl .rc{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#rgl .rc>*+*{border-top:1px solid var(--line)}
+#rgl .r{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:60px}#rgl summary.r{cursor:pointer;list-style:none}#rgl summary.r::-webkit-details-marker{display:none}
+#rgl .av{width:36px;height:36px}#rgl .n{flex:1;min-width:0;line-height:1.3}#rgl .n b{display:block;font-size:15.5px;overflow-wrap:anywhere}#rgl .n span{font-size:13px;color:var(--mut)}
+#rgl .t{text-align:right;font-weight:800;font-size:16px;line-height:1.3;white-space:nowrap}#rgl .t small{display:block;font-weight:600;font-size:13px;color:var(--mut)}#rgl .nv .t{color:var(--mut)}
+#rgl .hs{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px 62px}#rgl .hs span{background:var(--tone);border-radius:8px;padding:3px 9px;font-size:13.5px;font-weight:600}
+#rgl .vac{color:var(--mut);text-align:center;padding:48px 24px;margin:0}
 #people{position:fixed;inset:0;z-index:35;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.35)}
 .pcard{background:var(--paper);color:var(--ink);border-radius:16px;max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
 .badge{font-style:normal;background:#c62828;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:4px}
@@ -347,7 +361,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="back" role="status" aria-live="polite" hidden><span class="bic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>Conexión recuperada</b><span id="backp"></span></div><i id="backbar" aria-hidden="true"></i></div>
 <div id="gate" hidden><div class="gcard" id="gbody"></div></div>
 <div id="upd" hidden role="alertdialog" aria-modal="true" aria-labelledby="updt" aria-describedby="updp"><div class="ocard"><span class="oic uic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 20.5V16h-4.5"/></svg></span><h2 id="updt">Hay una actualización</h2><p id="updp">Para seguir usando Senda hay que actualizarla. Tus marcas no se pierden.</p><button type="button" id="updgo">Actualizar</button></div></div>
-<div id="mzcap" hidden role="region" aria-label="Manzana elegida"></div><div id="bk" hidden role="dialog" aria-modal="true" aria-labelledby="bkt"></div><div id="locw" hidden role="dialog" aria-modal="true" aria-labelledby="locwt"></div><div id="bkw" hidden role="alertdialog" aria-modal="true" aria-labelledby="bkwt" aria-describedby="bkwp"></div>
+<div id="mzcap" hidden role="region" aria-label="Manzana elegida"></div><div id="bk" hidden role="dialog" aria-modal="true" aria-labelledby="bkt"></div><div id="rg" hidden role="dialog" aria-modal="true" aria-labelledby="rgt"></div><div id="locw" hidden role="dialog" aria-modal="true" aria-labelledby="locwt"></div><div id="bkw" hidden role="alertdialog" aria-modal="true" aria-labelledby="bkwt" aria-describedby="bkwp"></div>
 <div id="people" hidden role="dialog" aria-modal="true" aria-labelledby="ptitle"><div class="pcard"><div class="edh"><h2 id="ptitle">Personas</h2><button type="button" class="x" data-pclose aria-label="Cerrar">×</button></div><div id="pinv"></div><div id="plists"></div></div></div>
 <script src="firebase-config.js"></script>
 <script src="maplibre-gl.js"></script>
@@ -496,7 +510,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=40;
+const LS='ocha-marcas-v1',BUILD=41;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -511,6 +525,7 @@ const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(Object.fromEntri
 const cloud=()=>store.mode==='cloud';
 const canEdit=()=>!cloud()||store.role==='conductor'||ADM.includes(store.role);
 const isAdmin=()=>cloud()&&ADM.includes(store.role);
+const isDev=()=>cloud()&&store.role==='dev';
 const roOK=()=>{if(canEdit())return true;toast('Solo capitanes y ancianos pueden marcar.');return false};
 const terrOf=v=>{if(v.k==='b')return v.t;const p=[v.x,v.y];for(const t of Object.values(TT))if(inT(t.n,p))return t.n;return 0};
 const tref=t=>FBX.doc(store.db,`congregaciones/${CID}/territorios/${t}`);
@@ -545,18 +560,18 @@ function startTerr(){if(store.unsub.length)return;const A=FBX;
   {let f1=true;store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/formas`),{includeMetadataChanges:true},s=>{store.fSrv=!s.metadata.fromCache;if(!f1&&!s.docChanges().length)return;f1=false;store.formas=new Map(s.docs.map(d=>[+d.id,d.data()]));applyShapes()},()=>{}))}
   store.unsub.push(A.onSnapshot(A.doc(store.db,`congregaciones/${CID}/copia/actual`),s=>{store.copia=s.exists()?s.data():null;setBase();if(!$('bk').hidden)renderCopia()},()=>{}));
   {let f1=true;store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/manzanas`),{includeMetadataChanges:true},s=>{store.mSrv=!s.metadata.fromCache;if(!f1&&!s.docChanges().length)return;f1=false;store.mzs=new Map(s.docs.map(d=>[+d.id,d.data()]));applyShapes()},()=>{}))}
-  if(ADM.includes(store.role))store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/miembros`),s=>{store.people=s.docs.map(d=>({id:d.id,...d.data()}));store.nPend=store.people.filter(p=>p.rol==='pendiente').length;if(!$('people').hidden)renderPeople();menuUI()},()=>{}));
+  if(ADM.includes(store.role))store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/miembros`),s=>{store.people=s.docs.map(d=>({id:d.id,...d.data()}));renderReg();store.nPend=store.people.filter(p=>p.rol==='pendiente').length;if(!$('people').hidden)renderPeople();menuUI()},()=>{}));
   if(ADM.includes(store.role))store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/invitaciones`),s=>{store.invs=s.docs.map(d=>({id:d.id,...d.data()}));if(!$('people').hidden)renderPeople()},()=>{}))}
 function onMember(s){const was=store.role;
   if(!s.exists()){if(s.metadata.fromCache){showGate('wait');return}
     const inv=invCode();if(inv&&was!=='pendiente'){reqAccess(inv);return}
     store.outWas=was;store.role=null;stopTerr();store.m=new Map();changed();applyRole();showGate(was?'out':'ask');return}
-  store.role=s.data().rol;
+  store.role=s.data().rol;store.nombre=s.data().nombre||'';
   const ok=['publicador','conductor','admin','dev'].includes(store.role);
   if(!ok){stopTerr();store.m=new Map();changed();showGate('pend');return}
   store.mode='cloud';if(was!==store.role){stopTerr();applyRole()}
-  showGate(null);autoLoc();startTerr();if(was&&was!==store.role&&ROL[was])toast(`Tu rol ahora es: ${ROL[store.role]}`,3500);if(ready)render()}
-function stopTerr(){for(const u of store.unsub)u();store.unsub=[];store.loaded=false;store.fSrv=store.mSrv=false;closeCopia();if(store.copia){store.copia=null;setBase()}if(store.formas.size||store.mzs.size){store.formas=new Map();store.mzs=new Map();applyShapes()}}
+  showGate(null);autoLoc();startTerr();logEntry();if(was!=='dev')cleanEntries();if(was&&was!==store.role&&ROL[was])toast(`Tu rol ahora es: ${ROL[store.role]}`,3500);if(ready)render()}
+function stopTerr(){closeReg();for(const u of store.unsub)u();store.unsub=[];store.loaded=false;store.fSrv=store.mSrv=false;closeCopia();if(store.copia){store.copia=null;setBase()}if(store.formas.size||store.mzs.size){store.formas=new Map();store.mzs=new Map();applyShapes()}}
 function applyRole(){document.body.classList.toggle('ro',!canEdit());$('addpin').hidden=!canEdit();menuUI()}
 function reqAccess(inv){const u=store.user;if(!u)return;const d={nombre:(u.displayName||u.email||'').slice(0,100),email:(u.email||'').slice(0,200),foto:(u.photoURL||'').slice(0,500),rol:'pendiente',desde:Date.now()};if(inv)d.inv=inv;
   showGate('wait');FBX.setDoc(FBX.doc(store.db,`congregaciones/${CID}/miembros/${u.uid}`),d).then(()=>{try{localStorage.removeItem(INVK)}catch(e){}}).catch(()=>{toast('No se pudo enviar la solicitud. Revisa tu conexión.',3500);showGate('ask')})}
@@ -571,6 +586,18 @@ async function initCloud(){if(!CFG.firebase)return;showGate('wait');
   A.onAuthStateChanged(store.auth,u=>{store.user=u;if(store.memUnsub){store.memUnsub();store.memUnsub=null}
     if(!u){stopTerr();store.role=null;store.mode='local';store.m=new Map();changed();showGate('login');return}
     showGate('wait');store.memUnsub=A.onSnapshot(A.doc(store.db,`congregaciones/${CID}/miembros/${u.uid}`),onMember,()=>showGate('pend'))})}
+/* registro de entradas: one document each time an approved person opens the app. Coming back within 30 minutes is still
+   the same visit. The server sets the time; "h" is this device's clock, only for visits that start without internet */
+const ENT_GAP=30*6e4,ENT_DAYS=30,entCol=()=>FBX.collection(store.db,`congregaciones/${CID}/entradas`);
+const entSeen=v=>{const k='senda-vez-'+(store.user?store.user.uid:'');try{if(v){localStorage.setItem(k,v);return v}return+localStorage.getItem(k)||0}catch(e){return entMem=v||entMem}};
+let entMem=0;const entOK=()=>cloud()&&store.user&&['publicador','conductor','admin','dev'].includes(store.role);
+function logEntry(){if(!entOK()||document.hidden)return;const now=Date.now(),last=entSeen();entSeen(now);if(last<=now&&now-last<ENT_GAP)return;
+  const d={uid:store.user.uid,nombre:store.nombre,ts:FBX.serverTimestamp()};if(!navigator.onLine)d.h=now;FBX.setDoc(FBX.doc(entCol()),d).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(!entOK())return;if(document.hidden)entSeen(Date.now());else logEntry()});
+addEventListener('pagehide',()=>{if(entOK()&&!document.hidden)entSeen(Date.now())});
+/* visits older than 30 days are deleted by themselves whenever the Dev opens the app (the rules allow nobody else, and
+   nothing newer). The extra hour covers a device clock that runs a little fast */
+async function cleanEntries(){if(!isDev())return;const A=FBX;try{const s=await A.getDocs(A.query(entCol(),A.where('ts','<',new Date(Date.now()-ENT_DAYS*864e5-36e5)),A.limit(400)));await Promise.all(s.docs.map(d=>A.deleteDoc(d.ref)));if(s.size===400)cleanEntries()}catch(e){}}
 /* connection status */
 let netT=0;
 function netUI(){connWatch();const el=$('net');clearTimeout(netT);if(!cloud()){el.hidden=true;return}
@@ -664,12 +691,12 @@ $('people').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   else{const p=(store.people||[]).find(x=>x.id===id);FBX.deleteDoc(mref(id)).then(()=>toast(k==='out'?`${(p&&p.nombre)||'Persona'} ya no tiene acceso`:'Solicitud rechazada')).catch(()=>toast('No se pudo.'));if(k==='no'&&p&&p.inv&&(store.invs||[]).some(i=>i.id===p.inv))FBX.deleteDoc(iref(p.inv)).catch(()=>{})}
   renderPeople()});
 /* side menu */
-const ICO={shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',pen:'<path d="M4 20h4L19.5 8.5a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',map:'<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',add:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>',up:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',inst:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>'};
+const ICO={clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',pen:'<path d="M4 20h4L19.5 8.5a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',map:'<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',add:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>',up:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',inst:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>'};
 const di=(k,ic,l,x='')=>`<button type="button" class="di" data-d="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[ic]}</svg>${l}${x}</button>`;
 let drPrev=null;
 function menuUI(){const dot=document.querySelector('.mdot');if(dot)dot.hidden=!(isAdmin()&&store.nPend);if(!$('drawer').hidden)renderDrawer()}
 function renderDrawer(){let h=di('map','map','Mapa de territorios');
-  if(isAdmin())h+=di('draw','pen','Dibujar territorio nuevo');if(isAdmin())h+=di('people','people','Personas',store.nPend?`<i class="badge" aria-label="${store.nPend} solicitudes">${store.nPend}</i>`:'')+di('invite','add','Invitar a alguien')+di('copia','shield','Copia de seguridad');
+  if(isAdmin())h+=di('draw','pen','Dibujar territorio nuevo');if(isAdmin())h+=di('people','people','Personas',store.nPend?`<i class="badge" aria-label="${store.nPend} solicitudes">${store.nPend}</i>`:'')+di('invite','add','Invitar a alguien')+di('copia','shield','Copia de seguridad');if(isDev())h+=di('reg','clock','Registro de entradas');
   if(!standalone&&instEv)h+=di('install','inst','Instalar la app');else if(!standalone&&isIOS)h+=`<p class="hint small" style="padding:8px 12px">Para tenerla como app: toca Compartir y luego «Agregar a inicio».</p>`;
   h+=di('settings','gear','Configuración');
   $('dlist').innerHTML=h;const u=store.user;
@@ -685,6 +712,7 @@ $('drawer').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if
   if(k==='people'||k==='invite'){drPrev=null;openPeople(k==='invite');return}
   if(k==='draw'){drPrev=null;closeDrawer();edStart(null);return}
   if(k==='copia'){drPrev=null;closeDrawer();openCopia();return}
+  if(k==='reg'){drPrev=null;closeDrawer();openReg();return}
   if(k==='install'){closeDrawer();doInstall();return}
   if(k==='settings'){drPrev=null;closeDrawer();openSettings();return}
   if(k==='logout'){drPrev=null;closeDrawer();logout()}});
@@ -1036,6 +1064,37 @@ addEventListener('keydown',e=>{if($('bk').hidden)return;const w=!$('bkw').hidden
  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(w)closeBkw();else closeCopia();return}
  if(e.key!=='Tab')return;const f=[...box.querySelectorAll('button:not([disabled])')];if(!f.length)return;const a=f[0],z=f[f.length-1];
  if(!box.contains(document.activeElement)){e.preventDefault();a.focus()}else if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}},true);
+/* the "Registro de entradas" panel (menu ☰, Dev only): who opened the app and when, by day or by person. It listens only
+   while it is open. Tapping someone with several visits shows every time */
+let rgUnsub=null,rgRows=null,rgErr=false,rgBy='dia',rgPrev=null;const rgOpen=new Set();
+function openReg(){if(!isDev())return;const A=FBX;rgPrev=document.activeElement;rgRows=null;rgErr=false;rgOpen.clear();const d=$('rg');d.hidden=false;
+ d.innerHTML=`<div class="bh"><h2 id="rgt">Registro de entradas</h2><button type="button" class="bx" data-rgclose aria-label="Cerrar">×</button></div><p class="sub">Solo el Dev lo ve. Cada entrada se borra a los ${ENT_DAYS} días.</p><div class="seg" role="group" aria-label="Ordenar"><button type="button" data-rgby="dia">Por día</button><button type="button" data-rgby="persona">Por persona</button></div><div id="rgl" tabindex="-1"></div>`;
+ renderReg();d.querySelector('[data-rgclose]').focus();
+ rgUnsub=A.onSnapshot(A.query(entCol(),A.where('ts','>',new Date(Date.now()-ENT_DAYS*864e5)),A.orderBy('ts','desc'),A.limit(3000)),s=>{
+  rgRows=s.docs.map(x=>{const o=x.data({serverTimestamps:'estimate'}),t=o.ts.toMillis();return{uid:o.uid,nombre:o.nombre,t:o.h&&o.h<t?o.h:t}}).sort((a,b)=>b.t-a.t);renderReg()},()=>{rgErr=true;renderReg()})}
+function closeReg(){const d=$('rg');if(!d||d.hidden)return;if(rgUnsub){rgUnsub();rgUnsub=null}d.hidden=true;d.innerHTML='';rgRows=null;const f=rgPrev&&document.contains(rgPrev)&&rgPrev.offsetParent?rgPrev:$('menu');rgPrev=null;if(f&&f.focus)f.focus()}
+function renderReg(){const el=$('rgl');if(!el)return;for(const b of $('rg').querySelectorAll('[data-rgby]'))b.setAttribute('aria-pressed',b.dataset.rgby===rgBy);
+ if(rgErr){el.innerHTML='<p class="vac">No se pudo leer el registro. Revisa tu conexión y vuelve a abrirlo.</p>';return}
+ if(!rgRows){el.innerHTML='<p class="vac" role="status">Cargando…</p>';return}
+ const z=x=>String(x).padStart(2,'0'),hm=t=>{const d=new Date(t);return z(d.getHours())+':'+z(d.getMinutes())},d0=t=>new Date(t).setHours(0,0,0,0),ago=t=>Math.round((d0(Date.now())-d0(t))/864e5),
+  sh=t=>{const d=new Date(t);return`${d.getDate()} ${MESES[d.getMonth()]}`},rel=t=>['Hoy','Ayer'][ago(t)]||sh(t),
+  lg=t=>{const w=new Date(t).toLocaleDateString('es-CL',{weekday:'long'}),r=['Hoy, ','Ayer, '][ago(t)];return(r?r+w:w[0].toUpperCase()+w.slice(1))+' '+sh(t)},
+  ppl=new Map((store.people||[]).map(p=>[p.id,p])),nm=(u,n)=>(ppl.get(u)||{}).nombre||n||'Sin nombre',ro=u=>{const p=ppl.get(u);return p?ROL[p.rol]||'':'Ya no es miembro'},
+  row=(k,n,sub,t,sm,hs,nv)=>{const r=`<span class="av" aria-hidden="true">${esc(n.trim()[0]||'?').toUpperCase()}</span><div class="n"><b>${esc(n)}</b><span>${sub}</span></div><div class="t">${t}${sm?`<small>${sm}</small>`:''}</div>`;
+   return hs.length>1?`<details data-k="${esc(k)}"${rgOpen.has(k)?' open':''}><summary class="r">${r}</summary><div class="hs">${hs.map(x=>`<span>${x}</span>`).join('')}</div></details>`:`<div class="r${nv?' nv':''}">${r}</div>`},
+  group=(rs,f)=>{const m=new Map();for(const r of rs){const k=f(r);m.has(k)?m.get(k).push(r):m.set(k,[r])}return m};
+ let h='';
+ if(rgBy==='dia'){if(!rgRows.length)h='<p class="vac">Todavía no hay entradas. Aparecerán aquí a medida que las personas abran Senda.</p>';
+  for(const[d,rs]of group(rgRows,r=>d0(r.t))){const by=group(rs,r=>r.uid);
+   h+=`<h3>${lg(d)}<span>${by.size} ${by.size===1?'persona':'personas'}</span></h3><div class="rc">${[...by].map(([u,x])=>row(d+u,nm(u,x[0].nombre),ro(u),hm(x[0].t),x.length>1?x.length+' entradas':'',x.map(y=>hm(y.t)))).join('')}</div>`}}
+ else{const by=group(rgRows,r=>r.uid),no=[...ppl.values()].filter(p=>p.rol!=='pendiente'&&!by.has(p.id)).sort((a,b)=>String(a.nombre).localeCompare(b.nombre)),n=by.size+no.length;
+  h=`<h3>${n} ${n===1?'persona':'personas'}<span>Última entrada</span></h3><div class="rc">${[...by].map(([u,x])=>row('p'+u,nm(u,x[0].nombre),`${ppl.has(u)?'':'Ya no es miembro · '}${x.length} ${x.length===1?'entrada':'entradas'}${ppl.has(u)?` en ${ENT_DAYS} días`:''}`,rel(x[0].t),hm(x[0].t),x.slice(0,60).map(y=>rel(y.t)+' '+hm(y.t)))).join('')}${no.map(p=>row('p'+p.id,p.nombre||'Sin nombre',ROL[p.rol]||'','Sin entradas','',[],1)).join('')}</div>`}
+ el.innerHTML=h}
+$('rg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('rgclose' in b.dataset)closeReg();else if(b.dataset.rgby){rgBy=b.dataset.rgby;renderReg();$('rgl').scrollTop=0}});
+$('rg').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)e.target.open?rgOpen.add(k):rgOpen.delete(k)},true);
+addEventListener('keydown',e=>{if($('rg').hidden)return;e.stopPropagation();if(e.key==='Escape'){e.preventDefault();closeReg();return}
+ if(e.key!=='Tab')return;const f=[...$('rg').querySelectorAll('button,summary')],a=f[0],z=f[f.length-1],c=document.activeElement;
+ if(!$('rg').contains(c)){e.preventDefault();a.focus()}else if(e.shiftKey&&c===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&c===z){e.preventDefault();a.focus()}},true);
 /* ---------- blocks: the original ones, or the ones an elder drew or changed (Firestore "manzanas", one doc per territory;
    its map "b" is keyed by block number, so a number can't appear twice in a territory) ---------- */
 function blocksOf(t){const o=store.mzs.get(t);if(!o)return MZ0.get(t)||[];
