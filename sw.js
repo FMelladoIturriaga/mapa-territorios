@@ -1,7 +1,7 @@
 // Service worker: guarda la app y el mapa en el teléfono para que abra rápido y funcione sin internet.
 // Al publicar una versión nueva, sube BUILD aquí, en index.html y en version.json (node dev/version.mjs lo hace).
 // Si cambian los archivos del mapa (*.json), sube también DATA.
-const BUILD = 41, APP = 'app-' + BUILD, DATA = 'datos-2', FONTS = 'fuentes', CALLES = 'calles';
+const BUILD = 42, APP = 'app-' + BUILD, DATA = 'datos-2', FONTS = 'fuentes', CALLES = 'calles';
 const APP_FILES = ['./', 'index.html', 'firebase-config.js', 'fb.js', 'maplibre-gl.js', 'maplibre-gl.css', 'clip.js', 'offset.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const DATA_FILES = ['glyphs.json', 'terr.json', 'fade.json', 'base.json', 'mz.json', 'bld.json'];
 
@@ -66,7 +66,11 @@ self.addEventListener('fetch', e => {
       return;
     }
     // Todo lo demás (mapa, librerías, íconos): la copia guardada, y si no está, internet.
+    // Al publicar una versión, la primera vez la página ya es la nueva y este service worker todavía es el anterior:
+    // si la página pide un archivo de otra versión (?v=), va a internet para no mezclar las dos.
+    const otra = url.searchParams.has('v') && +url.searchParams.get('v') !== BUILD;
     e.respondWith((async () => {
+      if (otra) try { const r = await fetch(req); if (r.ok) return r; } catch (err) { /* sin internet: la copia guardada */ }
       const hit = await caches.match(req, { ignoreSearch: true });
       if (hit) return hit;
       const r = await fetch(req);
