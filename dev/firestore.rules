@@ -105,6 +105,22 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // Registro de entradas: un documento cada vez que alguien abre la app. Cada aprobado anota solo la suya, con la hora
+      // del servidor ("h" = hora del teléfono, solo si entró sin internet). Solo el Dev lo lee; nadie cambia una entrada
+      // y solo se pueden borrar las de más de 30 días.
+      match /entradas/{id} {
+        allow read: if rol() == 'dev';
+        allow create: if aprobado()
+          && request.resource.data.keys().hasAll(['uid', 'nombre', 'ts'])
+          && request.resource.data.keys().hasOnly(['uid', 'nombre', 'ts', 'h'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.nombre == get(/databases/$(db)/documents/congregaciones/$(cid)/miembros/$(request.auth.uid)).data.get('nombre', '')
+          && request.resource.data.ts == request.time
+          && (!('h' in request.resource.data) || request.resource.data.h is int);
+        allow update: if false;
+        allow delete: if rol() == 'dev' && resource.data.ts < request.time - duration.value(30, 'd');
+      }
+
       // Un documento por territorio con todas sus marcas en el mapa "m".
       match /territorios/{t} {
         allow read: if aprobado();
