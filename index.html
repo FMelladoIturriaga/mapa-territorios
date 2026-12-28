@@ -510,7 +510,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=41;
+const LS='ocha-marcas-v1',BUILD=42;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -1069,12 +1069,13 @@ addEventListener('keydown',e=>{if($('bk').hidden)return;const w=!$('bkw').hidden
 let rgUnsub=null,rgRows=null,rgErr=false,rgBy='dia',rgPrev=null;const rgOpen=new Set();
 function openReg(){if(!isDev())return;const A=FBX;rgPrev=document.activeElement;rgRows=null;rgErr=false;rgOpen.clear();const d=$('rg');d.hidden=false;
  d.innerHTML=`<div class="bh"><h2 id="rgt">Registro de entradas</h2><button type="button" class="bx" data-rgclose aria-label="Cerrar">×</button></div><p class="sub">Solo el Dev lo ve. Cada entrada se borra a los ${ENT_DAYS} días.</p><div class="seg" role="group" aria-label="Ordenar"><button type="button" data-rgby="dia">Por día</button><button type="button" data-rgby="persona">Por persona</button></div><div id="rgl" tabindex="-1"></div>`;
- renderReg();d.querySelector('[data-rgclose]').focus();
+ if(!A.where)rgErr='Senda terminó de actualizarse. Ciérrala y vuelve a abrirla para ver el registro.';
+ renderReg();d.querySelector('[data-rgclose]').focus();if(rgErr)return;
  rgUnsub=A.onSnapshot(A.query(entCol(),A.where('ts','>',new Date(Date.now()-ENT_DAYS*864e5)),A.orderBy('ts','desc'),A.limit(3000)),s=>{
-  rgRows=s.docs.map(x=>{const o=x.data({serverTimestamps:'estimate'}),t=o.ts.toMillis();return{uid:o.uid,nombre:o.nombre,t:o.h&&o.h<t?o.h:t}}).sort((a,b)=>b.t-a.t);renderReg()},()=>{rgErr=true;renderReg()})}
+  rgRows=s.docs.map(x=>{const o=x.data({serverTimestamps:'estimate'}),t=o.ts.toMillis();return{uid:o.uid,nombre:o.nombre,t:o.h&&o.h<t?o.h:t}}).sort((a,b)=>b.t-a.t);renderReg()},()=>{rgErr='No se pudo leer el registro. Revisa tu conexión y vuelve a abrirlo.';renderReg()})}
 function closeReg(){const d=$('rg');if(!d||d.hidden)return;if(rgUnsub){rgUnsub();rgUnsub=null}d.hidden=true;d.innerHTML='';rgRows=null;const f=rgPrev&&document.contains(rgPrev)&&rgPrev.offsetParent?rgPrev:$('menu');rgPrev=null;if(f&&f.focus)f.focus()}
 function renderReg(){const el=$('rgl');if(!el)return;for(const b of $('rg').querySelectorAll('[data-rgby]'))b.setAttribute('aria-pressed',b.dataset.rgby===rgBy);
- if(rgErr){el.innerHTML='<p class="vac">No se pudo leer el registro. Revisa tu conexión y vuelve a abrirlo.</p>';return}
+ if(rgErr){el.innerHTML=`<p class="vac">${rgErr}</p>`;return}
  if(!rgRows){el.innerHTML='<p class="vac" role="status">Cargando…</p>';return}
  const z=x=>String(x).padStart(2,'0'),hm=t=>{const d=new Date(t);return z(d.getHours())+':'+z(d.getMinutes())},d0=t=>new Date(t).setHours(0,0,0,0),ago=t=>Math.round((d0(Date.now())-d0(t))/864e5),
   sh=t=>{const d=new Date(t);return`${d.getDate()} ${MESES[d.getMonth()]}`},rel=t=>['Hoy','Ayer'][ago(t)]||sh(t),
