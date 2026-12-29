@@ -126,6 +126,7 @@ python3 -m http.server 8000 --directory ..   # en otra terminal
 npm run test:e2e     # dos navegadores: login, aprobación, marcas en vivo, sin conexión, actualización
 npm run test:programa  # programa mensual con tres personas (todo inventado)
 npm run test:expulsado # expulsados, rechazados y quien no pidió acceso pueden volver a pedirlo
+npm run test:errores   # errores encontrados al revisar la app, uno por caso (se puede correr uno: node e2e-errores.mjs notas)
 ```
 
 En el computador, `http://localhost:8000/?emu=1` usa el emulador en vez del proyecto real.

@@ -596,7 +596,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=46;
+const LS='ocha-marcas-v1',BUILD=47;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -614,13 +614,18 @@ const isAdmin=()=>cloud()&&ADM.includes(store.role);
 const isDev=()=>cloud()&&store.role==='dev';
 const roOK=()=>{if(canEdit())return true;toast('Solo capitanes y ancianos pueden marcar.');return false};
 const terrOf=v=>{if(v.k==='b')return v.t;const p=[v.x,v.y];for(const t of Object.values(TT))if(inT(t.n,p))return t.n;return 0};
+/* where each mark is stored (one doc per territory). A point keeps the doc it was written in even if the borders change
+   later; working it out again from the new borders made it impossible to delete and duplicated it when edited */
+const src=new Map(),srcOf=(id,v)=>src.has(id)?src.get(id):[terrOf(v)];
 const tref=t=>FBX.doc(store.db,`congregaciones/${CID}/territorios/${t}`);
 const cloudErr=e=>{toast(e&&e.code==='permission-denied'?'No tienes permiso para marcar.':'No se pudo guardar. Revisa tu conexión.',3500)};
-function cloudSet(id,v){if(offAt)offMine.add(id);const t=terrOf(v),val={...v,por:(store.user&&store.user.displayName)||'',uid:store.user?store.user.uid:''};
+function cloudSet(id,v){if(offAt)offMine.add(id);const t=srcOf(id,v)[0],val={...v,por:(store.user&&store.user.displayName)||'',uid:store.user?store.user.uid:''};
   FBX.setDoc(tref(t),{m:{[id]:val}},{mergeFields:[new FBX.FieldPath('m',id)]}).catch(cloudErr)}
-function cloudDel(id,v){if(offAt)offMine.add(id);FBX.updateDoc(tref(terrOf(v)),new FBX.FieldPath('m',id),FBX.deleteField()).catch(cloudErr)}
+function cloudDel(id,v){if(offAt)offMine.add(id);for(const t of srcOf(id,v))FBX.updateDoc(tref(t),new FBX.FieldPath('m',id),FBX.deleteField()).catch(cloudErr);src.delete(id)}
 function persist(id){const v=store.m.get(id);if(cloud()){if(v)cloudSet(id,v)}else saveLocal()}
-function put(id,doc){if(!roOK()){render();return}const a=doc.k==='b'&&mkId(id);store.m.set(id,doc);if(cloud())cloudSet(id,doc);else saveLocal();changed();if(doc.k==='b'&&PG)PG.marcado(doc.t,a,doc)}
+/* true while marks only change their number (theirs or their territory's): nobody worked, so no round starts or ends */
+let mudanza=false;
+function put(id,doc){if(!roOK()){render();return}const a=doc.k==='b'&&mkId(id);store.m.set(id,doc);if(cloud())cloudSet(id,doc);else saveLocal();changed();if(doc.k==='b'&&PG&&!mudanza)PG.marcado(doc.t,a,doc)}
 function del(id){if(!roOK()){render();return}const v=store.m.get(id);store.m.delete(id);if(cloud()){if(v)cloudDel(id,v)}else saveLocal();changed()}
 /* gate: login / waiting for approval */
 const gate=$('gate'),gbody=$('gbody');
@@ -641,7 +646,7 @@ async function logout(){stopCloud();if(PG)PG.stop();store.role=null;store.m=new 
 function startTerr(){if(store.unsub.length)return;const A=FBX;
   store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/territorios`),{includeMetadataChanges:true},s=>{
     store.cache=s.metadata.fromCache;store.pend=s.metadata.hasPendingWrites;if(!store.cache)store.lastSync=Date.now();
-    if(s.docChanges().length||!store.loaded){store.loaded=true;const m=new Map();for(const d of s.docs){const o=d.data().m||{};for(const k in o)m.set(k,o[k])}store.m=m;changed()}
+    if(s.docChanges().length||!store.loaded){store.loaded=true;const m=new Map();src.clear();for(const d of s.docs){const o=d.data().m||{};for(const k in o){const w=m.get(k);if(!w){m.set(k,o[k]);src.set(k,[d.id])}else if((o[k].ts||0)>(w.ts||0)){m.set(k,o[k]);src.get(k).unshift(d.id)}else src.get(k).push(d.id)}}store.m=m;changed()}
     netUI();if(!store.cache&&canEdit()&&localM().size)migrate();document.dispatchEvent(new CustomEvent('terr-sync',{detail:{cache:store.cache,pend:store.pend,n:store.m.size}}))},e=>{if(e.code==='permission-denied')return;toast('Se perdió la conexión con la congregación.',3500)}));
   {let f1=true;store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/formas`),{includeMetadataChanges:true},s=>{store.fSrv=!s.metadata.fromCache;if(!f1&&!s.docChanges().length)return;f1=false;store.formas=new Map(s.docs.map(d=>[+d.id,d.data()]));applyShapes()},()=>{}))}
   store.unsub.push(A.onSnapshot(A.doc(store.db,`congregaciones/${CID}/copia/actual`),s=>{store.copia=s.exists()?s.data():null;setBase();if(!$('bk').hidden)renderCopia()},()=>{}));
@@ -660,8 +665,8 @@ function onMember(s){const k=s.exists()?JSON.stringify(s.data()):s.metadata.from
   const ok=['publicador','conductor','admin','dev'].includes(store.role);
   if(!ok){stopTerr();store.m=new Map();changed();showGate('pend');return}
   store.mode='cloud';if(was!==store.role||wasO!==store.org){stopTerr();applyRole()}
-  showGate(null);autoLoc();startTerr();logEntry();if(was!=='dev')cleanEntries();if(was&&was!==store.role&&ROL[was])toast(`Tu rol ahora es: ${ROL[store.role]}`,3500);if(ready)render()}
-function stopTerr(){closeReg();if(PG)PG.stop();for(const u of store.unsub)u();store.unsub=[];store.loaded=false;store.fSrv=store.mSrv=false;closeCopia();if(store.copia){store.copia=null;setBase()}if(store.formas.size||store.mzs.size){store.formas=new Map();store.mzs=new Map();applyShapes()}}
+  try{localStorage.removeItem(INVK)}catch(e){}showGate(null);autoLoc();startTerr();logEntry();if(was!=='dev')cleanEntries();if(was&&was!==store.role&&ROL[was])toast(`Tu rol ahora es: ${ROL[store.role]}`,3500);if(ready)render()}
+function stopTerr(){closeReg();if(!isAdmin()){$('people').hidden=true;edQuit()}if(PG)PG.stop();for(const u of store.unsub)u();store.unsub=[];store.loaded=false;store.fSrv=store.mSrv=false;closeCopia();if(store.copia){store.copia=null;setBase()}if(store.formas.size||store.mzs.size){store.formas=new Map();store.mzs=new Map();applyShapes()}}
 function applyRole(){document.body.classList.toggle('ro',!canEdit());$('addpin').hidden=!canEdit();menuUI()}
 function reqAccess(inv){const u=store.user;if(!u)return;const d={nombre:(u.displayName||u.email||'').slice(0,100),email:(u.email||'').slice(0,200),foto:(u.photoURL||'').slice(0,500),rol:'pendiente',desde:Date.now()};if(inv)d.inv=inv;
   showGate('wait');FBX.setDoc(FBX.doc(store.db,`congregaciones/${CID}/miembros/${u.uid}`),d).then(()=>{try{localStorage.removeItem(INVK)}catch(e){}}).catch(()=>{toast('No se pudo enviar la solicitud. Revisa tu conexión.',3500);showGate('ask')})}
@@ -674,7 +679,7 @@ async function initCloud(){if(!CFG.firebase)return;showGate('wait');
   A.getRedirectResult(store.auth).catch(()=>toast('No se pudo entrar. Intenta de nuevo.',3500));
   A.onSnapshot(A.doc(store.db,'config/app'),s=>{const v=s.exists()&&s.data().minBuild;if(v>BUILD)needUpd()},()=>{});
   A.onAuthStateChanged(store.auth,u=>{store.user=u;if(store.memUnsub){store.memUnsub();store.memUnsub=null}
-    if(!u){stopTerr();store.role=null;store.mode='local';store.m=new Map();changed();showGate('login');return}
+    if(!u){store.role=null;stopTerr();store.mode='local';store.m=new Map();changed();showGate('login');return}
     memKey=null;showGate('wait');store.memUnsub=A.onSnapshot(A.doc(store.db,`congregaciones/${CID}/miembros/${u.uid}`),{includeMetadataChanges:true},onMember,()=>showGate('pend'))})}
 /* registro de entradas: one document each time an approved person opens the app. Coming back within 30 minutes is still
    the same visit. The server sets the time; "h" is this device's clock, only for visits that start without internet */
@@ -743,7 +748,7 @@ const LVS=['publicador','conductor','admin'];
 const fmtDay=ts=>new Date(ts).toLocaleDateString('es-CL',{day:'numeric',month:'short'});
 const invLink=c=>location.origin+location.pathname+(CFG.emulador?'?emu=1&':'?')+'inv='+c;
 const lvSel=(attr,id,v,name)=>`<select ${attr}="${esc(id)}" aria-label="Nivel de ${esc(name)}">${LVS.map(k=>`<option value="${k}"${v===k?' selected':''}>${ROL[k]}</option>`).join('')}</select>`;
-let inv={open:false,lv:'publicador',made:null},arm=null,armT=0;
+let inv={open:false,lv:'publicador',made:null},arm=null,armT=0;const reqLv=new Map();
 function openPeople(newInv){closeDrawer();if(newInv&&!inv.made)inv.open=true;$('people').hidden=false;renderInv();renderPeople();if(newInv){const n=$('invname');if(n)n.focus()}else $('people').querySelector('[data-pclose]').focus()}
 function renderInv(){const el=$('pinv');
   if(inv.made){const m=inv.made;el.innerHTML=`<div class="ed"><h3>Invitación lista</h3><p class="hint">Envíale este enlace${m.nombre?' a '+esc(m.nombre):''}. Cuando entre con su cuenta de Google te llegará su solicitud con el nivel <b>${ROL[m.rol]}</b> ya elegido; solo tendrás que aceptarla.</p><input id="invlink" readonly value="${esc(invLink(m.id))}" aria-label="Enlace de invitación"><div class="row">${navigator.share?'<button type="button" class="dark" data-share>Compartir</button>':''}<button type="button" data-copy="${esc(m.id)}">Copiar enlace</button></div><button type="button" data-invdone>Listo</button></div>`;return}
@@ -753,7 +758,7 @@ function renderPeople(){const me=store.user&&store.user.uid,ps=(store.people||[]
   const req=ps.filter(p=>p.rol==='pendiente'),mem=ps.filter(p=>p.rol!=='pendiente'),used=new Set(req.map(p=>p.inv)),free=invs.filter(i=>!used.has(i.id)).sort((a,b)=>b.creada-a.creada);
   const armB=(k,id,l)=>arm===k+id?`<button type="button" class="danger" data-${k}="${esc(id)}">¿Seguro?</button>`:`<button type="button" class="danger" data-${k}="${esc(id)}">${l}</button>`;
   let h='';
-  if(req.length)h+=`<h3>Solicitudes (${req.length})</h3><ul class="pl">${req.map(p=>{const iv=p.inv&&invs.find(i=>i.id===p.inv);return`<li class="np"><div><b>${esc(p.nombre||'Sin nombre')}</b><span class="hint small">${esc(p.email||'')}</span><span class="hint small">${iv?`Invitación de ${esc(iv.por||'un anciano')} como ${ROL[iv.rol]}`:'Pidió acceso sin invitación'}</span></div><div class="acts">${lvSel('data-req',p.id,iv?iv.rol:'publicador',p.nombre||'')}<button type="button" class="dark" data-ok="${esc(p.id)}">Aceptar</button>${armB('no',p.id,'Rechazar')}</div></li>`}).join('')}</ul>`;
+  if(req.length)h+=`<h3>Solicitudes (${req.length})</h3><ul class="pl">${req.map(p=>{const iv=p.inv&&invs.find(i=>i.id===p.inv);return`<li class="np"><div><b>${esc(p.nombre||'Sin nombre')}</b><span class="hint small">${esc(p.email||'')}</span><span class="hint small">${iv?`Invitación de ${esc(iv.por||'un anciano')} como ${ROL[iv.rol]}`:'Pidió acceso sin invitación'}</span></div><div class="acts">${lvSel('data-req',p.id,reqLv.get(p.id)||(iv?iv.rol:'publicador'),p.nombre||'')}<button type="button" class="dark" data-ok="${esc(p.id)}">Aceptar</button>${armB('no',p.id,'Rechazar')}</div></li>`}).join('')}</ul>`;
   h+=`<h3>Miembros (${mem.length})</h3><ul class="pl">${mem.map(p=>`<li><div><b>${esc(p.nombre||'Sin nombre')}${p.id===me?' (tú)':''}</b><span class="hint small">${esc(p.email||'')}</span></div><div class="acts">${p.id===me||p.rol==='dev'?`<span class="hint small">${ROL[p.rol]||''}</span>`:lvSel('data-uid',p.id,p.rol,p.nombre||'')+armB('out',p.id,'Expulsar')}</div>${p.id!==me&&['publicador','conductor'].includes(p.rol)?`<label class="orgp"><input type="checkbox" data-org="${esc(p.id)}"${p.org===true?' checked':''}>Organiza el programa</label>`:''}</li>`).join('')||'<li class="hint">Todavía no hay miembros.</li>'}</ul>`;
   if(free.length)h+=`<h3>Invitaciones sin usar</h3><ul class="pl">${free.map(i=>`<li><div><b>${esc(i.nombre||'Sin nombre')}</b><span class="hint small">${ROL[i.rol]||''} · ${fmtDay(i.creada)}</span></div><div class="acts"><button type="button" data-copy="${esc(i.id)}">Copiar enlace</button>${armB('anular',i.id,'Anular')}</div></li>`).join('')}</ul>`;
   h+=`<p class="hint small">Publicador: ${NIV.publicador} Capitán: ${NIV.conductor} Anciano: ${NIV.admin} Expulsar quita el acceso al instante; para volver, la persona tiene que pedirlo de nuevo. «Organiza el programa» deja armar las salidas del mes sin ser anciano.</p>`;
@@ -761,6 +766,7 @@ function renderPeople(){const me=store.user&&store.user.uid,ps=(store.people||[]
 const mref=id=>FBX.doc(store.db,`congregaciones/${CID}/miembros/${id}`),iref=id=>FBX.doc(store.db,`congregaciones/${CID}/invitaciones/${id}`);
 const copyLink=async c=>{const l=invLink(c);try{await navigator.clipboard.writeText(l);toast('Enlace copiado')}catch(e){const i=$('invlink');if(i){i.select();toast('Mantén presionado el enlace para copiarlo')}}};
 $('people').addEventListener('change',e=>{const o=e.target.closest('[data-org]');if(o){FBX.updateDoc(mref(o.dataset.org),{org:o.checked}).then(()=>toast(o.checked?'Ahora puede organizar el programa.':'Ya no organiza el programa.')).catch(()=>{o.checked=!o.checked;toast('No se pudo cambiar.')});return}
+  const rq=e.target.closest('select[data-req]');if(rq){reqLv.set(rq.dataset.req,rq.value);return}
   const s=e.target.closest('select[data-uid]');if(!s)return;FBX.updateDoc(mref(s.dataset.uid),{rol:s.value}).then(()=>toast(`Nivel cambiado a ${ROL[s.value]}`)).catch(()=>toast('No se pudo cambiar el nivel.'))});
 $('people').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('people').hidden=true;$('menu').focus()}});
 $('people').addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target.id==='people')$('people').hidden=true;return}const d=b.dataset;
@@ -774,7 +780,7 @@ $('people').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if('share' in d&&inv.made){navigator.share({title:'Senda',text:`Te invito a Senda, el mapa de territorios de la congregación Ochagavía. Entra con tu cuenta de Google:`,url:invLink(inv.made.id)}).catch(()=>{});return}
   if(d.copy){copyLink(d.copy);return}
   if('invdone' in d){inv.made=null;renderInv();return}
-  if(d.ok){const p=(store.people||[]).find(x=>x.id===d.ok),sel=$('plists').querySelector(`select[data-req="${CSS.escape(d.ok)}"]`),lv=sel?sel.value:'publicador';
+  if(d.ok){reqLv.delete(d.ok);const p=(store.people||[]).find(x=>x.id===d.ok),sel=$('plists').querySelector(`select[data-req="${CSS.escape(d.ok)}"]`),lv=sel?sel.value:'publicador';
     FBX.updateDoc(mref(d.ok),{rol:lv}).then(()=>toast(`${(p&&p.nombre)||'Persona'} entró como ${ROL[lv]}`)).catch(()=>toast('No se pudo aceptar.'));if(p&&p.inv&&(store.invs||[]).some(i=>i.id===p.inv))FBX.deleteDoc(iref(p.inv)).catch(()=>{});return}
   const k=d.no?'no':d.out?'out':d.anular?'anular':null;if(!k)return;const id=d[k];
   if(arm!==k+id){arm=k+id;clearTimeout(armT);armT=setTimeout(()=>{arm=null;renderPeople()},3000);renderPeople();return}arm=null;clearTimeout(armT);
@@ -797,7 +803,7 @@ function openDrawer(){drPrev=document.activeElement;renderDrawer();$('scrim').hi
 function closeDrawer(){if($('drawer').hidden)return;$('drawer').hidden=true;$('scrim').hidden=true;$('menu').setAttribute('aria-expanded','false');if(drPrev&&drPrev.focus&&document.contains(drPrev))drPrev.focus();drPrev=null}
 $('menu').addEventListener('click',()=>$('drawer').hidden?openDrawer():closeDrawer());
 $('scrim').addEventListener('click',closeDrawer);
-$('drawer').addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();return}if(e.key!=='Tab')return;const f=[...$('drawer').querySelectorAll('button')];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
+$('drawer').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeDrawer();return}if(e.key!=='Tab')return;const f=[...$('drawer').querySelectorAll('button')];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
 $('drawer').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const k=b.dataset.d;
   if(k==='map'){closeDrawer();if(cur||selPin){selPin=null;reset()}return}
   if(k==='prog'){drPrev=null;closeDrawer();PG.abre();return}
@@ -869,7 +875,7 @@ const FIL={all:'Todos',pend:'Con pendientes',old:'Sin trabajar +30 días',done:'
 const passF=t=>{const s=stats(t);if(filt==='pend')return s.done<s.total;if(filt==='done')return s.total&&s.done===s.total;if(filt==='old')return daysAgo(s.last)>30;return true};
 function bar(s){const d=s.total?s.done/s.total*100:0,h=s.total?s.half/s.total*100:0;return`<span class="bar" aria-hidden="true"><i style="width:${d}%"></i><b style="width:${h}%"></b></span>`}
 function mzSel(){if(ready&&map.getLayer('mz-sel'))map.setFilter('mz-sel',['all',['==',['get','t'],cur||-1],['==',['get','n'],selBlock||-1]])}
-function render(){render0();capUI();if(addrCand&&!selPin)body.insertAdjacentHTML('afterbegin',`<div class="cand"><div><b>${esc(addrCand.label)}</b><span class="hint small">${addrCand.t?`Territorio ${addrCand.t}`:'Fuera de los territorios'}</span></div><button type="button" class="nopbtn" data-nopass>Marcar NO PASAR</button></div>`)}
+function render(){if(apretado(body)){alSoltar.add(render);return}render0();capUI();if(addrCand&&!selPin)body.insertAdjacentHTML('afterbegin',`<div class="cand"><div><b>${esc(addrCand.label)}</b><span class="hint small">${addrCand.t?`Territorio ${addrCand.t}`:'Fuera de los territorios'}</span></div><button type="button" class="nopbtn" data-nopass>Marcar NO PASAR</button></div>`)}
 function render0(){mzSel();
  if(selPin&&store.m.get(selPin))return renderPin();
  if(cur)return renderTerr();
@@ -945,9 +951,26 @@ body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
  else if('delpin' in b.dataset){if(delArm!==2){delArm=2;b.textContent='¿Seguro? Borrar';setTimeout(()=>{if(delArm===2){delArm=0;b.textContent='Borrar punto'}},3000);return}delArm=0;const id=selPin;selPin=null;del(id);toast('Punto borrado')}
 });
 body.addEventListener('change',e=>{if(e.target.id==='bd'&&selBlock){const id=`b-${cur}-${selBlock}`,m=mkId(id)||{st:'done'};put(id,{k:'b',t:cur,n:selBlock,st:m.st==='todo'?'done':m.st,d:e.target.value,note:m.note||'',ts:Date.now()})}});
-let noteT=0;
-body.addEventListener('input',e=>{const el=e.target;if(el.id==='bnote'&&selBlock){clearTimeout(noteT);const t=cur,n=selBlock;noteT=setTimeout(()=>{const id=`b-${t}-${n}`,m=store.m.get(id)||{st:'todo',d:''};const v=el.value.trim();if(!v&&m.st==='todo')del(id);else{store.m.set(id,{k:'b',t,n,st:m.st||'todo',d:m.d||'',note:v,ts:Date.now()});persist(id)}},700)}
- if((el.id==='pnote'||el.id==='paddr')&&selPin){clearTimeout(noteT);const id=selPin,fld=el.id==='pnote'?'note':'addr';noteT=setTimeout(()=>{const v=store.m.get(id);if(!v)return;store.m.set(id,{...v,[fld]:el.value.trim(),ts:Date.now()});if(fld==='addr'&&ready)map.getSource('pins').setData(pinsFC());persist(id)},700)}});
+/* what is being pressed right now: redrawing a panel between pressing and letting go swaps the button under the finger and the
+   tap is lost, so that panel is redrawn on release */
+let prs=null;const alSoltar=new Set(),apretado=el=>!!prs&&el.contains(prs);
+addEventListener('pointerdown',e=>{prs=e.target},true);
+for(const k of['pointerup','pointercancel'])addEventListener(k,()=>{prs=null;setTimeout(()=>{if(prs)return;const f=[...alSoltar];alSoltar.clear();for(const x of f)x()})},true);
+/* dates and times typed with a keyboard change with every digit (10:2 is already 10:02, and the year goes 0002, 0020…): they
+   count when the field is left or with Enter. In the computer's clock list, hour and minutes are two clicks: wait for both */
+{const es=t=>t.matches&&t.matches('input[type=date],input[type=time]'),da=t=>{clearTimeout(+t.dataset.esp);delete t.dataset.esp;delete t.dataset.tec;t.dataset.va=1;t.dispatchEvent(new Event('change',{bubbles:true}));delete t.dataset.va},pc=matchMedia('(pointer:fine)');
+ addEventListener('keydown',e=>{const t=e.target;if(!es(t))return;if(e.key==='Enter'){if(t.dataset.tec)da(t)}else if(/^\d$|^Arrow|^Backspace$|^Delete$|^[aApP]$/.test(e.key))t.dataset.tec=1},true);
+ addEventListener('change',e=>{const t=e.target;if(!es(t)||t.dataset.va)return;if(t.dataset.tec)e.stopPropagation();else if(t.type==='time'&&pc.matches){e.stopPropagation();clearTimeout(+t.dataset.esp);t.dataset.esp=setTimeout(()=>{if(t.isConnected)da(t)},1500)}},true);
+ addEventListener('focusout',e=>{const t=e.target;if(es(t)&&(t.dataset.tec||t.dataset.esp))da(t)},true)}
+/* typed text is saved a moment after the last key. Each field waits on its own (one shared wait lost the first text when
+   the next field was typed right away), and nothing stays waiting when a button is tapped or the app goes to the background */
+const typed=new Map();
+const later=(k,f)=>{const o=typed.get(k);if(o)clearTimeout(o.t);const run=()=>{typed.delete(k);f()};typed.set(k,{t:setTimeout(run,700),run})};
+const saveTyped=()=>{for(const o of[...typed.values()]){clearTimeout(o.t);o.run()}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveTyped()});addEventListener('pagehide',saveTyped);
+document.addEventListener('click',e=>{if(typed.size&&e.target.closest('button'))saveTyped()},true);
+body.addEventListener('input',e=>{const el=e.target;if(el.id==='bnote'&&selBlock){const t=cur,n=selBlock;later(`b-${t}-${n}`,()=>{const id=`b-${t}-${n}`,m=store.m.get(id)||{st:'todo',d:''};const v=el.value.trim();if(!v&&m.st==='todo')del(id);else{store.m.set(id,{k:'b',t,n,st:m.st||'todo',d:m.d||'',note:v,ts:Date.now()});persist(id)}})}
+ if((el.id==='pnote'||el.id==='paddr')&&selPin){const id=selPin,fld=el.id==='pnote'?'note':'addr';later(id+fld,()=>{const v=store.m.get(id);if(!v)return;store.m.set(id,{...v,[fld]:el.value.trim(),ts:Date.now()});if(fld==='addr'&&ready)map.getSource('pins').setData(pinsFC());persist(id)})}});
 /* ---------- the chosen block: a capsule floating over the map, so the block stays in sight while it is marked ---------- */
 var SIC={todo:'<circle cx="12" cy="12" r="9"/>',half:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',done:'<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
  cal:'<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',r:'<path d="M9 18l6-6-6-6"/>'};
@@ -959,7 +982,7 @@ function capUI(){const c=$('mzcap'),on=!!(selBlock&&cur&&TT[cur]&&!ED&&!selPin);
  const bl=TT[cur].bl,i=bl.indexOf(selBlock),m=mark(cur,selBlock)||{},v=m.st||'todo';
  const key=JSON.stringify([cur,selBlock,v,m.d||'',m.note||'',m.por||'',noteOpen,canEdit(),bl.length]);
  /* typing a note re-renders nothing: the field keeps its focus and caret */
- if(key===capKey&&!c.hidden)return;if(c.contains(document.activeElement)&&document.activeElement.id==='bnote'&&noteOpen&&!c.hidden){capKey=key;return}
+ if(key===capKey&&!c.hidden)return;if(!c.hidden&&apretado(c)){alSoltar.add(capUI);return}if(c.contains(document.activeElement)&&document.activeElement.id==='bnote'&&noteOpen&&!c.hidden){capKey=key;return}
  capKey=key;const was=c.hidden;
  const head=`<div class="r1"><button type="button" class="ib" data-bstep="-1" aria-label="Manzana anterior"${bl.length<2?' disabled':''}>${eic('back',20)}</button><b>Manzana ${selBlock}<small>${m.por&&v!=='todo'?`Marcó ${esc(m.por)}`:`Territorio ${cur} · ${i+1} de ${bl.length}`}</small></b><button type="button" class="ib" data-bstep="1" aria-label="Manzana siguiente"${bl.length<2?' disabled':''}>${sic('r',20)}</button><button type="button" class="ib" data-bclose aria-label="Cerrar">${eic('x',18)}</button></div>`;
  if(!canEdit()){c.innerHTML=head+`<div class="ro"><p class="stl">${sic(v,22)}${ST[v]}${m.d&&v!=='todo'?` · ${dayLbl(m.d)}`:''}</p>${m.note?`<p class="hint">${esc(m.note)}</p>`:''}</div>`}
@@ -984,9 +1007,10 @@ $('mzcap').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  else if('bnote' in b.dataset){noteOpen=!noteOpen;capKey='';capUI()}});
 /* a tap on the date opens the phone's own calendar; on a computer it opens the browser's */
 $('mzcap').addEventListener('click',e=>{const i=e.target.closest('#bd');if(i&&i.showPicker)try{i.showPicker()}catch(_){}});
-$('mzcap').addEventListener('change',e=>{if(e.target.id==='bd'&&selBlock&&e.target.value){const id=`b-${cur}-${selBlock}`,m=mkId(id)||{st:'done'};put(id,{k:'b',t:cur,n:selBlock,st:m.st==='todo'?'done':m.st,d:e.target.value,note:m.note||'',ts:Date.now()})}});
-$('mzcap').addEventListener('input',e=>{const el=e.target;if(el.id!=='bnote'||!selBlock)return;clearTimeout(noteT);const t=cur,n=selBlock;
- noteT=setTimeout(()=>{const id=`b-${t}-${n}`,m=store.m.get(id)||{st:'todo',d:''};const v=el.value.trim();if(!v&&m.st==='todo')del(id);else{store.m.set(id,{k:'b',t,n,st:m.st||'todo',d:m.d||'',note:v,ts:Date.now()});persist(id)}},700)});
+$('mzcap').addEventListener('change',e=>{/* only a real date, today at the latest (typing skips the limit of the calendar) */
+ if(e.target.id==='bd'&&selBlock&&e.target.value>='2000'&&e.target.value<=today()){const id=`b-${cur}-${selBlock}`,m=mkId(id)||{st:'done'};put(id,{k:'b',t:cur,n:selBlock,st:m.st==='todo'?'done':m.st,d:e.target.value,note:m.note||'',ts:Date.now()})}});
+$('mzcap').addEventListener('input',e=>{const el=e.target;if(el.id!=='bnote'||!selBlock)return;const t=cur,n=selBlock;
+ later(`b-${t}-${n}`,()=>{const id=`b-${t}-${n}`,m=store.m.get(id)||{st:'todo',d:''};const v=el.value.trim();if(!v&&m.st==='todo')del(id);else{store.m.set(id,{k:'b',t,n,st:m.st||'todo',d:m.d||'',note:v,ts:Date.now()});persist(id)}})});
 $('mzcap').addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.id==='bnote'){e.stopPropagation();noteOpen=false;capKey='';capUI();const b=$('mzcap').querySelector('[data-bnote]');if(b)b.focus()}});
 /* «Marcar todo completo» and «Reiniciar» live in the ⋯ next to «Manzanas» (Reiniciar asks for a second tap) */
 function mzMore(){let arm=0;
@@ -1080,7 +1104,7 @@ function applyShapes(){if(!ORIG)return;const F=store.formas||new Map();
  D.terr.terr={type:'FeatureCollection',features:terr};D.terr.tl={type:'FeatureCollection',features:tl};
  blocksAll();
  D.fade.all=wide?mkFade({type:'Polygon',coordinates:[hull(terr.flatMap(t=>partsOf(t.geometry).flatMap(p=>p[0])))]}):FADE0.all;
- buildIndex();if(ready){map.getSource('terr').setData(D.terr.terr);map.getSource('tl').setData(D.terr.tl);afterShapes()}if(ready)changed();else if(body)render()}
+ buildIndex();if(ready){map.getSource('terr').setData(D.terr.terr);map.getSource('tl').setData(D.terr.tl);redrawNums();afterShapes()}if(ready)changed();else if(body)render()}
 /* ---------- the backup ("copia de seguridad"): one Firestore doc with every border and block as they looked when an
    elder saved it. When there is one it is Senda's base instead of the PDF map: changes in "formas"/"manzanas" go on top of
    it, and "back to the original" means back to the backup ---------- */
@@ -1242,8 +1266,8 @@ function renumTerr(n,m,d){const bl=blocksOf(n),mk=marksOf(n),pins=pinsOf(n);
  store.mzs.set(m,z);FBX.setDoc(fdoc('manzanas',m),z).catch(fsErr);
  if(ORIG[n]){const x={g:'',c:d.c,r:d.r,s:'',por:d.por,ts:d.ts};store.formas.set(n,x);FBX.setDoc(fdoc('formas',n),x).catch(fsErr)}else{store.formas.delete(n);FBX.deleteDoc(fdoc('formas',n)).catch(fsErr)}
  if(store.mzs.has(n)){store.mzs.delete(n);FBX.deleteDoc(fdoc('manzanas',n)).catch(()=>{})}
- applyShapes();
- for(const[id,v]of mk){del(id);put(`b-${m}-${v.n}`,{...v,t:m,ts:Date.now()})}
+ applyShapes();if(PG)PG.renumera(n,m);
+ mudanza=true;for(const[id,v]of mk){del(id);put(`b-${m}-${v.n}`,{...v,t:m,ts:Date.now()})}mudanza=false;
  for(const[id,v]of pins)put(id,{...v,ts:Date.now()})}
 /* ---------- search ---------- */
 let SI=null;
@@ -1263,7 +1287,7 @@ function interp(k,N){if(!(N>0))return null;const all=SI.hn.filter(a=>a.ks===k).m
 function search(){const raw=q.value.trim();$('qx').hidden=!raw;if(!raw){res.hidden=true;results=[];return}
  const v=norm(raw);results=[];
  const num=(v.match(/\d+/)||[''])[0],words=v.replace(/\d+/g,'').replace(/[#,]/g,' ').trim();
- if(/^\d{1,2}$/.test(v)&&TT[+v])results.push({k:'t',label:`Territorio ${+v}`,sub:'Abrir territorio',n:+v});
+ if(/^\d{1,3}$/.test(v)&&TT[+v])results.push({k:'t',label:`Territorio ${+v}`,sub:'Abrir territorio',n:+v});
  if(words){for(const[k,e]of SI.streets)if(k.includes(words)&&results.length<9){if(num){const ex=SI.hn.filter(a=>a.ks===k&&a.h===num);if(!ex.length){const ip=interp(k,+num);if(ip)results.push({k:'a',label:`${e.n} ${num}`,sub:`Ubicación aproximada · ${(t=>t?`Territorio ${t}`:'Fuera de los territorios')(terrAt(ip))}`,p:ip})}const hs=ex.concat(SI.hn.filter(a=>a.ks.includes(words)&&a.h.startsWith(num)&&a.h!==num)).slice(0,5);for(const a of hs)results.push({k:'a',label:`${a.s} ${a.h}`,sub:(t=>t?`Territorio ${t}`:'Fuera de los territorios')(terrAt(a.p)),p:a.p})}
    else results.push({k:'s',label:e.n,sub:e.ts.size?`Territorio${e.ts.size>1?'s':''} ${[...e.ts].sort((a,b)=>a-b).join(', ')}`:'Fuera de los territorios',e})}}
  const seen=new Set();results=results.filter(r=>{const id=r.k+r.label;if(seen.has(id))return false;seen.add(id);return true}).slice(0,8);
@@ -1324,8 +1348,9 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
    maxBounds:[[A[0]-.07,A[1]-.06],[A[2]+.07,A[3]+.06]],dragRotate:false,pitchWithRotate:false,touchPitch:false,keyboard:true,fadeDuration:200});
  map.touchZoomRotate.disableRotation();
  if(CFG.emulador){window.__map=map;window.__TT=TT}
- const addImgs=force=>{const one=(id,fill,stroke)=>{if(force&&map.hasImage(id))map.removeImage(id);if(!map.hasImage(id)){const b=boxImage(fill,stroke);map.addImage(id,b.img,b.opt)}};
-   for(const t of Object.values(TT))one('bn-'+t.n,P.box,P.tl||(P.sun?sunCol(t):isDark()?t.c:t.r));one('bn-done',P.done,P.dones);if(!map.hasImage('arrow')){const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');x.translate(36,36);x.beginPath();x.moveTo(0,-26);x.lineTo(19,22);x.lineTo(0,12);x.lineTo(-19,22);x.closePath();x.lineJoin='round';x.lineWidth=8;x.strokeStyle='#0d0d0e';x.stroke();x.fillStyle='#ffffff';x.fill();map.addImage('arrow',x.getImageData(0,0,72,72),{pixelRatio:2})}if(force&&map.hasImage('beam'))map.removeImage('beam');if(!map.hasImage('beam')){const bc=P.beam||'66,135,245';const S=2,R=64*S,c=document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d');const g=x.createRadialGradient(R,R,0,R,R,R);g.addColorStop(0,`rgba(${bc},.85)`);g.addColorStop(.6,`rgba(${bc},.35)`);g.addColorStop(1,`rgba(${bc},0)`);x.fillStyle=g;x.beginPath();x.moveTo(R,R);x.arc(R,R,R,-Math.PI/2-.55,-Math.PI/2+.55);x.closePath();x.fill();map.addImage('beam',x.getImageData(0,0,R*2,R*2),{pixelRatio:S})}one('bn-half',P.half,P.halfs)};
+ const imgC={},addImgs=force=>{const one=(id,fill,stroke)=>{if(force&&map.hasImage(id))map.removeImage(id);if(!map.hasImage(id)){const b=boxImage(fill,stroke);map.addImage(id,b.img,b.opt)}};
+   for(const t of Object.values(TT)){const c=P.tl||(P.sun?sunCol(t):isDark()?t.c:t.r),id='bn-'+t.n;if(imgC[id]&&imgC[id]!==c&&map.hasImage(id))map.removeImage(id);imgC[id]=c;one(id,P.box,c)}one('bn-done',P.done,P.dones);if(!map.hasImage('arrow')){const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');x.translate(36,36);x.beginPath();x.moveTo(0,-26);x.lineTo(19,22);x.lineTo(0,12);x.lineTo(-19,22);x.closePath();x.lineJoin='round';x.lineWidth=8;x.strokeStyle='#0d0d0e';x.stroke();x.fillStyle='#ffffff';x.fill();map.addImage('arrow',x.getImageData(0,0,72,72),{pixelRatio:2})}if(force&&map.hasImage('beam'))map.removeImage('beam');if(!map.hasImage('beam')){const bc=P.beam||'66,135,245';const S=2,R=64*S,c=document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d');const g=x.createRadialGradient(R,R,0,R,R,R);g.addColorStop(0,`rgba(${bc},.85)`);g.addColorStop(.6,`rgba(${bc},.35)`);g.addColorStop(1,`rgba(${bc},0)`);x.fillStyle=g;x.beginPath();x.moveTo(R,R);x.arc(R,R,R,-Math.PI/2-.55,-Math.PI/2+.55);x.closePath();x.fill();map.addImage('beam',x.getImageData(0,0,R*2,R*2),{pixelRatio:S})}one('bn-half',P.half,P.halfs)};
+ redrawNums=()=>addImgs();
  map.on('styleimagemissing',e=>{if(e.id.startsWith('bn-'))addImgs()});
  /* the map is usable as soon as its own data is in: a slow connection for the street tiles never holds the loading screen */
  const onLoad=()=>{if(ready)return;addImgs();ready=true;
@@ -1670,6 +1695,7 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
    if(!ED.closed){const L=ED.parts[ED.parts.length-1];if(L.length>=3){dirty();ED.closed=true}else if(ED.parts.length>1&&!L.length){ED.parts.pop();ED.closed=true}else if(b.o==null&&ED.parts.length===1&&!L.length){ED.blocks.splice(ED.i,1)}else{toast(ED.parts.length>1?'Termina el pedazo (al menos 3 esquinas) o toca Deshacer.':'Termina la forma (al menos 3 esquinas) o borra la manzana.');return false}}
    selectBlock(-1);return true};
   function finish(n){end();if(n&&TT[n]){cur=null;focus(n)}else{refreshSel();setFade('all');render()}}
+  edQuit=function(){if(ED)finish(ED.n)};
   afterShapes=function(){if(ED){filters();if(ED.n&&!TT[ED.n]){toast('Otro anciano borró este territorio.',3500);finish(null)}return}
    if(cur&&!TT[cur]){reset();return}
    refreshSel();map.getSource('fade').setData(fc(D.fade[cur?String(cur):'all']||[]));if(cur){map.getSource('sel').setData(selData(cur));if(drawP>=1)breathe(true)}};
@@ -1689,7 +1715,7 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
    const g=geomOf(parts);
    const t=TT[n],c=ED.isNew?ED.cols[ED.col]:[t.c,t.r];
    const d={g:gText(g,!ED.isNew&&t.lp&&inGeom(g,t.lp)?t.lp:null),c:c[0],r:c[1],s:ED.isNew?ED.st.trim().slice(0,600):(t.s||''),por:((store.user&&store.user.displayName)||'').slice(0,100),ts:Date.now()};
-   const isNew=ED.isNew;store.formas.set(n,d);
+   const isNew=ED.isNew;store.formas.set(n,d);if(isNew&&PG)PG.nuevo(n);
    if(isNew&&ORIG[n]){const z={b:{},por:d.por,ts:d.ts};store.mzs.set(n,z);FBX.setDoc(fdoc('manzanas',n),z).catch(saveErr)}
    FBX.setDoc(FBX.doc(store.db,`congregaciones/${CID}/formas/${n}`),d).catch(saveErr);
    end();applyShapes();finish(n);toast(isNew?`Territorio ${n} creado. Para agregar sus manzanas toca «Editar».`:`Bordes del territorio ${n} guardados. Ya los ven todos.`,isNew?5000:3500)}
@@ -1715,8 +1741,8 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
    store.mzs.set(t,d);FBX.setDoc(FBX.doc(store.db,`congregaciones/${CID}/manzanas/${t}`),d).catch(saveErr);
    end();applyShapes();
    const fin=new Set(moves.map(m=>m[1]));
-   for(const[o,n]of moves){const want=o!=null?old.get(o):null,id=`b-${t}-${n}`,have=store.m.get(id);
-    if(want){if(o!==n)put(id,{...want,n,ts:Date.now()})}else if(have)del(id)}
+   mudanza=true;for(const[o,n]of moves){const want=o!=null?old.get(o):null,id=`b-${t}-${n}`,have=store.m.get(id);
+    if(want){if(o!==n)put(id,{...want,n,ts:Date.now()})}else if(have)del(id)}mudanza=false;
    for(const[o]of old)if(!fin.has(o)&&store.m.get(`b-${t}-${o}`))del(`b-${t}-${o}`);
    finish(t);toast(fd?`Territorio ${t} guardado. Ya lo ven todos.`:`Manzanas del territorio ${t} guardadas. Ya las ven todos.`,3500)}
   /* with the wand on, a tap inside a block redraws it from the streets; a tap where there is none makes a new one */
@@ -1794,7 +1820,7 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
   const tabOut=()=>{if(!ED.hist.length){finish(ED.n);return}
    openActs('¿Guardar los cambios?',`Hiciste cambios en el territorio ${ED.n}.`,[{attr:'data-tabsave',ic:'check',label:'Guardar cambios'},{attr:'data-tabstay',ic:'pen',label:'Seguir editando'},{attr:'data-tabquit',ic:'x',label:'Salir sin guardar',sub:'Se pierden los cambios',red:true,sep:true}],
     b=>{closeActs();if(!ED)return;if('tabsave' in b.dataset){const sv=$('edbar').querySelector('[data-edsave]');if(sv)edAct(sv)}else if('tabquit' in b.dataset)finish(ED.n)})};
-  document.addEventListener('keydown',e=>{if(e.key!=='Tab'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!$('acts').hidden||!$('drawer').hidden||!$('locw').hidden||!$('bk').hidden||PG&&PG.abierto())return;
+  document.addEventListener('keydown',e=>{if(e.key!=='Tab'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!$('acts').hidden||!gate.hidden||!$('drawer').hidden||!$('people').hidden||!$('offdlg').hidden||!$('upd').hidden||!$('locw').hidden||!$('bk').hidden||PG&&PG.abierto())return;
    if(ED){e.preventDefault();tabOut()}else if(cur&&document.querySelector('[data-edmenu]')){e.preventDefault();mzStart(cur)}});
   /* Delete or Backspace takes the chosen points away (not while typing in a field) */
   document.addEventListener('keydown',e=>{if(!ED||!ED.ms||(e.key!=='Delete'&&e.key!=='Backspace')||/INPUT|TEXTAREA/.test(e.target.tagName)||!$('acts').hidden)return;e.preventDefault();delMs()});
@@ -1878,7 +1904,8 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
         if(!near||moved||cur||ED||selBlock||pinMode){lastT=t;return}follow=true;setBtn()}
       toast(t?`Estás en el territorio ${t}`:'Estás fuera de los territorios');map.flyTo({center:last,zoom:Math.max(map.getZoom(),17),offset:poff(),duration:reduce?0:900})}
     else if(follow)map.easeTo({center:last,offset:poff(),duration:reduce?0:600});
-    if(t&&t!==lastT&&!first&&lastT)toast(`Entraste al territorio ${t}`);lastT=t};
+    /* the street between two territories belongs to neither: it must not make Senda forget the last one */
+    if(t){if(lastT&&t!==lastT)toast(`Entraste al territorio ${t}`);lastT=t}};
   const onErr=e=>{const a=auto;if(e.code===1){stop();if(a){if(perm!=='granted')setPref('0');return}setPref('0');if(tries){tries=0;locHelp()}else toast('Sin permiso de ubicación. Toca el botón de ubicación cuando quieras activarla.',4500)}else if(!last&&!a)toast('Buscando señal de GPS… Revisa que la ubicación del teléfono esté encendida.',4000)};
   const stop=()=>{if(!auto)toastEl.hidden=true;stopCompass();if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;follow=false;first=true;auto=false;last=null;lastT=0;meFC={type:'FeatureCollection',features:[]};map.getSource('me').setData(meFC);setBtn()};
   const start=quiet=>{if(watch!==null)return;auto=quiet;first=true;follow=!quiet;startCompass();
@@ -1908,7 +1935,9 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
   map.on('dragstart',()=>{if(follow){follow=false;setBtn()}});
   if(!reduce)anim(1e9,()=>{if(meFC.features.length){meHalo=.12+.14*(1+Math.sin(performance.now()/450))/2;map.setPaintProperty('me-halo','circle-opacity',meHalo)}});}
  const step=d=>{if(!cur||ED)return;const n=nextT(d);const h=d>0?$('hr'):$('hl');h.classList.add('on');setTimeout(()=>h.classList.remove('on'),420);focus(n)};
- document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(ED||!$('acts').hidden||!$('people').hidden||!$('offdlg').hidden||!$('locw').hidden||!$('bk').hidden)return;if(e.key==='Escape'){if(pinMode)setPinMode(false);else if(selBlock){selBlock=null;render()}else if(cur)reset()}else if(cur&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();e.stopPropagation();if(selBlock)stepBlock(e.key==='ArrowRight'?1:-1);else step(e.key==='ArrowRight'?1:-1)}},true);
+ /* a list that is redrawn while open loses the focus: Escape still closes the menu or Personas, not what is behind */
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&gate.hidden&&$('offdlg').hidden&&$('upd').hidden&&$('acts').hidden){if(!$('drawer').hidden){closeDrawer();return}if(!$('people').hidden){$('people').hidden=true;$('menu').focus();return}}
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(ED||!gate.hidden||!$('drawer').hidden||!$('upd').hidden||!$('acts').hidden||!$('people').hidden||!$('offdlg').hidden||!$('locw').hidden||!$('bk').hidden)return;if(e.key==='Escape'){if(pinMode)setPinMode(false);else if(selBlock){selBlock=null;render()}else if(cur)reset()}else if(cur&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();e.stopPropagation();if(selBlock)stepBlock(e.key==='ArrowRight'?1:-1);else step(e.key==='ArrowRight'?1:-1)}},true);
  let sw=null;const cv=map.getCanvasContainer();
  cv.addEventListener('touchstart',e=>{sw=cur&&e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()}:null},{passive:true});
  cv.addEventListener('touchmove',e=>{if(e.touches.length>1)sw=null},{passive:true});
@@ -1929,9 +1958,9 @@ function eligePunto(p,txt,cb){if(!ready){cb(null);return}const d=document.create
  const fin=q=>{removeEventListener('keydown',esk,true);d.remove();document.body.classList.remove('eligiendo');eligeCb=null;map.getCanvas().style.cursor='';cb(q)},esk=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fin(null)}};
  addEventListener('keydown',esk,true);d.querySelector('button').onclick=()=>fin(null);eligeCb=fin;map.getCanvas().style.cursor='crosshair';map.jumpTo(p?{center:p,zoom:17.5}:{center:map.getCenter(),zoom:Math.max(14.5,map.getZoom())})}
 {const l=document.createElement('link');l.rel='stylesheet';l.href='programa.css?v='+BUILD;document.head.append(l);const s=document.createElement('script');s.src='programa.js?v='+BUILD;
- s.onload=()=>{PG=window.SendaPrograma({store,cid:CID,$,esc,norm,toast,openActs,closeActs,cloud,canEdit,isAdmin,stats,mark,partsOf,labelPt,KX,openSheet,menuUI,TT:()=>TT,cur:()=>cur,map:()=>map,ready:()=>ready,pc:wide,render:()=>render(),changed:()=>changed(),focus:n=>focus(n),escribiendo:()=>!!ED||editing(),geo:geoDir,dirCerca:p=>SI?addrNear(p):'',elige:eligePunto});
+ s.onload=()=>{PG=window.SendaPrograma({store,cid:CID,$,esc,norm,toast,openActs,closeActs,cloud,canEdit,isAdmin,stats,mark,partsOf,labelPt,KX,openSheet,menuUI,TT:()=>TT,cur:()=>cur,map:()=>map,ready:()=>ready,pc:wide,render:()=>render(),changed:()=>changed(),focus:n=>focus(n),escribiendo:()=>!!ED||editing(),apretado,alSoltar,geo:geoDir,dirCerca:p=>SI?addrNear(p):'',elige:eligePunto});
   if(store.unsub.length)PG.start();menuUI();if(ready)render()};document.head.append(s)}
-var focus=()=>{},reset=()=>{},edStart=()=>{},edInfo=()=>{},mzStart=()=>{},edTap=()=>{},afterShapes=()=>{};
+var focus=()=>{},reset=()=>{},edStart=()=>{},edInfo=()=>{},mzStart=()=>{},edTap=()=>{},edQuit=()=>{},redrawNums=()=>{},afterShapes=()=>{};
 
 }
 
