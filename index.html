@@ -598,7 +598,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=49;
+const LS='ocha-marcas-v1',BUILD=50;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -1901,12 +1901,27 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
   const lookAt=(al,be,ga,sc)=>{const R=Math.PI/180,a=al*R,b=be*R,g=ga*R,s=sc*R,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cg=Math.cos(g),sg=Math.sin(g);
     const x=Math.sin(s)*(ca*cg-sa*sb*sg)-Math.cos(s)*sa*cb-(ca*sg+sa*sb*cg),y=Math.sin(s)*(sa*cg+ca*sb*sg)+Math.cos(s)*ca*cb-(sa*sg-ca*sb*cg);
     return Math.hypot(x,y)<.2?null:(Math.atan2(x,y)/R+360)%360};
-  const onOri=e=>{let h=null;if(e.webkitCompassHeading!=null)h=(e.webkitCompassHeading+scr()+360)%360;else if(e.absolute&&e.alpha!=null)h=lookAt(e.alpha,e.beta||0,e.gamma||0,scr());if(h==null)return;hasCompass=true;setHead(h)};
-  const startCompass=()=>{const go=()=>{if('ondeviceorientationabsolute' in window)addEventListener('deviceorientationabsolute',onOri);else addEventListener('deviceorientation',onOri)};
+  const onOri=e=>{let h=null;if(e.webkitCompassHeading!=null)h=(e.webkitCompassHeading+scr()+360)%360;else if(e.absolute&&e.alpha!=null)h=lookAt(e.alpha,e.beta||0,e.gamma||0,scr());if(h==null)return;hasCompass=true;
+    if(rel===null||performance.now()-relT>1000){setHead(h);return}
+    if(gpsOn&&performance.now()-gpsT<6e5)return;gpsOn=false;off=off===null?dif(h,rel):off+dif(dif(h,rel),off)*.03};
+  /* the compass alone can be 45° off, to one side or the other, near iron or a magnet. So turns come from the gyroscope (the relative
+     event, which no magnet moves) and the compass only says where the north is; when the person walks, the GPS course says it better:
+     off = degrees from the gyroscope's own zero to the real north */
+  const dif=(a,b)=>((a-b+540)%360+360)%360-180;let rel=null,relT=0,off=null,gpsOn=false,gpsT=0,walk=[];
+  const resetRel=()=>{rel=null;off=null;gpsOn=false;walk=[]};
+  const onRel=e=>{if(e.absolute||e.alpha==null)return;const h=lookAt(e.alpha,e.beta||0,e.gamma||0,scr());if(h===null)return;rel=h;relT=performance.now();if(off!==null)setHead((h+off+720)%360)};
+  const onWalk=c=>{const now=performance.now();if(c.heading==null||isNaN(c.heading)||(c.speed||0)<.8||c.accuracy>25||rel===null||now-relT>1000)return;
+    walk=walk.filter(w=>now-w.t<15000);walk.push({t:now,d:dif(c.heading,rel)*Math.PI/180});if(walk.length<4)return;
+    /* only when the readings agree: not while turning a corner or moving the phone around */
+    let x=0,y=0;for(const w of walk){x+=Math.cos(w.d);y+=Math.sin(w.d)}if(Math.hypot(x,y)/walk.length<.94)return;
+    off=Math.atan2(y,x)*180/Math.PI;gpsOn=true;gpsT=now;hasCompass=true};
+  /* the gyroscope starts from another zero each time the phone wakes the page up */
+  document.addEventListener('visibilitychange',resetRel);
+  const startCompass=()=>{const go=()=>{if('ondeviceorientationabsolute' in window){addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onRel)}else addEventListener('deviceorientation',onOri)};
     go();if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')go()}).catch(()=>{})};
-  const stopCompass=()=>{removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);clearTimeout(hs);hasCompass=false;headKnown=false;sm=null};
+  const stopCompass=()=>{removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);removeEventListener('deviceorientation',onRel);resetRel();clearTimeout(hs);hasCompass=false;headKnown=false;sm=null};
   const setBtn=()=>{btn.setAttribute('aria-pressed',String(watch!==null));btn.classList.toggle('follow',follow)};
-  const onPos=pos=>{const{longitude:x,latitude:y,accuracy:a}=pos.coords;last=[x,y];
+  const onPos=pos=>{const{longitude:x,latitude:y,accuracy:a}=pos.coords;last=[x,y];onWalk(pos.coords);
     if(!hasCompass&&pos.coords.heading!=null&&!isNaN(pos.coords.heading)&&(pos.coords.speed||0)>.6)setHead(pos.coords.heading);meFC={type:'FeatureCollection',features:[{type:'Feature',properties:{acc:Math.min(a,300),hd:headKnown?1:0},geometry:{type:'Point',coordinates:last}}]};map.getSource('me').setData(meFC);
     const t=terrAt(last);
     if(first){first=false;setPref('1');
