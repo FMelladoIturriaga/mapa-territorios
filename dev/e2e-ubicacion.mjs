@@ -14,6 +14,7 @@ const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable
 try {
   await env.clearFirestore(); await admin(db => setDoc(doc(db, 'config/app'), { minBuild: 1 }));
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce', hasTouch: true, isMobile: true });
+  await ctx.addInitScript(() => { const g = navigator.geolocation, w = g.watchPosition.bind(g); g.watchPosition = (ok, er, o) => { window.__pos = ok; return w(ok, er, o); }; });
   const p = await ctx.newPage(); p.setDefaultTimeout(15000); p.on('pageerror', e => fail('error de JS: ' + e.message));
   await p.goto(URL0); await p.waitForSelector('#gbody [data-login]', { timeout: 30000 }); await p.waitForFunction(() => window.__emuLogin);
   await p.evaluate(() => window.__emuLogin({ sub: 'ana', email: 'ana@ejemplo.cl', email_verified: true, name: 'Ana Prueba' }));
@@ -66,6 +67,25 @@ try {
   if (await p.evaluate(() => !__map.queryRenderedFeatures({ layers: ['me-beam'] }).length)) fail('no se ve el haz de dirección');
   await p.screenshot({ path: '/tmp/loc-haz.png' });
   step('el haz apunta hacia donde mira la persona con el teléfono plano, levantado, ladeado u horizontal');
+
+  // brújula corrida 45° a la derecha: se simulan sensores (20 por segundo) y un GPS que camina hacia `course`
+  await p.evaluate(() => {
+    Object.defineProperty(screen.orientation, 'angle', { value: 0, configurable: true }); window.__sim = { az: 90, err: 45 };
+    const ev = (type, h, absolute) => dispatchEvent(new DeviceOrientationEvent(type, { alpha: (720 - h) % 360, beta: 50, gamma: 0, absolute }));
+    setInterval(() => { const s = window.__sim; ev('deviceorientation', s.az + 133, false); if (s.err !== null) ev('deviceorientationabsolute', s.az + s.err, true); }, 50);
+  });
+  const haz = async () => { let h; for (let i = 0; i < 16; i++) { const n = await p.evaluate(() => __map.getLayoutProperty('me-beam', 'icon-rotate')); if (h !== undefined && Math.abs(n - h) < .3) return n; h = n; await p.waitForTimeout(400); } return h; };
+  const cerca = (h, az) => Math.abs(((h - az + 540) % 360) - 180) < 6, sim = o => p.evaluate(o => Object.assign(window.__sim, o), o);
+  const gps = async (course, n) => { for (let i = 0; i < n; i++) { await p.evaluate(([x, y, h]) => window.__pos({ coords: { longitude: x, latitude: y, accuracy: 8, heading: h, speed: 1.3 } }), [in14[0], in14[1] + i * 1e-6, course]); await p.waitForTimeout(150); } };
+  await p.waitForTimeout(1500); let hz = await haz(); console.log(`   mira a 90° con la brújula corrida 45°: haz a ${hz.toFixed(0)}°`);
+  if (!cerca(hz, 135)) fail('la simulación de la brújula corrida no funciona');
+  await gps(90, 3); if (cerca(await haz(), 90)) fail('corrige con muy pocas lecturas del GPS');
+  await gps(90, 4); await p.waitForTimeout(600); hz = await haz(); console.log(`   después de caminar unos segundos: haz a ${hz.toFixed(0)}°`);
+  if (!cerca(hz, 90)) fail('caminar no corrige la brújula corrida');
+  await sim({ az: 200, err: -40 }); await p.waitForTimeout(800); hz = await haz(); console.log(`   se da vuelta a 200° y la brújula ahora se corre a la izquierda: haz a ${hz.toFixed(0)}°`);
+  if (!cerca(hz, 200)) fail('el haz sigue a la brújula corrida al darse vuelta');
+  await sim({ err: null }); step('con la brújula corrida, caminar unos segundos corrige el haz y los giros siguen bien');
+  await p.goto('about:blank'); await p.goto(URL0); await ready();
 
   // girar con dos dedos (toques reales del navegador), brújula y giro que se mantiene al elegir otro territorio
   const cdp = await ctx.newCDPSession(p), brg = () => p.evaluate(() => __map.getBearing());
