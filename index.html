@@ -596,7 +596,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=45;
+const LS='ocha-marcas-v1',BUILD=46;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -649,7 +649,10 @@ function startTerr(){if(store.unsub.length)return;const A=FBX;
   if(ADM.includes(store.role))store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/miembros`),s=>{store.people=s.docs.map(d=>({id:d.id,...d.data()}));renderReg();store.nPend=store.people.filter(p=>p.rol==='pendiente').length;if(!$('people').hidden)renderPeople();menuUI()},()=>{}));
   if(PG)PG.start();
   if(ADM.includes(store.role))store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/invitaciones`),s=>{store.invs=s.docs.map(d=>({id:d.id,...d.data()}));if(!$('people').hidden)renderPeople()},()=>{}))}
-function onMember(s){const was=store.role;
+/* the phone may remember "no record" from before: only the server's answer counts, and without includeMetadataChanges
+   Firestore never tells us it confirmed it (someone expelled stayed on the loading screen). Repeated answers are skipped */
+let memKey=null;
+function onMember(s){const k=s.exists()?JSON.stringify(s.data()):s.metadata.fromCache?'?':'';if(k===memKey)return;memKey=k;const was=store.role;
   if(!s.exists()){if(s.metadata.fromCache){showGate('wait');return}
     const inv=invCode();if(inv&&was!=='pendiente'){reqAccess(inv);return}
     store.outWas=was;store.role=null;stopTerr();store.m=new Map();changed();applyRole();showGate(was?'out':'ask');return}
@@ -672,7 +675,7 @@ async function initCloud(){if(!CFG.firebase)return;showGate('wait');
   A.onSnapshot(A.doc(store.db,'config/app'),s=>{const v=s.exists()&&s.data().minBuild;if(v>BUILD)needUpd()},()=>{});
   A.onAuthStateChanged(store.auth,u=>{store.user=u;if(store.memUnsub){store.memUnsub();store.memUnsub=null}
     if(!u){stopTerr();store.role=null;store.mode='local';store.m=new Map();changed();showGate('login');return}
-    showGate('wait');store.memUnsub=A.onSnapshot(A.doc(store.db,`congregaciones/${CID}/miembros/${u.uid}`),onMember,()=>showGate('pend'))})}
+    memKey=null;showGate('wait');store.memUnsub=A.onSnapshot(A.doc(store.db,`congregaciones/${CID}/miembros/${u.uid}`),{includeMetadataChanges:true},onMember,()=>showGate('pend'))})}
 /* registro de entradas: one document each time an approved person opens the app. Coming back within 30 minutes is still
    the same visit. The server sets the time; "h" is this device's clock, only for visits that start without internet */
 const ENT_GAP=30*6e4,ENT_DAYS=30,entCol=()=>FBX.collection(store.db,`congregaciones/${CID}/entradas`);
