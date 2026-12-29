@@ -2,7 +2,7 @@
 // Al publicar una versión nueva, sube BUILD aquí, en index.html y en version.json (node dev/version.mjs lo hace).
 // Si cambian los archivos del mapa (*.json), sube también DATA.
 const BUILD = 44, APP = 'app-' + BUILD, DATA = 'datos-2', FONTS = 'fuentes', CALLES = 'calles';
-const APP_FILES = ['./', 'index.html', 'firebase-config.js', 'fb.js', 'maplibre-gl.js', 'maplibre-gl.css', 'clip.js', 'offset.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const APP_FILES = ['./', 'index.html', 'firebase-config.js', 'fb.js', 'maplibre-gl.js', 'maplibre-gl.css', 'clip.js', 'offset.js', 'programa.js', 'programa.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const DATA_FILES = ['glyphs.json', 'terr.json', 'fade.json', 'base.json', 'mz.json', 'bld.json'];
 
 self.addEventListener('install', e => {

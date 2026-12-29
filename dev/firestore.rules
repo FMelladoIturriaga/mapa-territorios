@@ -1,7 +1,7 @@
 rules_version = '2';
 // Reglas de seguridad de la app de territorios.
 // Niveles: pendiente (no ve nada), publicador (solo ve), conductor = Capitán (ve y marca),
-// admin = Anciano (además invita, acepta, cambia niveles y expulsa),
+// admin = Anciano (además invita, acepta, cambia niveles, expulsa y organiza el programa),
 // dev = lo mismo que admin, pero nadie puede cambiarle el nivel ni expulsarlo desde la app.
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -25,6 +25,19 @@ service cloud.firestore {
       function aprobado() { return rol() in ['publicador', 'conductor', 'admin', 'dev']; }
       function puedeMarcar() { return rol() in ['conductor', 'admin', 'dev']; }
       function admin() { return rol() in ['admin', 'dev']; }
+      // "Organiza el programa": permiso aparte que un anciano le da a alguien (campo "org" de su ficha) sin hacerlo anciano.
+      // Los ancianos y el Dev siempre lo tienen.
+      function organiza() {
+        return admin() || (aprobado()
+          && get(/databases/$(db)/documents/congregaciones/$(cid)/miembros/$(request.auth.uid)).data.get('org', false) == true);
+      }
+      // El día de una salida: "f" (2027-01-05) y "dia" (la misma fecha, a medianoche UTC) tienen que calzar, y "f" con el id.
+      function diaDe(f) { return timestamp.date(int(f.split('-')[0]), int(f.split('-')[1]), int(f.split('-')[2])); }
+      function deSalida(id, d) {
+        return id.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9]{4}-[a-z0-9]{2,8}$') && id[0:10] == d.f && d.mes == id[0:7] && d.dia == diaDe(d.f);
+      }
+      // La app deja anotar el mismo día y el siguiente. Aquí hay unos días más, por si el teléfono estuvo sin internet.
+      function enFecha(d) { return request.time > d.dia && request.time < d.dia + duration.value(8, 'd'); }
 
       allow read: if aprobado();
       allow write: if false;
@@ -39,10 +52,11 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['nombre', 'email', 'foto', 'rol', 'desde', 'inv'])
           && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 100
           && (!('inv' in request.resource.data) || (request.resource.data.inv is string && request.resource.data.inv.size() <= 40));
-        // Solo un admin cambia el rol de OTRA persona (así nadie se queda sin admin por error).
+        // Solo un admin cambia el rol de OTRA persona (así nadie se queda sin admin por error), o le da "Organiza el programa".
         allow update: if admin() && !propio() && resource.data.rol != 'dev'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol'])
-          && request.resource.data.rol in ['pendiente', 'publicador', 'conductor', 'admin'];
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol', 'org'])
+          && request.resource.data.rol in ['pendiente', 'publicador', 'conductor', 'admin']
+          && request.resource.data.get('org', false) is bool;
         // Expulsar a alguien o rechazar su solicitud (para volver tiene que pedir acceso de nuevo).
         allow delete: if admin() && !propio() && resource.data.rol != 'dev';
       }
@@ -119,6 +133,90 @@ service cloud.firestore {
           && (!('h' in request.resource.data) || request.resource.data.h is int);
         allow update: if false;
         allow delete: if rol() == 'dev' && resource.data.ts < request.time - duration.value(30, 'd');
+      }
+
+      // ---------- Programa mensual de predicación ----------
+      // Datos que se anotan una vez y se reutilizan: "lugares" (casas de salida y su dirección), "capitanes", "horario" y
+      // "ausencias" (días en que un capitán no puede). Las direcciones las ven quienes dirigen u organizan; las ausencias,
+      // solo quienes organizan. Los demás ven el lugar escrito en cada salida del programa publicado.
+      match /datos/{id} {
+        allow read: if organiza() || (id == 'lugares' && puedeMarcar()) || (id in ['capitanes', 'horario'] && aprobado());
+        allow create, update: if organiza()
+          && id in ['lugares', 'capitanes', 'horario', 'ausencias']
+          && request.resource.data.keys().hasOnly(['m', 'por', 'ts'])
+          && request.resource.data.m is map && request.resource.data.m.size() <= 400
+          && request.resource.data.por is string && request.resource.data.por.size() <= 100
+          && request.resource.data.ts is number;
+        allow delete: if false;
+      }
+
+      // Un documento por mes (2027-01) con sus territorios y salidas. El borrador lo ven solo quienes organizan.
+      match /programa/{mes} {
+        allow read: if organiza() || (aprobado() && resource.data.est == 'publicado');
+        allow create, update: if organiza()
+          && mes.matches('^20[0-9]{2}-(0[1-9]|1[0-2])$')
+          && request.resource.data.keys().hasOnly(['est', 'terr', 's', 'pub', 'por', 'ts'])
+          && request.resource.data.est in ['borrador', 'publicado']
+          && request.resource.data.terr is list && request.resource.data.terr.size() <= 200
+          && request.resource.data.s is map && request.resource.data.s.size() <= 300
+          && request.resource.data.por is string && request.resource.data.por.size() <= 100
+          && request.resource.data.ts is number;
+        allow delete: if organiza() && resource.data.est == 'borrador';
+      }
+
+      // Lo que pasó de verdad en cada salida (quién dirigió, desde dónde, si no se hizo, si está confirmada), separado del
+      // plan. Lo anota un capitán en la fecha de la salida; quienes organizan, siempre. Un publicador ve solo lo reciente.
+      match /realidad/{id} {
+        function valida(d) {
+          return deSalida(id, d)
+            && d.keys().hasOnly(['f', 'dia', 'mes', 'h', 'c', 'cn', 'l', 'ln', 'ld', 'lp', 't', 'no', 'ok', 'mz', 'por', 'uid', 'ts', 'cor'])
+            && d.get('cn', '') is string && d.get('cn', '').size() <= 100
+            && d.get('ln', '') is string && d.get('ln', '').size() <= 60
+            && d.get('ld', '') is string && d.get('ld', '').size() <= 120
+            && d.get('t', []) is list && d.get('t', []).size() <= 5
+            && d.por is string && d.por.size() <= 100 && d.ts is number;
+        }
+        allow read: if organiza() || puedeMarcar() || (aprobado() && resource.data.dia > request.time - duration.value(4, 'd'));
+        allow create, update: if valida(request.resource.data)
+          && (organiza() || (puedeMarcar() && enFecha(request.resource.data) && request.resource.data.uid == request.auth.uid));
+        allow delete: if organiza();
+      }
+
+      // Nota de una salida para quienes organizan: la lee quien la escribió y quienes organizan.
+      match /notas/{id} {
+        allow read: if organiza() || (aprobado() && resource.data.uid == request.auth.uid);
+        allow create, update: if deSalida(id, request.resource.data)
+          && request.resource.data.keys().hasOnly(['f', 'dia', 'mes', 'n', 'por', 'uid', 'ts'])
+          && request.resource.data.n is string && request.resource.data.n.size() <= 400
+          && request.resource.data.por is string && request.resource.data.por.size() <= 100
+          && (organiza() || (puedeMarcar() && enFecha(request.resource.data) && request.resource.data.uid == request.auth.uid));
+        allow delete: if organiza();
+      }
+
+      // «No puedo ir»: solo avisa, no cambia el programa. Lo ven quien avisó y quienes organizan.
+      match /avisos/{id} {
+        allow read: if organiza() || (aprobado() && resource.data.uid == request.auth.uid);
+        allow create, update: if aprobado() && deSalida(id, request.resource.data)
+          && request.resource.data.keys().hasOnly(['f', 'dia', 'mes', 'nombre', 'uid', 'ts'])
+          && request.resource.data.uid == request.auth.uid
+          && (resource == null || resource.data.uid == request.auth.uid)
+          && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 100;
+        allow delete: if organiza() || (aprobado() && resource.data.uid == request.auth.uid);
+      }
+
+      // Vueltas de cada territorio: "fin" = cuándo se terminó por última vez, "ini" = cuándo empezó la vuelta en curso
+      // (las marcas hasta "fin" cuentan como pendientes desde ese día) y "h" = el historial.
+      match /vueltas/{t} {
+        allow read: if aprobado();
+        allow create, update: if (puedeMarcar() || organiza())
+          && t.matches('^[1-9][0-9]{0,2}$')
+          && request.resource.data.keys().hasOnly(['fin', 'ini', 'h', 'por', 'ts'])
+          && request.resource.data.fin is string && request.resource.data.fin.matches('^(20[0-9]{2}-[0-9]{2}-[0-9]{2})?$')
+          && request.resource.data.ini is string && request.resource.data.ini.matches('^(20[0-9]{2}-[0-9]{2}-[0-9]{2})?$')
+          && request.resource.data.h is list && request.resource.data.h.size() <= 100
+          && request.resource.data.por is string && request.resource.data.por.size() <= 100
+          && request.resource.data.ts is number;
+        allow delete: if false;
       }
 
       // Un documento por territorio con todas sus marcas en el mapa "m".
