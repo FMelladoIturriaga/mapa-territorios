@@ -96,6 +96,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 .ctrl{position:fixed;right:12px;top:12px;display:flex;flex-direction:column;gap:2px;z-index:11;background:var(--paper);border:1px solid color-mix(in srgb,var(--line) 55%,transparent);border-radius:18px;padding:3px;box-shadow:0 4px 16px rgba(0,0,0,.16)}
 .ctrl button{width:44px;height:44px;min-height:44px;padding:0;font-size:22px;background:transparent;border-radius:14px}
 @media(hover:hover){.ctrl button:hover{background:var(--tone)}}
+.ctrl #north[hidden]{display:none}
 .ctrl #zout{position:relative;margin-bottom:5px}.ctrl #zout::after{content:"";position:absolute;left:10px;right:10px;bottom:-4px;height:1px;background:var(--line)}
 @media(max-width:899px){.ctrl #zin,.ctrl #zout{display:none}}
 .ctrl #locate[aria-pressed=true]:not(.follow){background:color-mix(in srgb,#1a73e8 16%,transparent);color:#1a73e8}
@@ -382,6 +383,7 @@ button:disabled{opacity:.45;cursor:default}
  <div class="results" id="res" role="listbox" hidden></div>
 </div>
 <div class="ctrl">
+ <button type="button" id="north" hidden aria-label="Volver a poner el norte arriba"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 16 12H8z" fill="#e5484d"/><path d="M12 21.5 8 12h8z" fill="currentColor" opacity=".55"/></svg></button>
  <button type="button" id="zin" aria-label="Acercar">+</button>
  <button type="button" id="zout" aria-label="Alejar">−</button>
  <button type="button" id="locate" aria-pressed="false" aria-label="Mostrar dónde estoy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
@@ -596,7 +598,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=48;
+const LS='ocha-marcas-v1',BUILD=49;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -1295,7 +1297,7 @@ function search(){const raw=q.value.trim();$('qx').hidden=!raw;if(!raw){res.hidd
  res.hidden=false}
 function pick(r){res.hidden=true;q.blur();
  if(r.k==='t'){focus(r.n);return}
- if(r.k==='s'){hlStreet=r.e.n;match=r.e.ts.size?new Set(r.e.ts):null;if(cur)reset(true);map.setFilter('hl-road',['==',['get','n'],hlStreet]);applyMatch();render();map.fitBounds(r.e.bb,{padding:pad(),maxZoom:17,duration:reduce?0:900});q.value=r.label;$('qx').hidden=false;return}
+ if(r.k==='s'){hlStreet=r.e.n;match=r.e.ts.size?new Set(r.e.ts):null;if(cur)reset(true);map.setFilter('hl-road',['==',['get','n'],hlStreet]);applyMatch();render();map.fitBounds(r.e.bb,{bearing:map.getBearing(),padding:pad(),maxZoom:17,duration:reduce?0:900});q.value=r.label;$('qx').hidden=false;return}
  if(r.k==='a'){const t=terrAt(r.p);hlPt={type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:r.p}}]};map.getSource('hlpt').setData(hlPt);
    addrCand={p:r.p,label:r.label,t};selPin=null;render();const go=()=>{map.flyTo({center:r.p,zoom:18,offset:poff(),duration:reduce?0:1000});pulse()};if(t&&t!==cur){focus(t);setTimeout(go,1100)}else go();q.value=r.label;$('qx').hidden=false}}
 function pulse(){anim(2400,k=>{pulseR=10+14*Math.abs(Math.sin(k*Math.PI*3));map.setPaintProperty('hl-pt','circle-radius',pulseR)},()=>{pulseR=11;map.setPaintProperty('hl-pt','circle-radius',11)})}
@@ -1346,7 +1348,6 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
  render();
  map=new maplibregl.Map({container:'map',style:style(),bounds:FULL,fitBoundsOptions:{padding:pad()},attributionControl:false,maxZoom:20.5,minZoom:11.5,
    maxBounds:[[A[0]-.07,A[1]-.06],[A[2]+.07,A[3]+.06]],dragRotate:false,pitchWithRotate:false,touchPitch:false,keyboard:true,fadeDuration:200});
- map.touchZoomRotate.disableRotation();
  if(CFG.emulador){window.__map=map;window.__TT=TT}
  const imgC={},addImgs=force=>{const one=(id,fill,stroke)=>{if(force&&map.hasImage(id))map.removeImage(id);if(!map.hasImage(id)){const b=boxImage(fill,stroke);map.addImage(id,b.img,b.opt)}};
    for(const t of Object.values(TT)){const c=P.tl||(P.sun?sunCol(t):isDark()?t.c:t.r),id='bn-'+t.n;if(imgC[id]&&imgC[id]!==c&&map.hasImage(id))map.removeImage(id);imgC[id]=c;one(id,P.box,c)}one('bn-done',P.done,P.dones);if(!map.hasImage('arrow')){const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');x.translate(36,36);x.beginPath();x.moveTo(0,-26);x.lineTo(19,22);x.lineTo(0,12);x.lineTo(-19,22);x.closePath();x.lineJoin='round';x.lineWidth=8;x.strokeStyle='#0d0d0e';x.stroke();x.fillStyle='#ffffff';x.fill();map.addImage('arrow',x.getImageData(0,0,72,72),{pixelRatio:2})}if(force&&map.hasImage('beam'))map.removeImage('beam');if(!map.hasImage('beam')){const bc=P.beam||'66,135,245';const S=2,R=64*S,c=document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d');const g=x.createRadialGradient(R,R,0,R,R,R);g.addColorStop(0,`rgba(${bc},.85)`);g.addColorStop(.6,`rgba(${bc},.35)`);g.addColorStop(1,`rgba(${bc},0)`);x.fillStyle=g;x.beginPath();x.moveTo(R,R);x.arc(R,R,R,-Math.PI/2-.55,-Math.PI/2+.55);x.closePath();x.fill();map.addImage('beam',x.getImageData(0,0,R*2,R*2),{pixelRatio:S})}one('bn-half',P.half,P.halfs)};
@@ -1392,12 +1393,12 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
  focus=function(n,fromHash,stay){const t=TT[n];if(!t)return;if(cur!==n)selBlock=null;cur=n;selPin=null;setHov(null);busy=!stay;
    showBn(false);refreshSel();drawP=0;map.setPaintProperty('sel','line-gradient',grad(selColor(),0));map.setPaintProperty('sel-h','line-gradient',grad(P.halo,0));
    setFade(String(n));
-   const cam=map.cameraForBounds(PG&&PG.bb(n)||t.bb,{padding:pad()});focusZoom=stay?Math.min(cam.zoom,map.getZoom()):cam.zoom;
+   const cam=map.cameraForBounds(PG&&PG.bb(n)||t.bb,{bearing:map.getBearing(),padding:pad()});focusZoom=stay?Math.min(cam.zoom,map.getZoom()):cam.zoom;
    const my=++tok;if(stay){drawSel();setTimeout(()=>{if(cur===n&&tok===my)showBn(true)},250)}else map.flyTo({...cam,duration:reduce?0:1000,curve:1.2,essential:true},{tok:my,kind:'focus',n});
    render();document.title=`Territorio ${n} · Territorios Ochagavía`;
    if(!fromHash&&location.hash!=='#territorio-'+n)history.replaceState(null,'','#territorio-'+n)};
  reset=function(keepView){if(PG)PG.suelta();if(!cur)return;cur=null;selBlock=null;busy=true;showBn(false);refreshSel();map.getSource('sel').setData(selData(null));setFade('all');
-   const my=++tok;if(keepView===true){busy=false}else map.fitBounds(FULL,{padding:pad(),duration:reduce?0:1000,easing:ease},{tok:my,kind:'all'});
+   const my=++tok;if(keepView===true){busy=false}else map.fitBounds(FULL,{bearing:map.getBearing(),padding:pad(),duration:reduce?0:1000,easing:ease},{tok:my,kind:'all'});
    render();document.title='Territorios Ochagavía';
    if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
  map.on('moveend',e=>{if(e.tok){if(e.tok!==tok)return;busy=false;if(e.kind==='focus'&&cur===e.n){drawSel();setTimeout(()=>{if(cur===e.n)showBn(true)},250)}}});
@@ -1414,6 +1415,9 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
    const bS=bc/tot,cS=cur?(m.get(cur)||0)/tot:0;
    if(bn&&bn!==cur&&bS>=(cur?.3:.45)&&bS>cS+.15){focus(bn,false,true);return}
    if(cur&&cS<.12)reset(true)});
+ /* two fingers turn the map; the compass shows up only while it is turned, and puts the north back up */
+ {const nb=$('north'),nd=nb.querySelector('svg'),upd=()=>{const b=map.getBearing();nb.hidden=Math.abs(b)<.5;nd.style.transform=`rotate(${-b}deg)`};
+  map.on('rotate',upd);upd();nb.onclick=()=>map.easeTo({bearing:0,duration:reduce?0:400})}
  $('zin').onclick=()=>map.zoomIn({duration:250});$('zout').onclick=()=>map.zoomOut({duration:250});
  const setPinMode=on=>{pinMode=on;$('addpin').setAttribute('aria-pressed',String(on));map.getCanvas().style.cursor=on?'crosshair':'';if(on)toast('Toca el mapa donde quieras poner el punto.',0);else toastEl.hidden=true};
  $('addpin').onclick=()=>setPinMode(!pinMode);
@@ -1677,17 +1681,17 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
    if(!n&&cur)reset(true);
    ED={kind:'t',n:n||null,isNew:!n,parts:n?partsOf(TT[n].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[[]],closed:!!n,sel:null,hist:[],step:'edit',snap:IMAN,selm:false,ms:null,wand:false,num:'',st:'',col:0,cols:[]};
    begin();map.getSource('fade').setData(fc([]));
-   if(n)map.easeTo({...map.cameraForBounds(TT[n].bb,{padding:edPad()}),duration:reduce?0:600})};
+   if(n)map.easeTo({...map.cameraForBounds(TT[n].bb,{bearing:map.getBearing(),padding:edPad()}),duration:reduce?0:600})};
   edInfo=function(n){if(!isAdmin()||!ready||ED||!TT[n])return;closeDrawer();if(pinMode)setPinMode(false);const t=TT[n];
    ED={kind:'t',info:true,n,isNew:false,parts:partsOf(t.geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),closed:true,sel:null,hist:[],step:'save',snap:IMAN,selm:false,ms:null,wand:false,num:String(n),numErr:'',st:t.s||'',col:0,cols:[]};
    ED.cols=[[t.c,t.r],...colors().filter(c=>c[0]!==t.c)].slice(0,8);
-   begin();map.getSource('fade').setData(fc([]));map.easeTo({...map.cameraForBounds(t.bb,{padding:edPad()}),duration:reduce?0:600})};
+   begin();map.getSource('fade').setData(fc([]));map.easeTo({...map.cameraForBounds(t.bb,{bearing:map.getBearing(),padding:edPad()}),duration:reduce?0:600})};
   mzStart=function(t){if(!isAdmin()||!ready||ED||!TT[t])return;closeDrawer();if(pinMode)setPinMode(false);
    const bl=blocksOf(t).map(b=>({n:b.n,ns:String(b.n),o:b.n,g:b.g,p:b.p,pm:b.m||0,parts:b.g?partsOf(b.g).map(p=>p[0].slice(0,-1).map(v=>v.slice())):[],dirty:0}));
    const tl=D.terr.tl.features.find(f=>f.properties.n===t);
    ED={kind:'mz',n:t,blocks:bl,i:-1,parts:[],tparts:partsOf(TT[t].geom).map(p=>p[0].slice(0,-1).map(v=>v.slice())),tdirty:0,tlp:tl?tl.geometry.coordinates.slice():labelPt(TT[t].geom),tlpm:TT[t].lp?1:0,tlpd:0,closed:true,sel:null,hist:[],step:'edit',snap:IMAN,selm:false,ms:null,wand:false,warn:null};
    begin();map.getSource('fade').setData(fc([]));
-   map.easeTo({...map.cameraForBounds(TT[t].bb,{padding:edPad()}),duration:reduce?0:600});
+   map.easeTo({...map.cameraForBounds(TT[t].bb,{bearing:map.getBearing(),padding:edPad()}),duration:reduce?0:600});
 };
   const selectBlock=i=>{const was=ED.i;ED.i=i;ED.parts=i===-2?ED.tparts:i>=0?ED.blocks[i].parts:[];ED.closed=true;ED.sel=null;ED.ms=null;ED.numEd=false;mzArm=0;tArm=0;numPushed=false;if((was===-2)!==(i===-2))filters()};
   /* leave the current block: a new one with fewer than 3 corners is dropped */
@@ -1910,7 +1914,7 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
       if(auto){auto=false;const near=last[0]>FULL[0][0]-.004&&last[0]<FULL[1][0]+.004&&last[1]>FULL[0][1]-.004&&last[1]<FULL[1][1]+.004;
         if(!near||moved||cur||ED||selBlock||pinMode){lastT=t;return}follow=true;setBtn()}
       toast(t?`Estás en el territorio ${t}`:'Estás fuera de los territorios');map.flyTo({center:last,zoom:Math.max(map.getZoom(),17),offset:poff(),duration:reduce?0:900})}
-    else if(follow)map.easeTo({center:last,offset:poff(),duration:reduce?0:600});
+    else if(follow&&!map.isRotating())map.easeTo({center:last,offset:poff(),duration:reduce?0:600});
     /* the street between two territories belongs to neither: it must not make Senda forget the last one */
     if(t){if(lastT&&t!==lastT)toast(`Entraste al territorio ${t}`);lastT=t}};
   const onErr=e=>{const a=auto;if(e.code===1){stop();if(a){if(perm!=='granted')setPref('0');return}setPref('0');if(tries){tries=0;locHelp()}else toast('Sin permiso de ubicación. Toca el botón de ubicación cuando quieras activarla.',4500)}else if(!last&&!a)toast('Buscando señal de GPS… Revisa que la ubicación del teléfono esté encendida.',4000)};

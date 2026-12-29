@@ -67,6 +67,29 @@ try {
   await p.screenshot({ path: '/tmp/loc-haz.png' });
   step('el haz apunta hacia donde mira la persona con el teléfono plano, levantado, ladeado u horizontal');
 
+  // girar con dos dedos (toques reales del navegador), brújula y giro que se mantiene al elegir otro territorio
+  const cdp = await ctx.newCDPSession(p), brg = () => p.evaluate(() => __map.getBearing());
+  const still = () => p.waitForFunction(() => !__map.isMoving(), null, { timeout: 20000 });
+  const twist = async deg => {
+    const cx = 195, cy = 330, at = a => [0, Math.PI].map((o, id) => ({ x: cx + 90 * Math.cos(a + o), y: cy + 90 * Math.sin(a + o), id }));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+    for (let i = 1; i <= 15; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(deg * Math.PI / 180 * i / 15) }); await p.waitForTimeout(40); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await still();
+  };
+  if (await p.isVisible('#north')) fail('la brújula aparece con el norte arriba');
+  await twist(60); let b = await brg(); console.log(`   giro de 60° con los dedos: mapa a ${b.toFixed(1)}°`);
+  if (Math.abs(b) < 30 || b > 0) fail('el mapa no gira con los dedos: ' + b);
+  if (!await p.isVisible('#north')) fail('no aparece la brújula con el mapa girado');
+  await p.screenshot({ path: '/tmp/loc-girado.png' });
+  await p.evaluate(() => { location.hash = '#territorio-20'; }); await p.waitForTimeout(500); await still(); await p.waitForTimeout(600);
+  if (Math.abs(await brg() - b) > 1) fail('elegir un territorio endereza el mapa');
+  const vis = await p.evaluate(() => { const g = __TT[20].geom, cs = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates.flatMap(q => q[0]); return cs.every(q => { const s = __map.project(q); return s.x >= 0 && s.x <= innerWidth && s.y >= 0 && s.y <= innerHeight; }); });
+  if (!vis) fail('el territorio elegido no cabe en la pantalla con el mapa girado');
+  await p.screenshot({ path: '/tmp/loc-girado-t.png' });
+  await p.click('#north'); await still(); if (Math.abs(await brg()) > .5 || await p.isVisible('#north')) fail('la brújula no vuelve a poner el norte arriba');
+  await p.evaluate(() => { location.hash = ''; });
+  step('dos dedos giran el mapa; elegir un territorio mantiene el giro y la brújula vuelve al norte');
+
   await open(); let c = await cam(); await p.screenshot({ path: '/tmp/loc-abrir.png' });
   if (await p.isVisible('#locw') || !c.dots || Math.abs(c.z - 17) > .2) fail('al volver a abrir no aparece la ubicación sola: ' + JSON.stringify(c));
   if (c.pad) fail('quedó un margen pegado al mapa: ' + c.pad);
