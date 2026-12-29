@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, collection, setDoc, getDoc, getDocs, query, where, updateDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 
 let env;
 const C = 'congregaciones/ochagavia';
@@ -165,4 +165,78 @@ test('registro de entradas: nadie lo cambia y solo se borran las de más de 30 d
   await assertFails(deleteDoc(doc(as('pub1'), C + '/entradas/v31')));
   await assertFails(deleteDoc(doc(as('dev1'), C + '/entradas/v29')));
   await assertSucceeds(deleteDoc(doc(as('dev1'), C + '/entradas/v31')));
+});
+
+// ---------- programa mensual ----------
+const base = async () => env.withSecurityRulesDisabled(async ctx => {
+  for (const [u, rol, org] of [['pub1', 'publicador'], ['cond1', 'conductor'], ['cond2', 'conductor'], ['admin1', 'admin'], ['dev1', 'dev'], ['pend1', 'pendiente'], ['org1', 'publicador', true], ['org0', 'pendiente', true]])
+    await setDoc(doc(ctx.firestore(), C + '/miembros/' + u), { nombre: u, email: 'x@x', foto: '', rol, desde: 1, ...(org ? { org } : {}) });
+});
+const f0 = n => { const d = new Date(Date.now() + n * 864e5); return d.toISOString().slice(0, 10); };
+const sal = (n, x = {}) => { const f = f0(n); return [`${f}-0920-ab1`, { f, dia: Timestamp.fromDate(new Date(f + 'T00:00:00Z')), mes: f.slice(0, 7), ...x }]; };
+
+test('«Organiza el programa»: solo un anciano lo da, y nadie se lo da a sí mismo', async () => {
+  await base();
+  await assertSucceeds(updateDoc(doc(as('admin1'), C + '/miembros/pub1'), { org: true }));
+  await assertSucceeds(updateDoc(doc(as('admin1'), C + '/miembros/pub1'), { org: false }));
+  await assertFails(updateDoc(doc(as('admin1'), C + '/miembros/pub1'), { org: 'si' }));
+  for (const u of ['pub1', 'cond1', 'org1']) await assertFails(updateDoc(doc(as(u), C + '/miembros/' + u), { org: true }));
+  await assertFails(updateDoc(doc(as('org1'), C + '/miembros/cond1'), { org: true }));
+  await assertFails(updateDoc(doc(as('org1'), C + '/miembros/pub1'), { rol: 'conductor' }));
+  await assertFails(setDoc(doc(as('nuevo9'), C + '/miembros/nuevo9'), { nombre: 'N', email: 'n@x', foto: '', rol: 'pendiente', desde: 1, org: true }));
+});
+test('datos del programa: los escribe quien organiza; las direcciones no las ve un publicador', async () => {
+  await base(); const d = { m: { a: { n: 'Casa Uno', d: 'Calle Uno 1' } }, por: 'x', ts: 1 };
+  for (const u of ['org1', 'admin1', 'dev1']) for (const k of ['lugares', 'capitanes', 'horario', 'ausencias']) await assertSucceeds(setDoc(doc(as(u), C + '/datos/' + k), d));
+  for (const u of ['pub1', 'cond1', 'pend1', 'org0', 'otro', null]) await assertFails(setDoc(doc(as(u), C + '/datos/lugares'), d));
+  await assertFails(setDoc(doc(as('admin1'), C + '/datos/otra'), d));
+  await assertFails(setDoc(doc(as('admin1'), C + '/datos/lugares'), { ...d, x: 1 }));
+  await assertFails(deleteDoc(doc(as('admin1'), C + '/datos/lugares')));
+  const lee = (u, k) => getDoc(doc(as(u), C + '/datos/' + k));
+  for (const k of ['lugares', 'capitanes', 'horario']) await assertSucceeds(lee('cond1', k));
+  for (const k of ['capitanes', 'horario']) await assertSucceeds(lee('pub1', k));
+  await assertFails(lee('pub1', 'lugares')); await assertFails(lee('cond1', 'ausencias')); await assertFails(lee('pub1', 'ausencias')); await assertFails(lee('pend1', 'capitanes'));
+  for (const k of ['lugares', 'ausencias']) await assertSucceeds(lee('org1', k));
+});
+test('programa: el borrador lo ven solo quienes organizan; el publicado, todos', async () => {
+  await base(); const p = { est: 'borrador', terr: [1, 2], s: {}, por: 'x', ts: 1 }, P = (u, m = '2027-01') => doc(as(u), C + '/programa/' + m), pubs = u => getDocs(query(collection(as(u), C + '/programa'), where('est', '==', 'publicado')));
+  await assertFails(setDoc(P('cond1'), p)); await assertFails(setDoc(P('pub1'), p)); await assertFails(setDoc(P('org0'), p));
+  await assertSucceeds(setDoc(P('org1'), p)); await assertFails(setDoc(P('org1', '2027-13'), p)); await assertFails(setDoc(P('org1'), { ...p, est: 'otro' })); await assertFails(setDoc(P('org1'), { ...p, x: 1 }));
+  for (const u of ['pub1', 'cond1', 'pend1']) await assertFails(getDoc(P(u)));
+  await assertSucceeds(getDocs(collection(as('org1'), C + '/programa'))); await assertFails(getDocs(collection(as('cond1'), C + '/programa')));
+  if ((await pubs('cond1')).size !== 0) throw new Error('la consulta mostró un borrador');
+  await assertSucceeds(updateDoc(P('admin1'), { est: 'publicado', pub: { por: 'x', ts: 2 } }));
+  await assertSucceeds(getDoc(P('pub1'))); await assertSucceeds(pubs('pub1')); await assertFails(pubs('pend1')); await assertFails(pubs(null));
+  await assertFails(updateDoc(P('cond1'), { terr: [3] })); await assertFails(deleteDoc(P('admin1')));
+  await assertSucceeds(updateDoc(P('org1'), { est: 'borrador' })); await assertFails(deleteDoc(P('cond1'))); await assertSucceeds(deleteDoc(P('org1')));
+});
+test('lo que pasó: un capitán lo anota en la fecha, quien organiza siempre, y un publicador ve solo lo reciente', async () => {
+  await base(); const put = (u, [id, d], x = {}) => setDoc(doc(as(u), C + '/realidad/' + id), { h: '09:20', cn: 'C. Vera', por: u, uid: u, ts: 1, ...d, ...x });
+  await assertSucceeds(put('cond1', sal(0))); await assertSucceeds(put('cond2', sal(0))); await assertSucceeds(put('cond1', sal(-1), { ok: 1 }));
+  await assertFails(put('cond1', sal(3))); await assertFails(put('cond1', sal(-20))); await assertFails(put('pub1', sal(0))); await assertFails(put('pend1', sal(0)));
+  await assertSucceeds(put('org1', sal(3))); await assertSucceeds(put('admin1', sal(-20)));
+  await assertFails(put('cond1', sal(0), { uid: 'cond2' })); await assertFails(put('cond1', sal(0), { extra: 1 })); await assertFails(put('cond1', sal(0), { mes: '2001-01' }));
+  await assertFails(put('cond1', [sal(-20)[0], sal(0)[1]])); await assertFails(put('cond1', [sal(-20)[0], { ...sal(-20)[1], dia: sal(0)[1].dia }]));
+  const lee = (u, n) => getDocs(query(collection(as(u), C + '/realidad'), where('dia', '>', new Date(Date.now() - n * 864e5))));
+  await assertSucceeds(lee('pub1', 3)); await assertFails(lee('pub1', 30)); await assertSucceeds(lee('cond1', 70)); await assertFails(lee('pend1', 1));
+  await assertFails(deleteDoc(doc(as('cond1'), C + '/realidad/' + sal(0)[0]))); await assertSucceeds(deleteDoc(doc(as('org1'), C + '/realidad/' + sal(0)[0])));
+});
+test('notas y avisos: los leen su autor y quienes organizan', async () => {
+  await base(); const [id, d] = sal(0), [id2, d2] = sal(5);
+  await assertSucceeds(setDoc(doc(as('cond1'), C + '/notas/' + id), { ...d, n: 'Lluvia', por: 'c', uid: 'cond1', ts: 1 }));
+  await assertFails(setDoc(doc(as('pub1'), C + '/notas/' + id), { ...d, n: 'x', por: 'c', uid: 'pub1', ts: 1 }));
+  await assertFails(setDoc(doc(as('cond1'), C + '/notas/' + id), { ...d, n: 'x'.repeat(401), por: 'c', uid: 'cond1', ts: 1 }));
+  await assertFails(getDoc(doc(as('cond2'), C + '/notas/' + id))); await assertFails(getDoc(doc(as('pub1'), C + '/notas/' + id)));
+  await assertSucceeds(getDoc(doc(as('cond1'), C + '/notas/' + id))); await assertSucceeds(getDoc(doc(as('org1'), C + '/notas/' + id)));
+  const av = u => ({ ...d2, nombre: u, uid: u, ts: 1 }), A = u => doc(as(u), C + '/avisos/' + id2);
+  await assertSucceeds(setDoc(A('cond1'), av('cond1'))); await assertFails(setDoc(A('cond2'), av('cond1'))); await assertFails(setDoc(A('cond2'), av('cond2')));
+  await assertFails(getDoc(A('cond2'))); await assertSucceeds(getDoc(A('org1')));
+  await assertSucceeds(getDocs(query(collection(as('cond1'), C + '/avisos'), where('uid', '==', 'cond1')))); await assertFails(getDocs(collection(as('cond1'), C + '/avisos')));
+  await assertFails(deleteDoc(A('cond2'))); await assertSucceeds(deleteDoc(A('cond1')));
+});
+test('vueltas: las anotan quienes marcan u organizan, todos las ven', async () => {
+  await base(); const v = { fin: '2026-12-20', ini: '', h: [{ i: '2026-12-01', f: '2026-12-20', c: ['A'] }], por: 'x', ts: 1 }, V = (u, t = '14') => doc(as(u), C + '/vueltas/' + t);
+  await assertSucceeds(setDoc(V('cond1'), v)); await assertSucceeds(setDoc(V('org1'), v)); await assertFails(setDoc(V('pub1'), v)); await assertFails(setDoc(V('pend1'), v));
+  await assertFails(setDoc(V('cond1', 'abc'), v)); await assertFails(setDoc(V('cond1'), { ...v, fin: 'ayer' })); await assertFails(setDoc(V('cond1'), { ...v, x: 1 }));
+  await assertSucceeds(getDoc(V('pub1'))); await assertFails(getDoc(V('pend1'))); await assertFails(deleteDoc(V('admin1')));
 });

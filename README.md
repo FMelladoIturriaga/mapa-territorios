@@ -52,6 +52,18 @@ Estilo de interfaz: *minimalista contextual* (componentes Material 3). Un solo b
 
 Las reglas de seguridad (`dev/firestore.rules`) hacen cumplir esto en el servidor.
 
+## Programa mensual
+
+Menú ☰ → «Programa». Lo arman Anciano, Dev y quien tenga el permiso aparte «Organiza el programa» (`org: true` en su ficha; se da en Personas y no cambia su nivel).
+
+- **Datos que se anotan una vez** (⋯ → Datos del programa): lugares de salida con dirección y punto en el mapa, capitanes (con o sin cuenta, días habituales y días que no pueden) y el horario de una semana normal. Se eligen al organizar; corregir un lugar corrige las salidas futuras y no toca las pasadas. Archivar no borra.
+- **Armar el mes**: Senda sugiere los territorios que llevan más tiempo sin hacerse, reparte las salidas por cercanía y pone al capitán habitual. Lo cambiado a mano no se pisa al repartir de nuevo. Queda en borrador hasta «Publicar».
+- **El día de la salida**: desde 1 hora antes y hasta 30 minutos después se enciende la casa en el mapa. Un capitán puede tocar «Yo dirijo hoy», cambiar el lugar o el territorio, o anotar que no se hizo. El plan no se borra: lo que pasó se guarda aparte.
+- **Registro** (solo quienes organizan): lo planeado junto a lo que pasó, con exportación a CSV.
+- **Vueltas**: un territorio termina cuando todas sus manzanas están completas. En su próxima salida (14 días después o más) empieza otra vuelta y las manzanas vuelven a pendiente sin borrar las marcas; queda el historial.
+
+El código está en `programa.js` y `programa.css`; los colores salen de las variables del tema. Prueba: `npm run test:programa` en `dev/`. **Nombres y direcciones van solo en Firestore, nunca en este repositorio.**
+
 ## Ubicación al abrir
 
 Al entrar, con el mapa listo, Senda muestra dónde está la persona (`autoLoc` en index.html). La ubicación se usa solo en el teléfono; no se envía a Firestore.
@@ -112,6 +124,7 @@ npm run build        # regenera fb.js (Firebase empaquetado) si cambias fb.src.j
 npm run test:rules   # pruebas de las reglas de seguridad con el emulador
 python3 -m http.server 8000 --directory ..   # en otra terminal
 npm run test:e2e     # dos navegadores: login, aprobación, marcas en vivo, sin conexión, actualización
+npm run test:programa  # programa mensual con tres personas (todo inventado)
 ```
 
 En el computador, `http://localhost:8000/?emu=1` usa el emulador en vez del proyecto real.
@@ -123,6 +136,10 @@ En el computador, `http://localhost:8000/?emu=1` usa el emulador en vez del proy
 - `congregaciones/{id}/formas/{n}`: bordes dibujados o cambiados en la app (`g` = geometría GeoJSON como texto, `c`/`r` colores, `s` calles, `por`, `ts`). Si no existe, se usa la forma de `terr.json`.
 - `congregaciones/{id}/manzanas/{n}`: manzanas del territorio cambiadas en la app. `b` es un mapa con el número de manzana como clave (así no se puede repetir) y `{g: geometría como texto, p: [lng, lat] del número}` como valor; `por`, `ts`. Si no existe, se usan `mz.json` y los números de `terr.json`.
 - `congregaciones/{id}/copia/actual`: la copia de seguridad. `terr` (FeatureCollection de territorios como texto, con `n`, `c`, `r`, `s` y `lp`), `mz` (manzanas por territorio como texto: `{n, g, p, m}`), `nt`, `nm`, `por`, `ts`.
+- `congregaciones/{id}/datos/{lugares|capitanes|horario|ausencias}`: datos del programa, cada uno un mapa `m`.
+- `congregaciones/{id}/programa/{AAAA-MM}`: `est` (borrador o publicado), `terr` (territorios del mes) y `s` (salidas por id: `f` fecha, `h` hora, `t` territorios, `l`/`ln`/`ld`/`lp` lugar, `c`/`cn` capitán, `x` suspendida). El nombre y la dirección se copian en la salida para que el pasado no cambie.
+- `congregaciones/{id}/realidad/{salida}`: lo que pasó (quién dirigió, desde dónde, qué territorio, manzanas, si no se hizo). `notas/{salida}` es para quienes organizan y `avisos/{salida}` es el «No puedo ir».
+- `congregaciones/{id}/vueltas/{n}`: `fin` e `ini` de la vuelta actual del territorio y su historial `h`.
 - `config/app`: `minBuild`.
 
 Las formas de los territorios y calles (`*.json`) están en este repositorio, que es público. Las marcas y las casas NO PASAR solo viven en Firestore, detrás del inicio de sesión.
