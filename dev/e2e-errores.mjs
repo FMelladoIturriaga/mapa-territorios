@@ -131,7 +131,7 @@ const casos = {
     await pon('realidad/' + id, r); await pon('programa/' + hoy.slice(0, 7), { est: 'publicado', terr: [14], s: { [id]: { f: hoy, h: '18:20', t: [14], l: 'casa1', ln: 'Casa Vieja', ld: '', lp: null, c: '', cn: 'Capitán Uno' } }, por: 'x', ts: 1 });
     const p = u.p; await prog(p); await p.waitForSelector('#pg:has-text("Capitán Dos")'); await a(p, 'sal:' + id); await a(p, 'diamas:' + id); await p.click('#acts button:has-text("Editar la salida")'); await a(p, 'etitle:lug'); await p.fill('#eq', 'Plaza Nueva'); await a(p, 'lugtx'); await a(p, 'guardasal');
     await until(async () => (await lee('programa/' + hoy.slice(0, 7))).s[id].ln === 'Plaza Nueva'); await prog(w.p); await a(w.p, 'sal:' + id);
-    ok(await until(async () => (await w.p.innerText('body')).includes('Plaza Nueva')), 'un anciano corrige el lugar el mismo día y todos siguen viendo el anterior'); ok((await w.p.innerText('body')).includes('Capitán Dos'), 'al corregir el lugar se perdió quién dirige hoy');
+    ok(await until(async () => /Lugar de salida\s+Plaza Nueva/.test(await w.p.innerText('#pgs'))), 'un anciano corrige el lugar el mismo día y todos siguen viendo el anterior'); ok((await w.p.innerText('#pgs')).includes('Capitán Dos'), 'al corregir el lugar se perdió quién dirige hoy');
     return 'lo que un anciano corrige el mismo día se ve aunque un capitán ya haya anotado algo';
   },
   async horario() {
