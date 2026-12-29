@@ -596,7 +596,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=47;
+const LS='ocha-marcas-v1',BUILD=48;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -1885,15 +1885,22 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
   const LK='senda-ubic',pref=()=>{try{return localStorage.getItem(LK)}catch(e){return null}},setPref=v=>{try{localStorage.setItem(LK,v)}catch(e){}};
   let perm='',auto=false,moved=false,opened=false;
   const askPerm=()=>navigator.permissions&&navigator.permissions.query?navigator.permissions.query({name:'geolocation'}).then(r=>{perm=r.state;r.onchange=()=>perm=r.state}).catch(()=>{}):Promise.resolve();
-  let watch=null,follow=false,last=null,lastT=0,first=true,hasCompass=false,headKnown=false,hT=0,sm=null;
-  const setHead=h=>{if(sm===null)sm=h;else{let d=((h-sm+540)%360)-180;sm=(sm+d*.25+360)%360}meHead=sm;
+  let watch=null,follow=false,last=null,lastT=0,first=true,hasCompass=false,headKnown=false,hT=0,sm=null,hs=0;
+  /* smooths the turn; the timer finishes it when the phone goes still and stops sending readings */
+  const setHead=h=>{clearTimeout(hs);if(sm===null)sm=h;else{const d=((h-sm+540)%360)-180;sm=(sm+d*.25+360)%360;if(Math.abs(d)>1)hs=setTimeout(()=>setHead(h),90)}meHead=sm;
     if(!headKnown){headKnown=true;if(meFC.features.length){meFC.features[0].properties.hd=1;map.getSource('me').setData(meFC)}}
     const now=performance.now();if(now-hT>80){hT=now;map.setLayoutProperty('me-beam','icon-rotate',meHead)}};
   const scr=()=>(screen.orientation&&screen.orientation.angle)||window.orientation||0;
-  const onOri=e=>{let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;hasCompass=true;setHead((h+scr()+360)%360)};
+  /* where the person looks. alpha alone is where the top edge of the phone points, and with the phone held up that edge points at the
+     sky: leaning it 10° to a side turned the beam 45°. So this adds the top of the screen (counts when flat) and the back of the
+     phone (counts when upright), both projected on the ground. x = east, y = north */
+  const lookAt=(al,be,ga,sc)=>{const R=Math.PI/180,a=al*R,b=be*R,g=ga*R,s=sc*R,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cg=Math.cos(g),sg=Math.sin(g);
+    const x=Math.sin(s)*(ca*cg-sa*sb*sg)-Math.cos(s)*sa*cb-(ca*sg+sa*sb*cg),y=Math.sin(s)*(sa*cg+ca*sb*sg)+Math.cos(s)*ca*cb-(sa*sg-ca*sb*cg);
+    return Math.hypot(x,y)<.2?null:(Math.atan2(x,y)/R+360)%360};
+  const onOri=e=>{let h=null;if(e.webkitCompassHeading!=null)h=(e.webkitCompassHeading+scr()+360)%360;else if(e.absolute&&e.alpha!=null)h=lookAt(e.alpha,e.beta||0,e.gamma||0,scr());if(h==null)return;hasCompass=true;setHead(h)};
   const startCompass=()=>{const go=()=>{if('ondeviceorientationabsolute' in window)addEventListener('deviceorientationabsolute',onOri);else addEventListener('deviceorientation',onOri)};
     go();if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')go()}).catch(()=>{})};
-  const stopCompass=()=>{removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);hasCompass=false;headKnown=false;sm=null};
+  const stopCompass=()=>{removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);clearTimeout(hs);hasCompass=false;headKnown=false;sm=null};
   const setBtn=()=>{btn.setAttribute('aria-pressed',String(watch!==null));btn.classList.toggle('follow',follow)};
   const onPos=pos=>{const{longitude:x,latitude:y,accuracy:a}=pos.coords;last=[x,y];
     if(!hasCompass&&pos.coords.heading!=null&&!isNaN(pos.coords.heading)&&(pos.coords.speed||0)>.6)setHead(pos.coords.heading);meFC={type:'FeatureCollection',features:[{type:'Feature',properties:{acc:Math.min(a,300),hd:headKnown?1:0},geometry:{type:'Point',coordinates:last}}]};map.getSource('me').setData(meFC);
