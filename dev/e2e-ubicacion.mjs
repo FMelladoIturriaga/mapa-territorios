@@ -39,6 +39,34 @@ try {
   await p.waitForSelector('#toast:has-text("Estás en el territorio 14")'); await p.waitForTimeout(1200); await p.screenshot({ path: '/tmp/loc-activa.png' });
   step('«Activar ubicación» lleva el mapa a la persona y dice en qué territorio está');
 
+  // brújula: se simula el teléfono mirando a `az`, levantado `pitch` grados y ladeado `lean`, y se mira cómo queda el haz en el mapa
+  const beam = async (az, pitch, lean, scr = 0) => {
+    const D = Math.PI / 180, mul = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((t, v, k) => t + v * B[k][j], 0)));
+    const Z = t => [[Math.cos(t), -Math.sin(t), 0], [Math.sin(t), Math.cos(t), 0], [0, 0, 1]], X = t => [[1, 0, 0], [0, Math.cos(t), -Math.sin(t)], [0, Math.sin(t), Math.cos(t)]];
+    const M = mul(mul(Z(-az * D), X(pitch * D)), Z((lean + scr) * D));
+    // ángulos como los entrega el navegador (Z-X'-Y'', con gamma entre -90 y 90)
+    let beta = Math.asin(Math.max(-1, Math.min(1, M[2][1]))), alpha, gamma;
+    if (M[2][2] >= 0) { alpha = Math.atan2(-M[0][1], M[1][1]); gamma = Math.atan2(-M[2][0], M[2][2]); }
+    else { alpha = Math.atan2(M[0][1], -M[1][1]); gamma = Math.atan2(M[2][0], -M[2][2]); beta = (beta >= 0 ? Math.PI : -Math.PI) - beta; }
+    await p.evaluate(([al, be, ga, sc]) => {
+      Object.defineProperty(screen.orientation, 'angle', { value: sc, configurable: true });
+      dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: (al + 360) % 360, beta: be, gamma: ga, absolute: true }));
+    }, [alpha / D, beta / D, gamma / D, scr]);
+    // un solo aviso: el haz tiene que llegar igual; se espera a que deje de moverse
+    const now = () => p.evaluate(() => __map.getLayoutProperty('me-beam', 'icon-rotate'));
+    await p.waitForTimeout(700);
+    for (let h = await now(), i = 0; i < 20; i++) { await p.waitForTimeout(500); const n = await now(); if (n === h) return n; h = n; }
+    return now();
+  };
+  for (const [az, pitch, lean, scr, tol] of [[90, 0, 0, 0, 2], [0, 45, 0, 0, 2], [200, 60, 10, 0, 10], [90, 80, 10, 0, 10], [300, 80, -10, 0, 10], [45, 100, 0, 0, 2], [90, 50, 0, 90, 2], [270, 50, 0, 270, 2]]) {
+    const h = await beam(az, pitch, lean, scr), d = Math.abs(((h - az + 540) % 360) - 180);
+    console.log(`   mira a ${az}°, levantado ${pitch}°, ladeado ${lean}°, pantalla ${scr}°: haz a ${h.toFixed(1)}°`);
+    if (d > tol) fail(`el haz se desvía ${d.toFixed(0)}°`);
+  }
+  if (await p.evaluate(() => !__map.queryRenderedFeatures({ layers: ['me-beam'] }).length)) fail('no se ve el haz de dirección');
+  await p.screenshot({ path: '/tmp/loc-haz.png' });
+  step('el haz apunta hacia donde mira la persona con el teléfono plano, levantado, ladeado u horizontal');
+
   await open(); let c = await cam(); await p.screenshot({ path: '/tmp/loc-abrir.png' });
   if (await p.isVisible('#locw') || !c.dots || Math.abs(c.z - 17) > .2) fail('al volver a abrir no aparece la ubicación sola: ' + JSON.stringify(c));
   if (c.pad) fail('quedó un margen pegado al mapa: ' + c.pad);

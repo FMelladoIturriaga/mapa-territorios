@@ -71,6 +71,7 @@ Al entrar, con el mapa listo, Senda muestra dónde está la persona (`autoLoc` e
 - **Primera vez:** una ventana explica para qué es y recién al tocar «Activar ubicación» el navegador pide el permiso. «Ahora no» no vuelve a preguntar; queda el botón de ubicación.
 - **Con permiso:** el punto aparece solo al abrir. El mapa va hacia la persona si está en la zona (con ~400 m de margen) y todavía no ha movido el mapa ni abierto un territorio; lejos de la zona, el mapa no se mueve.
 - **Permiso bloqueado:** no insiste al abrir. El botón de ubicación muestra los pasos para activarlo en iPhone, Android o computador.
+- **Dirección (haz o flecha):** `lookAt` suma hacia dónde apuntan el borde de arriba de la pantalla (teléfono plano) y la espalda del teléfono (levantado). Usar solo `alpha` se desvía mucho con el teléfono levantado: a 80°, ladearlo 10° giraba el haz 45°. En iPhone se usa el rumbo que entrega el sistema.
 - `localStorage` `senda-ubic`: `1` = mostrar al abrir, `0` = apagada con el botón o «Ahora no». En iPhone el navegador olvida el permiso en cada apertura y lo vuelve a pedir; por eso manda lo guardado aquí.
 - Prueba: `npm run test:ubicacion` en `dev/`.
 
