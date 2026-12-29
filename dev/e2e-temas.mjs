@@ -1,4 +1,4 @@
-// Prueba de los temas (Oscuro, Claro, Radar) en tamaño de teléfono (npm run test:temas).
+// Prueba de los temas (Oscuro, Claro, Radar, Amanecer, Neón, Plano, Papel, Alto contraste) en tamaño de teléfono (npm run test:temas).
 // Requiere la app servida en http://localhost:8000, igual que test:e2e. Capturas en /tmp/tema-*.png.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -34,9 +34,9 @@ try {
   await p.click('#menu'); if (await p.isVisible('[data-d="settings"]')) fail('sigue «Configuración» en el menú');
   await p.click('[data-d="temas"]'); await p.waitForSelector('#tm [data-tema]');
   const cards = await p.$$eval('#tm [data-tema]', b => b.map(x => x.dataset.tema + ':' + x.getAttribute('aria-checked')));
-  if (cards.join() !== 'dark:true,light:false,radar:false') fail('tarjetas de Temas: ' + cards);
+  if (cards.join() !== 'dark:true,light:false,radar:false,amanecer:false,neon:false,plano:false,papel:false,contraste:false') fail('tarjetas de Temas: ' + cards);
   if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.getElementById('tm').scrollWidth > innerWidth)) fail('el panel Temas se sale de la pantalla');
-  await p.screenshot({ path: '/tmp/tema-panel.png' }); step('el menú tiene «Temas» con Oscuro, Claro y Radar; empieza en Oscuro');
+  await p.screenshot({ path: '/tmp/tema-panel.png' }); step('el menú tiene «Temas» con los ocho temas; empieza en Oscuro');
 
   await p.click('[data-tema="radar"]'); await p.waitForFunction(() => __map.getLayer('isla')); await p.waitForTimeout(1500); l = await look();
   if (l.t !== 'radar' || l.saved !== 'radar' || l.bar !== '#0a0a0b' || !/Barlow/.test(l.font) || l.line !== '#ffffff' || !l.done.includes('#72cc72') || l.beam !== 'arrow') fail('Radar no se aplicó al instante: ' + JSON.stringify(l));
@@ -57,5 +57,25 @@ try {
   await p.evaluate(() => setTheme('light')); await p.waitForTimeout(1500); l = await look();
   if (l.isla || l.beam !== 'beam' || !/Schibsted/.test(l.font) || !await p.isVisible('#edbar')) fail('al pasar a Claro queda algo de Radar o se cierra el editor: ' + JSON.stringify(l));
   await p.screenshot({ path: '/tmp/tema-claro-editor.png' }); step('territorio y editor se ven en Radar; al pasar a Claro no queda nada de Radar');
+
+  // los demás temas, uno tras otro, con el editor abierto y con un territorio elegido
+  const out = async () => { await p.click('[data-edcancel]'); await p.waitForSelector('#edbar', { state: 'hidden' }); await p.waitForTimeout(300); };
+  await out();
+  const want = { amanecer: { sel: '#ffe9b0', scheme: 'dark' }, neon: { sel: '#ffffff', scheme: 'dark' }, plano: { sel: '#5ff0ff', scheme: 'dark' }, papel: { scheme: 'light' }, contraste: { sel: '#0033cc', scheme: 'light' } };
+  for (const [k, w] of Object.entries(want)) {
+    await menu(); await p.click(`[data-tema="${k}"]`); await p.waitForTimeout(1300);
+    const over = await p.evaluate(() => document.getElementById('tm').scrollWidth > innerWidth), checked = await p.getAttribute(`[data-tema="${k}"]`, 'aria-checked');
+    await p.click('[data-tmclose]'); await p.waitForTimeout(500);
+    const g = await p.evaluate(() => ({ t: document.documentElement.dataset.theme, saved: localStorage.getItem('senda-tema'), scheme: getComputedStyle(document.documentElement).colorScheme, bar: document.getElementById('tcolor').content, paper: getComputedStyle(document.getElementById('sheet')).backgroundColor,
+      grad: JSON.stringify(__map.getPaintProperty('sel', 'line-gradient')), glow: !!__map.getLayer('rg-T'), imgs: ['bn-14', 'bn-done', 'bn-half', 'beam'].every(i => __map.hasImage(i)) }));
+    const hex = '#' + g.paper.match(/\d+/g).slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('');
+    if (g.t !== k || g.saved !== k || g.scheme !== w.scheme || checked !== 'true' || over || hex !== g.bar || (w.sel && !g.grad.includes(w.sel)) || g.glow !== (k === 'neon') || !g.imgs) fail(`${k} mal aplicado: ` + JSON.stringify({ ...g, hex, over, checked }));
+    await p.click('[data-edmenu]'); await p.waitForSelector('#edbar:not([hidden])'); await p.waitForTimeout(700); await p.screenshot({ path: `/tmp/tema-${k}-editor.png` });
+    await out();
+  }
+  await p.evaluate(() => localStorage.setItem('senda-tema', 'toString')); await p.goto('about:blank'); await p.goto(URL0); await ready();
+  if ((await look()).t !== 'dark') fail('un tema desconocido no vuelve a Oscuro');
+  const sun = await p.$$eval('.tb', b => b.map(x => x.style.getPropertyValue('--s'))); if (sun.length < 45 || new Set(sun).size < 20) fail('Amanecer no pinta los territorios de oeste a este: ' + sun);
+  step('Amanecer, Neón, Plano, Papel y Alto contraste se aplican bien, también con el editor; un tema desconocido vuelve a Oscuro');
 } catch (e) { fail(e.stack || e.message); }
 await browser.close(); await env.cleanup();
