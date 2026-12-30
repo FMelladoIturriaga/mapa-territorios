@@ -223,6 +223,23 @@ service cloud.firestore {
         allow delete: if request.auth != null && (request.auth.uid == uid || admin());
       }
 
+      // Soporte: informes de fallas (los que envía una persona y los avisos automáticos). Cualquiera con ficha puede enviar el suyo;
+      // solo el Dev los lee, los marca como resueltos y los borra. No llevan ubicación, notas ni direcciones.
+      match /soporte/{id} {
+        allow read, delete: if rol() == 'dev';
+        allow create: if miembro()
+          && request.resource.data.keys().hasOnly(['uid', 'nombre', 'ts', 'tipo', 'que', 'sit', 'log', 'v', 'est'])
+          && request.resource.data.uid == request.auth.uid && request.resource.data.ts == request.time
+          && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 100
+          && request.resource.data.tipo in ['auto', 'reporte'] && request.resource.data.est == 'nuevo'
+          && request.resource.data.que is string && request.resource.data.que.size() <= 600
+          && request.resource.data.sit is string && request.resource.data.sit.size() <= 10000
+          && request.resource.data.log is string && request.resource.data.log.size() <= 65000
+          && request.resource.data.v is number;
+        allow update: if rol() == 'dev' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['est'])
+          && request.resource.data.est in ['nuevo', 'listo'];
+      }
+
       // Vueltas de cada territorio: "fin" = cuándo se terminó por última vez, "ini" = cuándo empezó la vuelta en curso
       // (las marcas hasta "fin" cuentan como pendientes desde ese día) y "h" = el historial.
       match /vueltas/{t} {

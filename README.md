@@ -86,6 +86,14 @@ Al entrar, con el mapa listo, Senda muestra dónde está la persona (`autoLoc` e
 - `localStorage` `senda-ubic`: `1` = mostrar al abrir, `0` = apagada con el botón o «Ahora no». En iPhone el navegador olvida el permiso en cada apertura y lo vuelve a pedir; por eso manda lo guardado aquí.
 - Prueba: `npm run test:ubicacion` en `dev/`.
 
+## Soporte (qué falló y dónde)
+
+- **«¿Algo falla?»** (menú ☰, para todos; también desde la pantalla de entrada y si la carga pasa de 12 segundos): revisa internet, servidor, marcas en vivo, cuenta, versión, mapa, uso sin internet y ubicación, y deja enviar un reporte. Sin cuenta solo se puede copiar.
+- **Diario del equipo** (`DIA`, primer script de index.html): las últimas 200 cosas que pasaron, en `localStorage` `senda-diario`. Toda lectura y escritura a Firestore pasa por `DIA.fbx`, así que ninguna falla en silencio. Al agregar código, anotar lo importante con `DIA('e'|'a'|'i', qué, detalle)`; **nunca** ubicaciones, notas, direcciones ni nombres.
+- **Avisos automáticos:** un error de verdad (`e`) se envía solo, una vez al día por falla y tres al día como máximo.
+- **«Soporte»** (solo Dev): cada informe con su causa probable, el estado del equipo y el diario; «Copiar para Claude» y «Marcar resuelto». Colección `soporte`; se borran a los 30 días cuando el Dev abre Senda.
+- El código está en `soporte.js`. Prueba: `npm run test:soporte` en `dev/`.
+
 ## Copia de seguridad (solo Anciano y Dev)
 
 Menú ☰ → «Copia de seguridad». Muestra la última copia (fecha, quién la guardó, cuántos territorios y manzanas) y un mapa aparte con solo la copia, porque el mapa principal puede tener cambios hechos después. El botón «Guardar copia del mapa actual» guarda el mapa tal como se ve (bordes, colores, calles, números y manzanas), después de un aviso que dice qué copia se reemplaza.
@@ -138,6 +146,7 @@ python3 -m http.server 8000 --directory ..   # en otra terminal
 npm run test:e2e     # dos navegadores: login, aprobación, marcas en vivo, sin conexión, actualización
 npm run test:programa  # programa mensual con tres personas (todo inventado)
 npm run test:jornada   # el capitán comparte su ubicación mientras dura la salida
+npm run test:soporte   # revisión, reportes y avisos automáticos de fallas
 npm run test:expulsado # expulsados, rechazados y quien no pidió acceso pueden volver a pedirlo
 npm run test:errores   # errores encontrados al revisar la app, uno por caso (se puede correr uno: node e2e-errores.mjs notas)
 ```
