@@ -1430,7 +1430,7 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
  function breathe(on){const my=++brTok;glowO=0;pulseF=0;map.setPaintProperty('sel-glow','line-opacity',0);map.setPaintProperty('sel-pulse','fill-opacity',0);if(!on||!cur)return;
    map.setPaintProperty('sel-glow','line-color',selColor());
    if(reduce){glowO=.22;map.setPaintProperty('sel-glow','line-opacity',glowO);return}
-   const t0=performance.now();let last=0;const st=now=>{if(my!==brTok)return;if(now-last>33){last=now;const k=Math.min(1,(now-t0)/700),w=(1-Math.cos((now-t0)/2600*2*Math.PI))/2;
+   const t0=performance.now();let last=0;const st=now=>{if(my!==brTok)return;if(now-last>33){last=now;const k=Math.max(0,Math.min(1,(now-t0)/700)),w=(1-Math.cos((now-t0)/2600*2*Math.PI))/2;
      const dk=isDark();glowO=k*(dk?.1+.32*w:.15+.55*w);pulseF=k*(dk?.06:.12)*w;map.setPaintProperty('sel-glow','line-opacity',glowO);map.setPaintProperty('sel-pulse','fill-opacity',pulseF)}requestAnimationFrame(st)};requestAnimationFrame(st)}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)brTok++;else if(cur&&drawP>=1)breathe(true)});
  function refreshSel(){breathe(false);for(const l of ['tfill','jor-f','jor-g','jor-l','tline-h','tline','tn-c','tn-t'])map.setFilter(l,terrF());
