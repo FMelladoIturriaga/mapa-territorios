@@ -119,7 +119,8 @@ const casos = {
   async ubicacion() {
     const { p, ctx } = await person('ubica', 'publicador'); await ctx.grantPermissions(['geolocation'], { origin: 'http://localhost:8000' });
     const q = await p.evaluate(() => [14, 15].map(n => { const b = window.__TT[n].bb; return { longitude: (b[0][0] + b[1][0]) / 2, latitude: (b[0][1] + b[1][1]) / 2 }; }));
-    const va = async (x, ms) => { await ctx.setGeolocation({ ...x, accuracy: 5 }); await p.waitForTimeout(ms); };
+    /* como un GPS de verdad, que manda lecturas seguidas: un salto solo se cree cuando tres coinciden */
+    const va = async (x, ms) => { for (let i = 0; i < 4; i++) { await ctx.setGeolocation({ ...x, latitude: x.latitude + i * 1e-6, accuracy: 5 }); await p.waitForTimeout(250); } await p.waitForTimeout(ms); };
     await va(q[0], 0); await p.click('#locate'); await p.waitForSelector('#toast:has-text("Estás en el territorio")'); await p.waitForTimeout(600);
     const w = { longitude: -70.72, latitude: -33.5 }; await va(w, 900); await va(q[1], 0);
     ok(await until(async () => /Entraste al territorio/.test(await p.textContent('#toast'))), 'no avisa que entraste a otro territorio si antes cruzaste una calle');
