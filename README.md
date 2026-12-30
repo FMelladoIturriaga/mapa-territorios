@@ -64,9 +64,19 @@ Menú ☰ → «Programa». Lo arman Anciano, Dev y quien tenga el permiso apart
 
 El código está en `programa.js` y `programa.css`; los colores salen de las variables del tema. Prueba: `npm run test:programa` en `dev/`. **Nombres y direcciones van solo en Firestore, nunca en este repositorio.**
 
+## Jornada en curso (ubicación del capitán)
+
+Mientras dura una salida, todos ven en el mapa dónde está su capitán (bandera magenta con su nombre) y qué territorio se trabaja (borde magenta).
+
+- **Empieza y termina a mano.** El capitán toca «Empezar jornada» (cápsula de su salida, ficha de la salida o menú ☰) y ve el aviso de qué se comparte antes de confirmar. Termina con «Terminar», al confirmar cómo salió, al salir de la cuenta, o sola a las 3 horas. Un publicador no puede empezar una.
+- **Datos:** `jornadas/{uid}`, un documento por capitán que se pisa con la última ubicación y se borra al terminar; no queda recorrido. Las reglas dejan leerlo solo hasta su hora de término (con 15 minutos de margen).
+- **Envíos:** si se movió 15 m o más, como mucho cada 20 s; quieto, cada 2 minutos. Con más de 5 minutos sin noticias, la bandera se ve gris y dice hace cuánto es.
+- **Límite de las apps web:** el teléfono solo entrega la ubicación con Senda a la vista. Por eso la opción «Mantener la pantalla encendida» (`localStorage` `senda-jornada-luz`).
+- Sin permiso de ubicación se muestra solo el territorio. Prueba: `npm run test:jornada` en `dev/`.
+
 ## Ubicación al abrir
 
-Al entrar, con el mapa listo, Senda muestra dónde está la persona (`autoLoc` en index.html). La ubicación se usa solo en el teléfono; no se envía a Firestore.
+Al entrar, con el mapa listo, Senda muestra dónde está la persona (`autoLoc` en index.html). La ubicación se usa solo en el teléfono; no se envía a Firestore (la única excepción es la jornada en curso de un capitán, arriba).
 
 - **Primera vez:** una ventana explica para qué es y recién al tocar «Activar ubicación» el navegador pide el permiso. «Ahora no» no vuelve a preguntar; queda el botón de ubicación.
 - **Con permiso:** el punto aparece solo al abrir. El mapa va hacia la persona si está en la zona (con ~400 m de margen) y todavía no ha movido el mapa ni abierto un territorio; lejos de la zona, el mapa no se mueve.
@@ -127,6 +137,7 @@ npm run test:rules   # pruebas de las reglas de seguridad con el emulador
 python3 -m http.server 8000 --directory ..   # en otra terminal
 npm run test:e2e     # dos navegadores: login, aprobación, marcas en vivo, sin conexión, actualización
 npm run test:programa  # programa mensual con tres personas (todo inventado)
+npm run test:jornada   # el capitán comparte su ubicación mientras dura la salida
 npm run test:expulsado # expulsados, rechazados y quien no pidió acceso pueden volver a pedirlo
 npm run test:errores   # errores encontrados al revisar la app, uno por caso (se puede correr uno: node e2e-errores.mjs notas)
 ```

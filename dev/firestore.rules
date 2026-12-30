@@ -204,6 +204,25 @@ service cloud.firestore {
         allow delete: if organiza() || (aprobado() && resource.data.uid == request.auth.uid);
       }
 
+      // La jornada en curso de un capitán: el territorio que se trabaja y dónde está él. Un documento por capitán, que se pisa con la
+      // última ubicación y se borra al terminar (no queda recorrido). Solo la escribe él, dura 4 horas como máximo, y pasada
+      // la hora de término nadie la puede leer (15 minutos de margen por los relojes de los teléfonos).
+      match /jornadas/{uid} {
+        allow read: if aprobado() && resource.data.fin > request.time - duration.value(15, 'm');
+        allow create, update: if puedeMarcar() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['n', 't', 'sid', 'ini', 'fin', 'p', 'a', 'ts'])
+          && request.resource.data.n is string && request.resource.data.n.size() <= 100
+          && request.resource.data.t is list && request.resource.data.t.size() >= 1 && request.resource.data.t.size() <= 5
+          && request.resource.data.sid is string && request.resource.data.sid.size() <= 40
+          && request.resource.data.ini is number && request.resource.data.a is number
+          && request.resource.data.fin is timestamp && request.resource.data.fin > request.time
+          && request.resource.data.fin < request.time + duration.value(4, 'h')
+          && request.resource.data.ts is timestamp && request.resource.data.ts <= request.time
+          && (request.resource.data.p == null || (request.resource.data.p is list && request.resource.data.p.size() == 2
+            && request.resource.data.p[0] is number && request.resource.data.p[1] is number));
+        allow delete: if request.auth != null && (request.auth.uid == uid || admin());
+      }
+
       // Vueltas de cada territorio: "fin" = cuándo se terminó por última vez, "ini" = cuándo empezó la vuelta en curso
       // (las marcas hasta "fin" cuentan como pendientes desde ese día) y "h" = el historial.
       match /vueltas/{t} {
