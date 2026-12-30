@@ -633,7 +633,7 @@ const load=$('load'),body=$('body'),sheet=$('sheet'),q=$('q'),res=$('res'),toast
 {let last=-1;const pick=()=>{const g=load.querySelectorAll('.mark .lk');if(!g.length)return;let h;do h=Math.random()*g.length|0;while(h===last&&g.length>1);last=h;g.forEach((e,i)=>{e.classList.toggle('s-half',i===h);e.classList.toggle('s-done',i!==h)})};
  pick();const r=load.querySelector('.mark .lr');if(r)r.addEventListener('animationiteration',pick)}
 const bbOf=g=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;const walk=x=>{if(typeof x[0]==='number'){a=Math.min(a,x[0]);c=Math.max(c,x[0]);b=Math.min(b,x[1]);d=Math.max(d,x[1])}else x.forEach(walk)};walk(g.coordinates);return[[a,b],[c,d]]};
-const anim=(dur,fn,done)=>{if(reduce||!dur){fn(1);done&&done();return}const t0=performance.now();const st=now=>{const k=Math.min(1,(now-t0)/dur);fn(k);if(k<1)requestAnimationFrame(st);else done&&done()};requestAnimationFrame(st)};
+const anim=(dur,fn,done)=>{if(reduce||!dur){fn(1);done&&done();return}const t0=performance.now();const st=now=>{const k=Math.max(0,Math.min(1,(now-t0)/dur));/* the first frame can be stamped before t0 */fn(k);if(k<1)requestAnimationFrame(st);else done&&done()};requestAnimationFrame(st)};
 const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
 async function getJSON(u,label){const r=await fetch(u);if(!r.ok)throw new Error(u);const reader=r.body.getReader();let got=0,chunks=[];for(;;){const{done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;}return JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()))}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
