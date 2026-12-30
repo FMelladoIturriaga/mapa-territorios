@@ -7,7 +7,31 @@
 <title>Senda · Territorios Ochagavía</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" id="tcolor" content="#141516">
-<script>/* theme chosen in «Temas» (dark by default), set before the first paint. TCOL = colour of the phone's own bar in each theme */const TCOL={dark:'#141516',light:'#f4f2ec',radar:'#0a0a0b',papel:'#f7eed9',plano:'#0f3365',neon:'#0d0719',amanecer:'#2e1a45',contraste:'#ffffff'};{let t='dark';try{const v=localStorage.getItem('senda-tema');if(Object.hasOwn(TCOL,v))t=v}catch(e){}document.documentElement.dataset.theme=t;document.getElementById('tcolor').content=TCOL[t]}</script>
+<script>
+/* DIA, the diary of this device: the last 200 things that happened to the app (errors, connection, sign-in), so a fault can be
+   looked at afterwards (soporte.js). First of all in the page, to catch faults while it loads. k: e = error, a = warning, i = info.
+   It never writes down positions, notes, names of places or marks, and addresses lose what comes after "?" (invitation codes) */
+const DIA=(()=>{const K='senda-diario',N=200;let L=[],T=0;try{L=JSON.parse(localStorage.getItem(K))}catch(e){}if(!Array.isArray(L))L=[];
+ const guarda=()=>{clearTimeout(T);T=0;try{localStorage.setItem(K,JSON.stringify(L))}catch(e){}},limpia=x=>String(x).replace(/\?[^\s:)]*/g,''),
+ dia=(k,m,x)=>{m=limpia(m).slice(0,240);x=x?limpia(x).slice(0,400):'';const n=Date.now(),u=L.slice(-8).find(o=>o.k===k&&o.m===m&&(o.x||'')===x&&n-(o.f||o.t)<3e5);if(u){u.n=(u.n||1)+1;u.f=n}else{L.push({t:n,k,m,...(x?{x}:{})});if(L.length>N)L.splice(0,L.length-N)}
+  if(k==='e')guarda();else if(!T)T=setTimeout(guarda,800);dispatchEvent(new CustomEvent('diario',{detail:k}))};
+ dia.lee=()=>L.slice();
+ const donde=e=>e&&e.stack?String(e.stack).split('\n').filter(l=>/:\d+/.test(l)).slice(0,3).map(l=>l.trim().replace(/^at /,'').replace(/https?:\/\/[^\s)]*\//g,'')).join(' < '):'';
+ addEventListener('error',e=>{const t=e.target;if(t&&t!==window&&t.tagName){const u=(t.src||t.href||'').split('?')[0];dia(/^https?:/.test(u)&&new URL(u).origin!==location.origin?'a':'e','No cargó '+u.split('/').slice(-2).join('/'));return}
+  if(/ResizeObserver/.test(e.message))return;dia('e',e.message||'Error',donde(e.error)||`${(e.filename||'').split('/').pop()}:${e.lineno}`)},true);
+ addEventListener('unhandledrejection',e=>{const r=e.reason||{};if(r.name==='AbortError')return;dia('e',r.code||r.message||String(r),donde(r))});
+ addEventListener('online',()=>dia('i','Volvió el internet'));addEventListener('offline',()=>dia('a','Se fue el internet'));addEventListener('pagehide',guarda);
+ /* every read and write to the congregation passes through here, so none of them fails in silence */
+ const Q=new WeakMap(),ruta=r=>Q.get(r)||String(r&&r.path||'').replace(/^congregaciones\/[^/]+\//,'').replace(/^(invitaciones|soporte)\/.*/,'$1')||'datos';
+ dia.fbx=A=>{const o=Object.create(A),pon=(k,f)=>Object.defineProperty(o,k,{value:f});
+  pon('query',(c,...a)=>{const q=A.query(c,...a);Q.set(q,ruta(c));return q});
+  for(const k of ['setDoc','updateDoc','deleteDoc'])pon(k,(r,...a)=>{const p=ruta(r),t0=Date.now();let tarde=0;const tm=setTimeout(()=>{tarde=1;dia('a',`Guardar ${p}: el servidor todavía no confirma (10 s)`)},1e4);let q;
+   try{q=A[k](r,...a)}catch(e){clearTimeout(tm);dia('e',`No se pudo guardar ${p}`,e.code||e.message);throw e}
+   q.then(()=>{clearTimeout(tm);if(tarde)dia('i',`Guardar ${p}: confirmado`,`tardó ${Math.round((Date.now()-t0)/1000)} s`)},e=>{clearTimeout(tm);dia(p==='soporte'||k==='updateDoc'&&/^jornadas/.test(p)?'a':'e',`No se pudo guardar ${p}`,e.code||e.message)});return q});
+  pon('getDocs',(q,...a)=>{const r=A.getDocs(q,...a);r.catch(e=>dia('a',`No se pudo leer ${ruta(q)}`,e.code||e.message));return r});
+  pon('onSnapshot',(q,...a)=>{const i=a.findIndex(x=>typeof x==='function'),mal=a[i+1];a[i+1]=e=>{dia(/^(jornadas|soporte)/.test(ruta(q))?'a':'e',`Se cortó la lectura de ${ruta(q)}`,e.code||e.message);if(mal)mal(e)};return A.onSnapshot(q,...a)});return o};
+ return dia})();
+/* theme chosen in «Temas» (dark by default), set before the first paint. TCOL = colour of the phone's own bar in each theme */const TCOL={dark:'#141516',light:'#f4f2ec',radar:'#0a0a0b',papel:'#f7eed9',plano:'#0f3365',neon:'#0d0719',amanecer:'#2e1a45',contraste:'#ffffff'};{let t='dark';try{const v=localStorage.getItem('senda-tema');if(Object.hasOwn(TCOL,v))t=v}catch(e){}document.documentElement.dataset.theme=t;document.getElementById('tcolor').content=TCOL[t]}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Senda">
@@ -239,6 +263,14 @@ h1{font-size:21px;font-weight:800}h2{font-size:19px;font-weight:800}h3{font-size
 #rgl .t{text-align:right;font-weight:800;font-size:16px;line-height:1.3;white-space:nowrap}#rgl .t small{display:block;font-weight:600;font-size:13px;color:var(--mut)}#rgl .nv .t{color:var(--mut)}
 #rgl .hs{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px 62px}#rgl .hs span{background:var(--tone);border-radius:8px;padding:3px 9px;font-size:13.5px;font-weight:600}
 #rgl .vac{color:var(--mut);text-align:center;padding:48px 24px;margin:0}
+#sp{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--ink);overflow:auto;padding:calc(12px + env(safe-area-inset-top)) max(14px,calc(50vw - 346px)) calc(24px + env(safe-area-inset-bottom))}#sp[hidden],#atasco[hidden]{display:none}
+#sp .bh{display:flex;align-items:center;gap:8px;min-height:48px}#sp h2{margin:0;font-size:20px;font-weight:800;flex:1;overflow-wrap:anywhere}#sp .bx{width:44px;height:44px;border-radius:50%;background:var(--paper);border:1px solid var(--line);font-size:22px;padding:0}#sp .sub{color:var(--mut);font-size:14px;line-height:1.45;margin:0 0 14px}#sp h3{font-size:15px;margin:22px 0 8px}
+#sp .ch{list-style:none;margin:0 0 18px;padding:4px 14px;background:var(--paper);border:1px solid var(--line);border-radius:16px}#sp .ch li{display:flex;gap:12px;padding:10px 0;align-items:flex-start}#sp .ch li+li{border-top:1px solid var(--line)}#sp .ch i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 14px var(--f),sans-serif;background:var(--tone2);color:var(--ink)}#sp .ch .ok i{background:var(--done);color:var(--donei)}#sp .ch .mal i{background:#d93025;color:#fff}#sp .ch .ojo i{background:var(--half);color:#1d2321}#sp .ch b{display:block;font-size:15.5px}#sp .ch small{display:block;color:var(--mut);font-size:13.5px;line-height:1.4}
+#sp .lb{display:block;font-weight:700;font-size:15px;margin-bottom:6px}#sp textarea{width:100%;border-radius:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:500 16px var(--f),sans-serif;padding:12px 14px;resize:vertical}#sp .go{width:100%;min-height:52px;border-radius:16px;background:var(--acc);color:var(--paper);font-weight:800;font-size:16px;margin:10px 0}#sp .okp{background:color-mix(in srgb,var(--done) 18%,var(--paper));border-radius:14px;padding:14px;font-weight:700;margin:0 0 14px}#sp .b2{display:flex;gap:10px}#sp .b2 button{flex:1;min-height:48px;border-radius:14px;font-weight:700}#sp .b2 .pr{background:var(--acc);color:var(--paper)}
+#sp .seg{margin-bottom:14px}#sp .rl{display:flex;flex-direction:column;gap:8px}#sp .ri{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-height:76px}#sp .ri>i{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:800 17px var(--f),sans-serif;background:#d93025;color:#fff}#sp .ri>i.pe{background:var(--half);color:#1d2321}#sp .ri span{flex:1;min-width:0}#sp .ri b{display:block;font-size:15.5px}#sp .ri small{display:block;color:var(--mut);font-size:13.5px;line-height:1.35;overflow-wrap:anywhere;font-weight:500}#sp .ri time{color:var(--mut);font-size:13px;text-align:right;font-weight:600}#sp .vac{color:var(--mut);text-align:center;padding:48px 24px}
+#sp .cz{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--half);border-radius:14px;padding:12px 16px;margin-bottom:12px}#sp .cz small{display:block;color:var(--mut);font-size:13.5px}#sp .cz b{font-size:17px;line-height:1.35}#sp .qp{margin:0 0 12px;font-size:15.5px;line-height:1.45;overflow-wrap:anywhere}
+#sp .di3{list-style:none;margin:0;padding:0}#sp .di3 li{display:flex;gap:12px;padding:7px 10px;border-radius:10px;font-size:14.5px;line-height:1.4}#sp .di3 time{flex:none;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums;padding-top:1px}#sp .di3 span{min-width:0;overflow-wrap:anywhere}#sp .di3 small{display:block;color:var(--mut);font-size:13px}#sp .di3 em{color:var(--mut);font-style:normal}#sp .di3 .e{background:color-mix(in srgb,#d93025 16%,transparent);font-weight:700}#sp .di3 .a{background:color-mix(in srgb,var(--half) 13%,transparent)}#sp .di3 .dd{font-weight:800;font-size:13.5px;color:var(--mut);padding-top:14px}
+#atasco{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:41;background:transparent;color:var(--mut);font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 #tm{position:fixed;inset:0;z-index:36;background:var(--bg);color:var(--ink);overflow:auto;padding:calc(12px + env(safe-area-inset-top)) max(14px,calc(50vw - 346px)) calc(16px + env(safe-area-inset-bottom))}
 #tm[hidden]{display:none}
 #tm .bh{display:flex;align-items:center;gap:8px;min-height:48px}#tm h2{margin:0;font-size:20px;font-weight:800;flex:1}
@@ -581,7 +613,7 @@ function selData(n){const f=[];if(n){const g=TT[n].geom;const polys=g.type==='Po
 function boxImage(fill,stroke){const s=2,w=26*s,h=26*s,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=fill;x.strokeStyle=stroke;x.lineWidth=1.6*s;x.beginPath();x.roundRect(3,3,w-6,h-6,4*s);x.fill();x.stroke();return{img:x.getImageData(0,0,w,h),opt:{pixelRatio:s,stretchX:[[14,w-14]],stretchY:[[14,h-14]],content:[12,12,w-12,h-12]}}}
 /* the loading screen closes only after the route finishes: every piece runs from wherever its loop is to the end
    state (streets and route drawn, the location dot at the end, every block marked), stays a moment, then fades */
-function hideLoad(){if(load.hidden||load.dataset.out)return;if(reduce){load.hidden=true;return}load.dataset.out='1';
+function hideLoad(){if(load.hidden||load.dataset.out)return;DIA('i','Mapa listo',`${(performance.now()/1000).toFixed(1)} s desde que se abrió`);if(reduce){load.hidden=true;return}load.dataset.out='1';
  const fin=(el,to,ms,delay=0,ease='cubic-bezier(.3,.7,.2,1)')=>{const cs=getComputedStyle(el),now={opacity:cs.opacity,strokeDashoffset:cs.strokeDashoffset,transform:cs.transform,offsetDistance:cs.offsetDistance};
   el.style.animation='none';for(const k in to)el.style[k]=now[k];el.getBoundingClientRect();
   el.style.transition=Object.keys(to).map(k=>`${k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())} ${ms}ms ${ease} ${delay}ms`).join(',');Object.assign(el.style,to)};
@@ -600,9 +632,9 @@ async function getJSON(u,label){const r=await fetch(u);if(!r.ok)throw new Error(
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.slice(2)}`};
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
-let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
+let toastT=0;const toast=(t,ms=2200)=>{if(/^(No se pud|No tienes|Sin permiso|Se perdió|Buscando señal|Senda no tiene)/.test(t))DIA('a','Se le avisó: '+t);toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=52;
+const LS='ocha-marcas-v1',BUILD=53;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -646,10 +678,10 @@ function showGate(kind){closeDrawer();gateKind=kind;gate.classList.toggle('gw',k
   else gbody.innerHTML=`<div role="status" aria-label="Conectando">${load.querySelector('svg').outerHTML}</div>`}
 gate.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('login' in b.dataset)login(b);else if('ask' in b.dataset)reqAccess(invCode());else if('logout' in b.dataset)logout();else if('install' in b.dataset)doInstall()});
 async function login(b){b.disabled=true;const A=FBX,pr=new A.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
-  try{await A.signInWithPopup(store.auth,pr)}catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))return A.signInWithRedirect(store.auth,pr);if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')toast('No se pudo entrar. Intenta de nuevo.',3500)}finally{b.disabled=false}}
-function stopCloud(){for(const u of store.unsub)u();store.unsub=[];if(store.memUnsub){store.memUnsub();store.memUnsub=null}if(store.peopleUnsub){store.peopleUnsub();store.peopleUnsub=null}}
+  try{await A.signInWithPopup(store.auth,pr)}catch(e){DIA(e&&/popup-closed|cancelled-popup/.test(e.code)?'i':'e','No se completó la entrada con Google',e&&(e.code||e.message));if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))return A.signInWithRedirect(store.auth,pr);if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')toast('No se pudo entrar. Intenta de nuevo.',3500)}finally{b.disabled=false}}
+function stopCloud(){if(SP)SP.stop();for(const u of store.unsub)u();store.unsub=[];if(store.memUnsub){store.memUnsub();store.memUnsub=null}if(store.peopleUnsub){store.peopleUnsub();store.peopleUnsub=null}}
 async function logout(){if(PG)await PG.fuera();stopCloud();if(PG)PG.stop();store.role=null;store.m=new Map();try{await FBX.signOut(store.auth)}catch(e){}changed();showGate('login')}
-function startTerr(){if(store.unsub.length)return;const A=FBX;
+function startTerr(){if(SP)SP.start();if(store.unsub.length)return;const A=FBX;
   store.unsub.push(A.onSnapshot(A.collection(store.db,`congregaciones/${CID}/territorios`),{includeMetadataChanges:true},s=>{
     store.cache=s.metadata.fromCache;store.pend=s.metadata.hasPendingWrites;if(!store.cache)store.lastSync=Date.now();
     if(s.docChanges().length||!store.loaded){store.loaded=true;const m=new Map();src.clear();for(const d of s.docs){const o=d.data().m||{};for(const k in o){const w=m.get(k);if(!w){m.set(k,o[k]);src.set(k,[d.id])}else if((o[k].ts||0)>(w.ts||0)){m.set(k,o[k]);src.get(k).unshift(d.id)}else src.get(k).push(d.id)}}store.m=m;changed()}
@@ -670,21 +702,21 @@ function onMember(s){const k=s.exists()?JSON.stringify(s.data()):s.metadata.from
   store.role=s.data().rol;store.nombre=s.data().nombre||'';const wasO=store.org;store.org=s.data().org===true;
   const ok=['publicador','conductor','admin','dev'].includes(store.role);
   if(!ok){stopTerr();store.m=new Map();changed();showGate('pend');return}
-  store.mode='cloud';if(was!==store.role||wasO!==store.org){stopTerr();applyRole()}
+  if(was!==store.role)DIA('i','Entró a la congregación',store.role);store.mode='cloud';if(was!==store.role||wasO!==store.org){stopTerr();applyRole()}
   try{localStorage.removeItem(INVK)}catch(e){}showGate(null);autoLoc();startTerr();logEntry();if(was!=='dev')cleanEntries();if(was&&was!==store.role&&ROL[was])toast(`Tu rol ahora es: ${ROL[store.role]}`,3500);if(ready)render()}
-function stopTerr(){closeReg();if(!isAdmin()){$('people').hidden=true;edQuit()}if(PG)PG.stop();for(const u of store.unsub)u();store.unsub=[];store.loaded=false;store.fSrv=store.mSrv=false;closeCopia();if(store.copia){store.copia=null;setBase()}if(store.formas.size||store.mzs.size){store.formas=new Map();store.mzs=new Map();applyShapes()}}
+function stopTerr(){closeReg();if(SP)SP.stop();if(!isAdmin()){$('people').hidden=true;edQuit()}if(PG)PG.stop();for(const u of store.unsub)u();store.unsub=[];store.loaded=false;store.fSrv=store.mSrv=false;closeCopia();if(store.copia){store.copia=null;setBase()}if(store.formas.size||store.mzs.size){store.formas=new Map();store.mzs=new Map();applyShapes()}}
 function applyRole(){document.body.classList.toggle('ro',!canEdit());$('addpin').hidden=!canEdit();menuUI()}
 function reqAccess(inv){const u=store.user;if(!u)return;const d={nombre:(u.displayName||u.email||'').slice(0,100),email:(u.email||'').slice(0,200),foto:(u.photoURL||'').slice(0,500),rol:'pendiente',desde:Date.now()};if(inv)d.inv=inv;
   showGate('wait');FBX.setDoc(FBX.doc(store.db,`congregaciones/${CID}/miembros/${u.uid}`),d).then(()=>{try{localStorage.removeItem(INVK)}catch(e){}}).catch(()=>{toast('No se pudo enviar la solicitud. Revisa tu conexión.',3500);showGate('ask')})}
 async function initCloud(){if(!CFG.firebase)return;showGate('wait');
-  try{await new Promise((ok,ko)=>{if(window.FBX)return ok();const s=document.createElement('script');s.src='fb.js?v='+BUILD;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}catch(e){gbody.innerHTML='<h1>Sin conexión</h1><p>Se necesita internet la primera vez que abres la app.</p>';return}
+  try{await new Promise((ok,ko)=>{if(window.FBX)return ok();const s=document.createElement('script');s.src='fb.js?v='+BUILD;s.onload=()=>{window.FBX=DIA.fbx(window.FBX);ok()};s.onerror=ko;document.head.appendChild(s)})}catch(e){gbody.innerHTML='<h1>Sin conexión</h1><p>Se necesita internet la primera vez que abres la app.</p>';return}
   const A=FBX,app=A.initializeApp(CFG.firebase);
   store.auth=A.initializeAuth(app,{persistence:[A.indexedDBLocalPersistence,A.browserLocalPersistence],popupRedirectResolver:A.browserPopupRedirectResolver});
   store.db=A.initializeFirestore(app,{localCache:A.persistentLocalCache({tabManager:A.persistentMultipleTabManager()})});
-  if(CFG.emulador){A.connectAuthEmulator(store.auth,'http://127.0.0.1:9099',{disableWarnings:true});A.connectFirestoreEmulator(store.db,'127.0.0.1',8080);window.__emuLogin=j=>A.signInWithCredential(store.auth,A.GoogleAuthProvider.credential(JSON.stringify(j)))}
-  A.getRedirectResult(store.auth).catch(()=>toast('No se pudo entrar. Intenta de nuevo.',3500));
+  if(CFG.emulador){A.connectAuthEmulator(store.auth,'http://127.0.0.1:9099',{disableWarnings:true});A.connectFirestoreEmulator(store.db,'127.0.0.1',8080);window.__store=store;window.__emuLogin=j=>A.signInWithCredential(store.auth,A.GoogleAuthProvider.credential(JSON.stringify(j)))}
+  A.getRedirectResult(store.auth).catch(e=>{DIA('e','No se completó la entrada con Google',e.code||e.message);toast('No se pudo entrar. Intenta de nuevo.',3500)});
   A.onSnapshot(A.doc(store.db,'config/app'),s=>{const v=s.exists()&&s.data().minBuild;if(v>BUILD)needUpd()},()=>{});
-  A.onAuthStateChanged(store.auth,u=>{store.user=u;if(store.memUnsub){store.memUnsub();store.memUnsub=null}
+  A.onAuthStateChanged(store.auth,u=>{DIA('i',u?'Cuenta de Google abierta':'Sin cuenta abierta');store.user=u;if(store.memUnsub){store.memUnsub();store.memUnsub=null}
     if(!u){store.role=null;stopTerr();store.mode='local';store.m=new Map();changed();showGate('login');return}
     memKey=null;showGate('wait');store.memUnsub=A.onSnapshot(A.doc(store.db,`congregaciones/${CID}/miembros/${u.uid}`),{includeMetadataChanges:true},onMember,()=>showGate('pend'))})}
 /* registro de entradas: one document each time an approved person opens the app. Coming back within 30 minutes is still
@@ -710,9 +742,9 @@ addEventListener('online',netUI);addEventListener('offline',netUI);
 let offAt=0,offT=0,offSeen=false,offBase=null,offShownAt=-1e9,offPrev=null,backT=0,nwT=0;const offMine=new Set();
 const isOff=()=>!navigator.onLine||store.cache;
 function connWatch(){if(!cloud()||!store.loaded)return;
-  if(isOff()){if(!offAt){offAt=Date.now();offSeen=false;offMine.clear();offBase=new Map([...store.m].map(([k,v])=>[k,v&&v.ts]));clearTimeout(offT);
+  if(isOff()){if(!offAt){DIA('a','Perdió la conexión en vivo con la congregación',navigator.onLine?'el teléfono dice que sí tiene internet':'el teléfono no tiene internet');offAt=Date.now();offSeen=false;offMine.clear();offBase=new Map([...store.m].map(([k,v])=>[k,v&&v.ts]));clearTimeout(offT);
     offT=setTimeout(()=>{if(!offAt||!isOff())return;offSeen=true;if(gate.hidden&&$('upd').hidden&&Date.now()-offShownAt>6e5)showOff()},3000)}}
-  else if(offAt&&!store.pend){clearTimeout(offT);hideOff();if(offSeen)backOn();offAt=0;offSeen=false}}
+  else if(offAt&&!store.pend){DIA('i','Conexión en vivo recuperada',`estuvo cortada ${Math.round((Date.now()-offAt)/1000)} s`);clearTimeout(offT);hideOff();if(offSeen)backOn();offAt=0;offSeen=false}}
 function showOff(){offShownAt=Date.now();$('offp').textContent=canEdit()?'Puedes seguir usando el mapa. Tus marcas se enviarán al volver la conexión.':'Puedes seguir usando el mapa. Las marcas del grupo se actualizarán al volver la conexión.';
   offPrev=document.activeElement;$('offdlg').hidden=false;$('offok').focus()}
 function hideOff(){const d=$('offdlg');if(d.hidden)return;d.hidden=true;if(offPrev&&offPrev.focus&&document.contains(offPrev))offPrev.focus();offPrev=null}
@@ -735,7 +767,7 @@ function showNew(nw){if(!ready||!nw.length)return;const f=[];
   nwT=setTimeout(()=>{setO(0);nwT=setTimeout(()=>{nwFC={type:'FeatureCollection',features:[]};map.getSource('nw').setData(nwFC)},900)},12000)}
 /* mandatory updates */
 let updShown=false;
-function needUpd(){if(updShown)return;updShown=true;$('upd').hidden=false}
+function needUpd(){if(updShown)return;DIA('i','Salió una versión nueva');updShown=true;$('upd').hidden=false}
 async function checkUpd(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.build>BUILD)needUpd()}catch(e){}}
 $('updgo').onclick=async()=>{const b=$('updgo');b.disabled=true;b.textContent='Actualizando…';
   if(store.db)await Promise.race([FBX.waitForPendingWrites(store.db).catch(()=>{}),new Promise(r=>setTimeout(r,6000))]);
@@ -743,7 +775,7 @@ $('updgo').onclick=async()=>{const b=$('updgo');b.disabled=true;b.textContent='A
   const u=new URL(location.href);u.searchParams.set('u',Date.now());location.replace(u)};
 {const u=new URL(location.href);if(u.searchParams.has('u')){u.searchParams.delete('u');history.replaceState(null,'',u)}}
 checkUpd();setInterval(checkUpd,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});addEventListener('online',checkUpd);
-if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(e=>DIA('a','No se pudo guardar la app para usarla sin internet',e.message));
 /* install */
 let instEv=null;const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;menuUI();if(!gate.hidden&&gbody.querySelector('[data-login]'))showGate('login')});
@@ -794,14 +826,14 @@ $('people').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   else{const p=(store.people||[]).find(x=>x.id===id);FBX.deleteDoc(mref(id)).then(()=>toast(k==='out'?`${(p&&p.nombre)||'Persona'} ya no tiene acceso`:'Solicitud rechazada')).catch(()=>toast('No se pudo.'));if(k==='no'&&p&&p.inv&&(store.invs||[]).some(i=>i.id===p.inv))FBX.deleteDoc(iref(p.inv)).catch(()=>{})}
   renderPeople()});
 /* side menu */
-const ICO={flag:'<path d="M6 21V4"/><path d="M6 4.5h12l-3 4 3 4H6"/>',cal:'<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',palette:'<path d="M12 3a9 9 0 0 0 0 18c1.2 0 2-.9 2-2 0-.6-.2-1-.5-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.2 17 3 12 3Z"/><path d="M7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01"/>',pen:'<path d="M4 20h4L19.5 8.5a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',map:'<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',add:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>',up:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',inst:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>'};
+const ICO={life:'<circle cx="12" cy="12" r="9"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4"/><path d="M12 17.2h.01"/>',tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.5-3.5a5.5 5.5 0 0 1-7.3 7.3L7 20a2.1 2.1 0 0 1-3-3l6.9-6.9a5.5 5.5 0 0 1 7.3-7.3z"/>',flag:'<path d="M6 21V4"/><path d="M6 4.5h12l-3 4 3 4H6"/>',cal:'<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',palette:'<path d="M12 3a9 9 0 0 0 0 18c1.2 0 2-.9 2-2 0-.6-.2-1-.5-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.2 17 3 12 3Z"/><path d="M7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01"/>',pen:'<path d="M4 20h4L19.5 8.5a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',map:'<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',add:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>',up:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',inst:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>'};
 const di=(k,ic,l,x='')=>`<button type="button" class="di" data-d="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[ic]}</svg>${l}${x}</button>`;
 let drPrev=null;
-function menuUI(){const dot=document.querySelector('.mdot');if(dot)dot.hidden=!(isAdmin()&&store.nPend||PG&&PG.pend());if(!$('drawer').hidden)renderDrawer()}
+function menuUI(){const dot=document.querySelector('.mdot');if(dot)dot.hidden=!(isAdmin()&&store.nPend||PG&&PG.pend()||SP&&SP.nuevos());if(!$('drawer').hidden)renderDrawer()}
 function renderDrawer(){let h=di('map','map','Mapa de territorios');const np=PG?PG.pend():0;if(PG&&cloud())h+=di('prog','cal','Programa',np?`<i class="badge" aria-label="${np} por revisar">${np}</i>`:'');if(PG&&cloud()&&canEdit())h+=di('jor','flag',PG.enJornada()?'Tu jornada en curso':'Empezar jornada');
   if(isAdmin())h+=di('draw','pen','Dibujar territorio nuevo');if(isAdmin())h+=di('people','people','Personas',store.nPend?`<i class="badge" aria-label="${store.nPend} solicitudes">${store.nPend}</i>`:'')+di('invite','add','Invitar a alguien')+di('copia','shield','Copia de seguridad');if(isDev())h+=di('reg','clock','Registro de entradas');
   if(!standalone&&instEv)h+=di('install','inst','Instalar la app');else if(!standalone&&isIOS)h+=`<p class="hint small" style="padding:8px 12px">Para tenerla como app: toca Compartir y luego «Agregar a inicio».</p>`;
-  h+=di('temas','palette','Temas');
+  h+=di('temas','palette','Temas');if(SP){h+=di('ayuda','life','¿Algo falla?');const ns=SP.nuevos();if(isDev())h+=di('sop','tool','Soporte',ns?`<i class="badge" aria-label="${ns} por revisar">${ns}</i>`:'')}
   $('dlist').innerHTML=h;const u=store.user;
   $('dfoot').innerHTML=cloud()&&u?`<span class="av" aria-hidden="true">${esc((u.displayName||u.email||'?').trim()[0].toUpperCase())}</span><span class="who"><b>${esc(u.displayName||u.email||'')}</b><span>${ROL[store.role]||''}</span></span><button type="button" data-d="logout">Salir</button>`:`<span class="who"><b>Este dispositivo</b><span>Marcas guardadas solo aquí</span></span>`;
 }
@@ -817,6 +849,7 @@ $('drawer').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if
   if(k==='people'||k==='invite'){drPrev=null;openPeople(k==='invite');return}
   if(k==='draw'){drPrev=null;closeDrawer();edStart(null);return}
   if(k==='copia'){drPrev=null;closeDrawer();openCopia();return}
+  if(k==='ayuda'||k==='sop'){drPrev=null;closeDrawer();k==='sop'?SP.dev():SP.ayuda();return}
   if(k==='reg'){drPrev=null;closeDrawer();openReg();return}
   if(k==='install'){closeDrawer();doInstall();return}
   if(k==='temas'){drPrev=null;closeDrawer();openTemas();return}
@@ -1320,7 +1353,7 @@ const pad=()=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:Math.ro
 const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
 (async()=>{
  try{D.glyphs=await getJSON('glyphs.json','letras');D.terr=await getJSON('terr.json','territorios');D.fade=await getJSON('fade.json','bordes');D.base=await getJSON('base.json','calles');D.mz=await getJSON('mz.json','manzanas')}
- catch(e){$('loadt').textContent='No se pudo cargar el mapa. Recarga la página.';return}
+ catch(e){DIA('e','No se pudieron bajar los datos del mapa',e.message);$('loadt').textContent='No se pudo cargar el mapa. Recarga la página.';return}
  const b64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
  /* map tiles are fetched here, on the page, so the service worker can keep the congregation's area for use without signal
     (MapLibre's own workers would skip it). The current version's address comes from OpenFreeMap's index, once per visit */
@@ -1353,6 +1386,7 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
  render();
  map=new maplibregl.Map({container:'map',style:style(),bounds:FULL,fitBoundsOptions:{padding:pad()},attributionControl:false,maxZoom:20.5,minZoom:11.5,
    maxBounds:[[A[0]-.07,A[1]-.06],[A[2]+.07,A[3]+.06]],dragRotate:false,pitchWithRotate:false,touchPitch:false,keyboard:true,fadeDuration:200});
+ {let gl=0;map.on('error',e=>{const m=String(e.error&&e.error.message||e.error||'');if(/webgl|context|shader/i.test(m))DIA('e','El equipo no pudo dibujar el mapa',m);else DIA('a',/cuadrito|fetch|Load failed|NetworkError|timeout|aborted/i.test(m)?'No se pudo bajar una parte de las calles':'Mapa: '+m)});map.getCanvas().addEventListener('webglcontextlost',()=>{if(!gl++)DIA('e','El equipo cerró el dibujo del mapa (memoria)')})}
  if(CFG.emulador){window.__map=map;window.__TT=TT}
  const imgC={},addImgs=force=>{const one=(id,fill,stroke)=>{if(force&&map.hasImage(id))map.removeImage(id);if(!map.hasImage(id)){const b=boxImage(fill,stroke);map.addImage(id,b.img,b.opt)}};
    for(const t of Object.values(TT)){const c=P.tl||(P.sun?sunCol(t):isDark()?t.c:t.r),id='bn-'+t.n;if(imgC[id]&&imgC[id]!==c&&map.hasImage(id))map.removeImage(id);imgC[id]=c;one(id,P.box,c)}one('bn-done',P.done,P.dones);if(!map.hasImage('arrow')){const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');x.translate(36,36);x.beginPath();x.moveTo(0,-26);x.lineTo(19,22);x.lineTo(0,12);x.lineTo(-19,22);x.closePath();x.lineJoin='round';x.lineWidth=8;x.strokeStyle='#0d0d0e';x.stroke();x.fillStyle='#ffffff';x.fill();map.addImage('arrow',x.getImageData(0,0,72,72),{pixelRatio:2})}if(force&&map.hasImage('beam'))map.removeImage('beam');if(!map.hasImage('beam')){const bc=P.beam||'66,135,245';const S=2,R=64*S,c=document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d');const g=x.createRadialGradient(R,R,0,R,R,R);g.addColorStop(0,`rgba(${bc},.85)`);g.addColorStop(.6,`rgba(${bc},.35)`);g.addColorStop(1,`rgba(${bc},0)`);x.fillStyle=g;x.beginPath();x.moveTo(R,R);x.arc(R,R,R,-Math.PI/2-.55,-Math.PI/2+.55);x.closePath();x.fill();map.addImage('beam',x.getImageData(0,0,R*2,R*2),{pixelRatio:S})}one('bn-half',P.half,P.halfs)};
@@ -1939,7 +1973,7 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
   /* low = off by more than 35 m. There is no circle around the dot (Felipe asked for none), so the dot turns grey and, if it does not
      get better in 8 s, a notice says so. A web page cannot ask for the precise permission only: the person picks it in the phone */
   let low=false,lowT=0,lowA=0;
-  const setLow=a=>{lowA=a;if(!(a>35)){low=false;clearTimeout(lowT);lowT=0;return}low=true;if(!lowT)lowT=setTimeout(()=>{if(watch===null||!low)return;
+  const setLow=a=>{lowA=a;if(!(a>35)){low=false;clearTimeout(lowT);lowT=0;return}low=true;if(!lowT)lowT=setTimeout(()=>{if(watch===null||!low)return;DIA('a','Ubicación poco precisa',`margen de ${Math.round(lowA)} m`);
       const zone=last&&last[0]>FULL[0][0]-.004&&last[0]<FULL[1][0]+.004&&last[1]>FULL[0][1]-.004&&last[1]<FULL[1][1]+.004;
       if(lowA>=500)toast(isIOS||/Android/.test(navigator.userAgent)?'Tu teléfono solo está dando una ubicación aproximada. En el permiso de ubicación de Senda (o del navegador), activa «Ubicación precisa».':'Este equipo solo da una ubicación aproximada.',7000);
       else if(zone)toast(`Ubicación poco precisa: puede fallar por unos ${Math.round(lowA/10)*10} m. Al aire libre mejora.`,5000)},8000)};
@@ -1956,7 +1990,7 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
     if(!said&&!low){said=true;toast(t?`Estás en el territorio ${t}`:'Estás fuera de los territorios')}
     else if(t&&lastT&&t!==lastT)toast(`Entraste al territorio ${t}`);
     if(t)lastT=t};
-  const onErr=e=>{const a=auto;if(e.code===1){stop();if(a){if(perm!=='granted')setPref('0');return}setPref('0');if(tries){tries=0;locHelp()}else toast('Sin permiso de ubicación. Toca el botón de ubicación cuando quieras activarla.',4500)}else if(!last&&!a)toast('Buscando señal de GPS… Revisa que la ubicación del teléfono esté encendida.',4000)};
+  const onErr=e=>{const a=auto;DIA('a','La ubicación falló',['','sin permiso','sin señal de GPS','tardó demasiado'][e.code]||e.message);if(e.code===1){stop();if(a){if(perm!=='granted')setPref('0');return}setPref('0');if(tries){tries=0;locHelp()}else toast('Sin permiso de ubicación. Toca el botón de ubicación cuando quieras activarla.',4500)}else if(!last&&!a)toast('Buscando señal de GPS… Revisa que la ubicación del teléfono esté encendida.',4000)};
   const stop=()=>{if(!auto)toastEl.hidden=true;stopCompass();if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;follow=false;first=true;auto=false;last=null;lastT=0;kf=null;said=false;low=false;clearTimeout(lowT);lowT=0;meFC={type:'FeatureCollection',features:[]};map.getSource('me').setData(meFC);setBtn()};
   const start=quiet=>{if(watch!==null)return;auto=quiet;first=true;follow=!quiet;startCompass();
     if(!quiet){toast('Buscando tu ubicación…',0);setTimeout(()=>{if(watch!==null&&!hasCompass&&last)toast('Tu teléfono no le está dando la brújula a esta página. La dirección aparecerá cuando camines.',4500)},5000)}
@@ -1999,7 +2033,7 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
  new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 })();
 /* ---------- programa mensual (programa.js): this is all it gets from the map and the account ---------- */
-var PG=null,eligeCb=null;
+var PG=null,SP=null,eligeCb=null;
 /* addresses the map knows for what was typed («Calle y número»), the same way the search box finds them */
 function geoDir(raw){if(!SI)return[];const v=norm(raw).replace(/^\s*(calle|pasaje|psje|pje|avenida|avda|av)\.?\s+/,''),n=(v.match(/\d+/)||[''])[0],w=v.replace(/\d+/g,'').replace(/[#,]/g,' ').trim(),o=[];if(!n||w.length<3)return o;
  for(const[k,e]of SI.streets)if(k.includes(w)){const x=SI.hn.find(a=>a.ks===k&&a.h===n);if(x)o.push({l:`${x.s} ${x.h}`,p:x.p});else{const p=interp(k,+n);if(p)o.push({l:`${e.n} ${n}`,p,ap:1})}if(o.length>3)break}return o}
@@ -2010,6 +2044,9 @@ function eligePunto(p,txt,cb){if(!ready){cb(null);return}const d=document.create
 {const l=document.createElement('link');l.rel='stylesheet';l.href='programa.css?v='+BUILD;document.head.append(l);const s=document.createElement('script');s.src='programa.js?v='+BUILD;
  s.onload=()=>{PG=window.SendaPrograma({store,cid:CID,$,esc,norm,toast,openActs,closeActs,cloud,canEdit,isAdmin,stats,mark,partsOf,labelPt,KX,openSheet,menuUI,TT:()=>TT,cur:()=>cur,map:()=>map,ready:()=>ready,pc:wide,render:()=>render(),changed:()=>changed(),focus:n=>focus(n),enCurso:fc=>{jorFC=fc;const o=ready&&map.getSource('jor');if(o)o.setData(fc)},vuela:p=>map.flyTo({center:p,zoom:Math.max(map.getZoom(),16.5),offset:poff(),duration:reduce?0:900}),reduce,escribiendo:()=>!!ED||editing(),apretado,alSoltar,geo:geoDir,dirCerca:p=>SI?addrNear(p):'',elige:eligePunto});
   if(store.unsub.length)PG.start();menuUI();if(ready)render()};document.head.append(s)}
+/* ---------- soporte (soporte.js): checks, reports and, for the Dev, what failed on each phone ---------- */
+DIA('i','Abrió Senda',`versión ${BUILD}, ${standalone?'app instalada':'navegador'}${navigator.onLine?'':', sin internet'}`);
+{const s=document.createElement('script');s.src='soporte.js?v='+BUILD;s.onload=()=>{SP=window.SendaSoporte({store,cid:CID,cfg:CFG,build:BUILD,instalada:standalone,$,esc,toast,cloud,isDev,menuUI,ready:()=>ready,rol:()=>ROL[store.role]||store.role,gate:()=>gate.hidden?null:gateKind});if(store.unsub.length)SP.start();menuUI()};document.head.append(s)}
 var focus=()=>{},reset=()=>{},edStart=()=>{},edInfo=()=>{},mzStart=()=>{},edTap=()=>{},edQuit=()=>{},redrawNums=()=>{},afterShapes=()=>{};
 
 }

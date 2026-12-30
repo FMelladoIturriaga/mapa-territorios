@@ -12,6 +12,7 @@
     "test:temas": "firebase emulators:exec --project demo-territorios --only firestore,auth \"node e2e-temas.mjs\"",
     "test:errores": "firebase emulators:exec --project demo-territorios --only firestore,auth \"node e2e-errores.mjs\"",
     "test:jornada": "firebase emulators:exec --project demo-territorios --only firestore,auth \"node e2e-jornada.mjs\"",
+    "test:soporte": "firebase emulators:exec --project demo-territorios --only firestore,auth \"node e2e-soporte.mjs\"",
     "test:programa": "firebase emulators:exec --project demo-territorios --only firestore,auth \"node e2e-programa.mjs\""
   },
   "devDependencies": {

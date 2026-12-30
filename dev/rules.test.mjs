@@ -252,3 +252,10 @@ test('jornada en curso: la escribe solo su capitán, la ven los aprobados y nadi
   await assertFails(getDoc(D('pub1', 'cond2'))); await assertFails(getDoc(D('admin1', 'cond2'))); await assertFails(updateDoc(D('cond2'), { p: [-70.7, -33.5] })); await assertSucceeds(deleteDoc(D('cond2')));
   await assertFails(deleteDoc(D('pub1', 'cond1'))); await assertSucceeds(deleteDoc(D('admin1', 'cond1'))); await assertSucceeds(deleteDoc(D('admin1')));
 });
+test('soporte: cada uno envía su informe y solo el Dev los ve, los resuelve y los borra', async () => {
+  await base(); const s = (u, x = {}) => ({ uid: u, nombre: u, ts: serverTimestamp(), tipo: 'reporte', que: 'No se guardó', sit: '{}', log: '[]', v: 52, est: 'nuevo', ...x }), D = (u, i = 'x-' + u) => doc(as(u), C + '/soporte/' + i);
+  for (const u of ['pub1', 'cond1', 'admin1', 'dev1', 'pend1']) await assertSucceeds(setDoc(D(u), s(u))); await assertFails(setDoc(D('otro'), s('otro'))); await assertFails(setDoc(D(null, 'z'), s('x')));
+  for (const x of [{ uid: 'cond1' }, { extra: 1 }, { tipo: 'otro' }, { est: 'listo' }, { ts: new Date(0) }, { que: 'x'.repeat(601) }, { log: 'x'.repeat(65001) }]) await assertFails(setDoc(D('pub1', 'nuevo'), s('pub1', x)));
+  for (const u of ['pub1', 'cond1', 'admin1', 'pend1']) { await assertFails(getDoc(D(u))); await assertFails(getDocs(collection(as(u), C + '/soporte'))); await assertFails(updateDoc(D(u), { est: 'listo' })); await assertFails(deleteDoc(D(u))); }
+  await assertSucceeds(getDocs(collection(as('dev1'), C + '/soporte'))); await assertSucceeds(updateDoc(D('dev1', 'x-pub1'), { est: 'listo' })); await assertFails(updateDoc(D('dev1', 'x-pub1'), { que: 'otra' })); await assertSucceeds(deleteDoc(D('dev1', 'x-pub1')));
+});
