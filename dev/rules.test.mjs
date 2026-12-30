@@ -240,3 +240,15 @@ test('vueltas: las anotan quienes marcan u organizan, todos las ven', async () =
   await assertFails(setDoc(V('cond1', 'abc'), v)); await assertFails(setDoc(V('cond1'), { ...v, fin: 'ayer' })); await assertFails(setDoc(V('cond1'), { ...v, x: 1 }));
   await assertSucceeds(getDoc(V('pub1'))); await assertFails(getDoc(V('pend1'))); await assertFails(deleteDoc(V('admin1')));
 });
+test('jornada en curso: la escribe solo su capitán, la ven los aprobados y nadie después de que termina', async () => {
+  await base(); const en = h => new Date(Date.now() + h * 36e5), j = (x = {}) => ({ n: 'C. Vera', t: [14], sid: '', ini: Date.now(), fin: en(3), p: null, a: 0, ts: serverTimestamp(), ...x }), D = (u, d = u) => doc(as(u), C + '/jornadas/' + d);
+  for (const u of ['cond1', 'admin1']) await assertSucceeds(setDoc(D(u), j()));
+  for (const u of ['pub1', 'org1', 'pend1', 'otro']) await assertFails(setDoc(D(u), j())); await assertFails(setDoc(D('cond2', 'cond1'), j())); await assertFails(updateDoc(D('admin1', 'cond1'), { t: [2] }));
+  for (const x of [{ fin: en(5) }, { fin: en(-1) }, { extra: 1 }, { t: [] }, { p: [1] }, { p: ['a', 'b'] }, { ts: en(1) }, { n: 'x'.repeat(101) }]) await assertFails(setDoc(D('cond1'), j(x)));
+  await assertSucceeds(updateDoc(D('cond1'), { p: [-70.7, -33.5], a: 10, ts: serverTimestamp() })); await assertSucceeds(updateDoc(D('cond1'), { t: [15] }));
+  const lista = (u, d = new Date()) => getDocs(query(collection(as(u), C + '/jornadas'), where('fin', '>', d)));
+  if ((await assertSucceeds(lista('pub1'))).size !== 2) throw new Error('un publicador no ve las jornadas'); await assertFails(lista('pend1')); await assertFails(lista(null)); await assertFails(lista('pub1', en(-1))); await assertFails(getDocs(collection(as('pub1'), C + '/jornadas')));
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), C + '/jornadas/cond2'), { ...j(), fin: en(-1), ts: en(-2) }));
+  await assertFails(getDoc(D('pub1', 'cond2'))); await assertFails(getDoc(D('admin1', 'cond2'))); await assertFails(updateDoc(D('cond2'), { p: [-70.7, -33.5] })); await assertSucceeds(deleteDoc(D('cond2')));
+  await assertFails(deleteDoc(D('pub1', 'cond1'))); await assertSucceeds(deleteDoc(D('admin1', 'cond1'))); await assertSucceeds(deleteDoc(D('admin1')));
+});
