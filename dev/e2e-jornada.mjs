@@ -49,10 +49,10 @@ try {
   step('el capitán empieza su jornada; el publicador ve su ícono y el territorio en curso');
 
   await a(pub.p, 'jver:' + cap.id); await pub.p.waitForTimeout(1500); await foto(pub.p, 'capitan');
-  // --- se mueve: recién pasados 20 s se vuelve a enviar
-  await pub.p.waitForTimeout(18000); const a0 = await pub.p.evaluate(() => document.querySelector('.capm').style.transform), p0 = (await lee('jornadas/' + cap.id)).p;
+  // --- se mueve antes de los 20 s y se queda quieto: esa ubicación igual tiene que llegar
+  const a0 = await pub.p.evaluate(() => document.querySelector('.capm').style.transform), p0 = (await lee('jornadas/' + cap.id)).p;
   await cap.ctx.setGeolocation({ longitude: c14[0] + .0006, latitude: c14[1] + .0004, accuracy: 9 });
-  if (!await until(async () => String((await lee('jornadas/' + cap.id)).p) !== String(p0))) fail('no se envió la nueva ubicación');
+  if (!await until(async () => String((await lee('jornadas/' + cap.id)).p) !== String(p0), 26000)) fail('no se envió la nueva ubicación');
   if (!await until(() => pub.p.evaluate(a => document.querySelector('.capm').style.transform !== a, a0))) fail('el ícono no se movió'); step('el capitán camina y su ícono se mueve en los demás teléfonos');
 
   // --- cambia de territorio, y vuelve a abrir la app

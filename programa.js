@@ -296,7 +296,7 @@ function calendario(S,n){const f=d=>new Date(d).toISOString().replace(/[-:]|\.\d
 /* ---------- the jornada: while a salida lasts, everyone sees where its captain is and which territory is being worked. The captain
    starts it by hand and ends it by hand; if they forget, it ends by itself after JH hours (the rules hide it from then on). One
    document per captain, overwritten with the latest position and deleted at the end: no track is kept anywhere ---------- */
-let J=new Map(),jOff=null,jRe=0,jEsp=5e3,jW=null,jUlt=null,jTs=0,jEnv=false,jLock=null,jM=new Map(),jG=[],jNo=false;
+let J=new Map(),jOff=null,jRe=0,jEsp=5e3,jW=null,jUlt=null,jTs=0,jEsq=0,jEnv=false,jLock=null,jM=new Map(),jG=[],jNo=false;
 const JH=3,JK='senda-jornada',JL='senda-jornada-luz',lee=k=>{try{return localStorage.getItem(k)}catch(e){return null}},luz=()=>lee(JL)!=='0';
 const vivas=()=>corre?[...J.values()].filter(j=>j.fin>Date.now()):[],miJ=()=>vivas().find(j=>j.uid===yo())||null;
 /* only the phone that started it sends the position: the same account may be open somewhere else */
@@ -311,14 +311,17 @@ function jOye(){clearTimeout(jRe);if(jOff)jOff();const a=A();jOff=a.onSnapshot(a
 function jLimpia(){const j=miJ();try{localStorage.removeItem(JK)}catch(e){}if(!j)A().deleteDoc(ref('jornadas',yo())).catch(()=>{})}
 function jCalla(){clearTimeout(jRe);if(jOff)jOff();jOff=null;J=new Map();jMira()}
 /* turns this phone's GPS on or off to match */
-function jMira(otra){const j=miJ(),on=corre&&jAqui(j),g=navigator.geolocation;if(jW!==null&&(!on||otra)){g.clearWatch(jW);jW=null}if(on&&jW===null&&g&&!document.hidden)jW=g.watchPosition(jPos,jErr,{enableHighAccuracy:true,maximumAge:1e4,timeout:3e4});if(!on){jUlt=null;jTs=0;jEnv=false;jNo=false}jLuz()}
+function jMira(otra){const j=miJ(),on=corre&&jAqui(j),g=navigator.geolocation;if(jW!==null&&(!on||otra)){g.clearWatch(jW);jW=null}if(on&&jW===null&&g&&!document.hidden)jW=g.watchPosition(jPos,jErr,{enableHighAccuracy:true,maximumAge:1e4,timeout:3e4});if(!on){clearTimeout(jEsq);jUlt=null;jTs=0;jEnv=false;jNo=false}jLuz()}
 function jLuz(){const on=corre&&jAqui(miJ())&&luz()&&!document.hidden;if(!on){if(jLock){const l=jLock;jLock=null;if(l.release)l.release().catch(()=>{})}return}
  if(jLock||!navigator.wakeLock)return;const p=jLock={};navigator.wakeLock.request('screen').then(l=>{if(jLock!==p){l.release().catch(()=>{});return}jLock=l;l.addEventListener('release',()=>{if(jLock===l)jLock=null})}).catch(()=>{if(jLock===p)jLock=null})}
 const jErr=e=>{if(e.code!==1||jNo)return;jNo=true;toast('Senda no tiene permiso de ubicación. Todos ven el territorio, pero no dónde estás.',5000);mapa()};
 const jPos=o=>{const c=o.coords;jNo=false;jUlt={p:[+c.longitude.toFixed(5),+c.latitude.toFixed(5)],a:Math.round(Math.min(c.accuracy,5000))};jSube()};
 /* sends it when the captain has really moved (at most every 20 s), and every 2 minutes even if not, so the others know it is fresh */
-function jSube(){const j=miJ();if(!jAqui(j)||!jUlt||jEnv)return;const n=Date.now(),e=n-jTs;if(j.p&&jUlt.a>150)return;if(j.p&&!(e>=11e4||e>=2e4&&dist(j.p,jUlt.p)>=Math.max(15,Math.min(60,jUlt.a))))return;
- jTs=n;jEnv=true;const fin=()=>{jEnv=false};A().updateDoc(ref('jornadas',yo()),{...jUlt,ts:A().serverTimestamp()}).then(fin,fin)}
+function jSube(){clearTimeout(jEsq);const j=miJ();if(!jAqui(j)||!jUlt||jEnv)return;const n=Date.now(),e=n-jTs;if(j.p&&jUlt.a>150)return;
+ if(j.p&&e<11e4){if(dist(j.p,jUlt.p)<Math.max(15,Math.min(60,jUlt.a)))return;
+  /* moved too soon: the phone says nothing more if the captain then stands still, so this position waits its turn */
+  if(e<2e4){jEsq=setTimeout(jSube,2e4-e);return}}
+ jTs=n;jEnv=true;const fin=()=>{jEnv=false;jSube()};A().updateDoc(ref('jornadas',yo()),{...jUlt,ts:A().serverTimestamp()}).then(fin,fin)}
 function jLate(){const j=[...J.values()].find(j=>j.uid===yo());if(corre&&j&&j.fin<=Date.now()&&jAqui(j)){jTermina();toast('Tu jornada terminó sola. Ya nadie ve tu ubicación.',4500);return}
  if(jAqui(miJ())&&!document.hidden&&Date.now()-jTs>=11e4&&navigator.geolocation)navigator.geolocation.getCurrentPosition(jPos,()=>{},{enableHighAccuracy:true,maximumAge:2e4,timeout:2e4})}
 function jEmpieza(h){if(!h.t.length){toast('Elige el territorio.');return}const s=h.sid&&busca(h.sid),c=miCap(),n=Date.now(),id=ref('jornadas',yo());try{localStorage.setItem(JK,yo()+n)}catch(e){}
