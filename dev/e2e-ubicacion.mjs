@@ -87,6 +87,27 @@ try {
   await sim({ err: null }); step('con la brújula corrida, caminar unos segundos corrige el haz y los giros siguen bien');
   await p.goto('about:blank'); await p.goto(URL0); await ready();
 
+  // punto estable y aviso de poca precisión (lecturas simuladas, sin el GPS del navegador)
+  await p.waitForSelector('#locate[aria-pressed=true]'); await p.waitForTimeout(800);
+  const M = 1 / 111320, MX = M / Math.cos(in14[1] * Math.PI / 180);
+  const lee = (dx, dy, accuracy, extra = {}) => p.evaluate(c => window.__pos({ coords: c }), { longitude: in14[0] + dx * MX, latitude: in14[1] + dy * M, accuracy, heading: null, speed: 0, ...extra });
+  const punto = () => p.evaluate(([x, y, mx, my]) => { const f = __map.getSource('me').serialize().data.features[0]; return { x: (f.geometry.coordinates[0] - x) / mx, y: (f.geometry.coordinates[1] - y) / my, ...f.properties }; }, [in14[0], in14[1], MX, M]);
+  let peor = 0; for (let i = 0; i < 12; i++) { await lee(i % 2 ? 6 : -6, 0, 8); await p.waitForTimeout(60); if (i > 3) peor = Math.max(peor, Math.abs((await punto()).x)); }
+  console.log(`   quieto, con lecturas que saltan 6 m a cada lado: el punto se mueve hasta ${peor.toFixed(1)} m`);
+  if (peor > 3) fail('el punto salta con cada lectura');
+  await lee(80, 0, 8); if (Math.abs((await punto()).x) > 4) fail('una lectura absurda mueve el punto');
+  await lee(80, 0, 8); await lee(80, 0, 8); if (Math.abs((await punto()).x - 80) > 4) fail('el punto no acepta un cambio real de lugar');
+  for (let i = 1; i <= 10; i++) { await p.waitForTimeout(500); await lee(80, i * .65, 8, { heading: 0, speed: 1.3 }); }
+  let pt = await punto(); console.log(`   caminando 6,5 m: el punto avanza ${pt.y.toFixed(1)} m`); if (Math.abs(pt.y - 6.5) > 2.5) fail('el punto se queda atrás al caminar');
+  if (await p.evaluate(() => !!__map.getLayer('me-acc'))) fail('sigue el círculo de margen');
+  if (pt.lo) fail('el punto sale gris con buena precisión');
+  await lee(80, 6.5, 60); if (!(await punto()).lo) fail('el punto no se pone gris con poca precisión');
+  await p.screenshot({ path: '/tmp/loc-gris.png' }); await p.waitForSelector('#toast:has-text("poco precisa")', { timeout: 12000 }); await p.screenshot({ path: '/tmp/loc-aviso.png' });
+  await lee(80, 6.5, 8); if ((await punto()).lo) fail('el punto sigue gris al recuperar la precisión');
+  await lee(80, 6.5, 2000); await p.waitForSelector('#toast:has-text("aproximada")', { timeout: 12000 });
+  step('el punto no salta, sin círculo; con poca precisión se pone gris y avisa');
+  await p.goto('about:blank'); await p.goto(URL0); await ready();
+
   // girar con dos dedos (toques reales del navegador), brújula y giro que se mantiene al elegir otro territorio
   const cdp = await ctx.newCDPSession(p), brg = () => p.evaluate(() => __map.getBearing());
   const still = () => p.waitForFunction(() => !__map.isMoving(), null, { timeout: 20000 });

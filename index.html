@@ -556,10 +556,11 @@ function style(){
  L.push({id:'edl-c',type:'circle',source:'edl',paint:{'circle-color':['case',['==',['get','d'],1],'#d93025',['==',['get','s'],1],ac,P.halo],'circle-radius':['case',['==',['get','t'],1],17,12],'circle-stroke-color':['case',['==',['get','d'],1],'#d93025',ac],'circle-stroke-width':2}});
  L.push({id:'edl-t',type:'symbol',source:'edl',layout:{'text-field':['get','n'],'text-font':FS.m,'text-size':['case',['==',['get','t'],1],16,13],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['case',['==',['get','d'],1],'#ffffff',['==',['get','s'],1],isDark()?P.halo:'#ffffff',ac]}});
  L.push({id:'ed-v',type:'circle',source:'edv',paint:{'circle-color':['case',['==',['get','s'],1],ac,'#ffffff'],'circle-radius':['case',['==',['get','s'],1],13,['==',['get','f'],1],13,10],'circle-stroke-color':ac,'circle-stroke-width':['case',['==',['get','f'],1],5,3]}});}
- L.push({id:'me-acc',type:'circle',source:'me',paint:{'circle-color':P.me,'circle-opacity':.12,'circle-stroke-color':P.me,'circle-stroke-opacity':.3,'circle-stroke-width':1,'circle-pitch-alignment':'map','circle-radius':['interpolate',['exponential',2],['zoom'],10,['*',['get','acc'],2**10/MPP0],22,['*',['get','acc'],2**22/MPP0]]}});
+ /* grey while the phone does not know well where it is (lo) */
+ const ME=['case',['==',['get','lo'],1],'#8a8f98',P.me];
  L.push({id:'me-beam',type:'symbol',source:'me',filter:['==',['get','hd'],1],layout:{'icon-image':P.arr?'arrow':'beam','icon-rotate':meHead,'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,'icon-size':P.arr?1:['interpolate',['linear'],['zoom'],13,.8,17,1.25,19,1.5]}});
- L.push({id:'me-halo',type:'circle',source:'me',...(P.arr?{filter:['!=',['get','hd'],1]}:{}),paint:{'circle-color':P.me,'circle-opacity':meHalo,'circle-radius':16}});
- L.push({id:'me',type:'circle',source:'me',...(P.arr?{filter:['!=',['get','hd'],1]}:{}),paint:{'circle-color':P.me,'circle-radius':7.5,'circle-stroke-color':P.mes,'circle-stroke-width':2.5}});
+ L.push({id:'me-halo',type:'circle',source:'me',...(P.arr?{filter:['!=',['get','hd'],1]}:{}),paint:{'circle-color':ME,'circle-opacity':meHalo,'circle-radius':16}});
+ L.push({id:'me',type:'circle',source:'me',...(P.arr?{filter:['!=',['get','hd'],1]}:{}),paint:{'circle-color':ME,'circle-radius':7.5,'circle-stroke-color':P.mes,'circle-stroke-width':2.5}});
  if(P.ts)for(const l of L){if(l.layout&&l.layout['text-size'])l.layout['text-size']=scaled(l.layout['text-size'],P.ts);if(l.id==='tn-c')l.paint['circle-radius']=scaled(l.paint['circle-radius'],P.ts)}
  return{version:8,glyphs:'glyph://{fontstack}/{range}',sources:{
   area:{type:'geojson',data:D.base.area},lines:{type:'geojson',data:D.base.lines},bld:{type:'geojson',data:D.base.bld},roads:{type:'geojson',data:D.base.roads},
@@ -598,7 +599,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=50;
+const LS='ocha-marcas-v1',BUILD=52;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -1892,7 +1893,7 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
   let watch=null,follow=false,last=null,lastT=0,first=true,hasCompass=false,headKnown=false,hT=0,sm=null,hs=0;
   /* smooths the turn; the timer finishes it when the phone goes still and stops sending readings */
   const setHead=h=>{clearTimeout(hs);if(sm===null)sm=h;else{const d=((h-sm+540)%360)-180;sm=(sm+d*.25+360)%360;if(Math.abs(d)>1)hs=setTimeout(()=>setHead(h),90)}meHead=sm;
-    if(!headKnown){headKnown=true;if(meFC.features.length){meFC.features[0].properties.hd=1;map.getSource('me').setData(meFC)}}
+    if(!headKnown){headKnown=true;if(meFC.features.length&&!low){meFC.features[0].properties.hd=1;map.getSource('me').setData(meFC)}}
     const now=performance.now();if(now-hT>80){hT=now;map.setLayoutProperty('me-beam','icon-rotate',meHead)}};
   const scr=()=>(screen.orientation&&screen.orientation.angle)||window.orientation||0;
   /* where the person looks. alpha alone is where the top edge of the phone points, and with the phone held up that edge points at the
@@ -1921,22 +1922,41 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
     go();if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')go()}).catch(()=>{})};
   const stopCompass=()=>{removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);removeEventListener('deviceorientation',onRel);resetRel();clearTimeout(hs);hasCompass=false;headKnown=false;sm=null};
   const setBtn=()=>{btn.setAttribute('aria-pressed',String(watch!==null));btn.classList.toggle('follow',follow)};
-  const onPos=pos=>{const{longitude:x,latitude:y,accuracy:a}=pos.coords;last=[x,y];onWalk(pos.coords);
-    if(!hasCompass&&pos.coords.heading!=null&&!isNaN(pos.coords.heading)&&(pos.coords.speed||0)>.6)setHead(pos.coords.heading);meFC={type:'FeatureCollection',features:[{type:'Feature',properties:{acc:Math.min(a,300),hd:headKnown?1:0},geometry:{type:'Point',coordinates:last}}]};map.getSource('me').setData(meFC);
-    const t=terrAt(last);
+  /* steadies the dot: each reading moves it by as much as the phone trusts that reading, on top of where the person was walking to.
+     A reading that jumps too far is ignored unless three in a row say the same */
+  let kf=null,said=false;
+  const steady=(x,y,c)=>{const now=performance.now(),acc=Math.max(c.accuracy||30,3),my=111320,mx=my*Math.cos(y*Math.PI/180);
+    if(!kf||now-kf.t>1e4){kf={x,y,v:acc*acc,t:now,bad:0};return[x,y]}
+    const dt=(now-kf.t)/1000,sp=c.speed,go=sp>.5&&c.heading!=null&&!isNaN(c.heading),h=(c.heading||0)*Math.PI/180;
+    const px=kf.x+(go?Math.sin(h)*sp*dt/mx:0),py=kf.y+(go?Math.cos(h)*sp*dt/my:0),q=sp==null||sp>.5&&!go?3:go?1.5:.5,v=kf.v+q*q*dt;
+    const far=Math.hypot((x-px)*mx,(y-py)*my);
+    if(far>3*Math.sqrt(v+acc*acc)){if(++kf.bad<3)return null;kf={x,y,v:acc*acc,t:now,bad:0};return[x,y]}
+    const k=v/(v+acc*acc);kf={x:px+(x-px)*k,y:py+(y-py)*k,v:v*(1-k),t:now,bad:0};return[kf.x,kf.y]};
+  /* low = off by more than 35 m. There is no circle around the dot (Felipe asked for none), so the dot turns grey and, if it does not
+     get better in 8 s, a notice says so. A web page cannot ask for the precise permission only: the person picks it in the phone */
+  let low=false,lowT=0,lowA=0;
+  const setLow=a=>{lowA=a;if(!(a>35)){low=false;clearTimeout(lowT);lowT=0;return}low=true;if(!lowT)lowT=setTimeout(()=>{if(watch===null||!low)return;
+      const zone=last&&last[0]>FULL[0][0]-.004&&last[0]<FULL[1][0]+.004&&last[1]>FULL[0][1]-.004&&last[1]<FULL[1][1]+.004;
+      if(lowA>=500)toast(isIOS||/Android/.test(navigator.userAgent)?'Tu teléfono solo está dando una ubicación aproximada. En el permiso de ubicación de Senda (o del navegador), activa «Ubicación precisa».':'Este equipo solo da una ubicación aproximada.',7000);
+      else if(zone)toast(`Ubicación poco precisa: puede fallar por unos ${Math.round(lowA/10)*10} m. Al aire libre mejora.`,5000)},8000)};
+  const onPos=pos=>{const{longitude:x,latitude:y,accuracy:a}=pos.coords;onWalk(pos.coords);const p=steady(x,y,pos.coords);if(!p)return;last=p;setLow(a);
+    if(!hasCompass&&pos.coords.heading!=null&&!isNaN(pos.coords.heading)&&(pos.coords.speed||0)>.6)setHead(pos.coords.heading);meFC={type:'FeatureCollection',features:[{type:'Feature',properties:{lo:low?1:0,hd:headKnown&&!low?1:0},geometry:{type:'Point',coordinates:last}}]};map.getSource('me').setData(meFC);
+    const t=low?0:terrAt(last);
     if(first){first=false;setPref('1');
       /* on opening, the camera goes to the person only if they are in the area and have not started using the map */
       if(auto){auto=false;const near=last[0]>FULL[0][0]-.004&&last[0]<FULL[1][0]+.004&&last[1]>FULL[0][1]-.004&&last[1]<FULL[1][1]+.004;
-        if(!near||moved||cur||ED||selBlock||pinMode){lastT=t;return}follow=true;setBtn()}
-      toast(t?`Estás en el territorio ${t}`:'Estás fuera de los territorios');map.flyTo({center:last,zoom:Math.max(map.getZoom(),17),offset:poff(),duration:reduce?0:900})}
+        if(!near||moved||cur||ED||selBlock||pinMode){lastT=t;said=true;return}follow=true;setBtn()}
+      said=!low;toast(low?'Afinando tu ubicación…':t?`Estás en el territorio ${t}`:'Estás fuera de los territorios');map.flyTo({center:last,zoom:Math.max(map.getZoom(),17),offset:poff(),duration:reduce?0:900})}
     else if(follow&&!map.isRotating())map.easeTo({center:last,offset:poff(),duration:reduce?0:600});
     /* the street between two territories belongs to neither: it must not make Senda forget the last one */
-    if(t){if(lastT&&t!==lastT)toast(`Entraste al territorio ${t}`);lastT=t}};
+    if(!said&&!low){said=true;toast(t?`Estás en el territorio ${t}`:'Estás fuera de los territorios')}
+    else if(t&&lastT&&t!==lastT)toast(`Entraste al territorio ${t}`);
+    if(t)lastT=t};
   const onErr=e=>{const a=auto;if(e.code===1){stop();if(a){if(perm!=='granted')setPref('0');return}setPref('0');if(tries){tries=0;locHelp()}else toast('Sin permiso de ubicación. Toca el botón de ubicación cuando quieras activarla.',4500)}else if(!last&&!a)toast('Buscando señal de GPS… Revisa que la ubicación del teléfono esté encendida.',4000)};
-  const stop=()=>{if(!auto)toastEl.hidden=true;stopCompass();if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;follow=false;first=true;auto=false;last=null;lastT=0;meFC={type:'FeatureCollection',features:[]};map.getSource('me').setData(meFC);setBtn()};
+  const stop=()=>{if(!auto)toastEl.hidden=true;stopCompass();if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;follow=false;first=true;auto=false;last=null;lastT=0;kf=null;said=false;low=false;clearTimeout(lowT);lowT=0;meFC={type:'FeatureCollection',features:[]};map.getSource('me').setData(meFC);setBtn()};
   const start=quiet=>{if(watch!==null)return;auto=quiet;first=true;follow=!quiet;startCompass();
     if(!quiet){toast('Buscando tu ubicación…',0);setTimeout(()=>{if(watch!==null&&!hasCompass&&last)toast('Tu teléfono no le está dando la brújula a esta página. La dirección aparecerá cuando camines.',4500)},5000)}
-    watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:5000,timeout:20000});setBtn()};
+    watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000});setBtn()};
   /* one window for both: what the permission is for (first time) and how to turn it back on (blocked) */
   let tries=0,locPrev=null;const locw=$('locw'),PIN='<path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/>',LOCK='<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
   const openLoc=h=>{closeDrawer();locPrev=document.activeElement;locw.innerHTML=`<div class="ocard"><span class="oic">${SVGI(PIN,30,2.2)}</span>${h}</div>`;locw.hidden=false;locw.querySelector('.go').focus()};
