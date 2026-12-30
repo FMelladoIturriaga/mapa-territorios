@@ -128,7 +128,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 .ctrl button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0b1a24)}
 #toast{position:fixed;left:50%;top:72px;transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;max-width:min(92vw,420px);text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .swipehint{position:fixed;top:45%;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:1px solid var(--line);font:700 20px var(--f),sans-serif;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
-#ira{position:fixed;left:0;top:0;min-width:46px;height:46px;border-radius:23px;display:grid;place-items:center;background:var(--paper);border:2.5px solid var(--c);font:700 18px var(--f),sans-serif;opacity:0;pointer-events:none;transition:opacity .16s;z-index:9;box-shadow:0 4px 16px rgba(0,0,0,.3)}#ira.on{opacity:1}
 .swipehint.l{left:12px}.swipehint.r{right:12px}.swipehint.on{opacity:.95}
 .attr{position:fixed;right:10px;bottom:6px;font-size:11px;color:var(--mut);pointer-events:none;z-index:5}
 /* sheet: bottom on phone, floating panel on computer */
@@ -401,7 +400,7 @@ button:disabled{opacity:.45;cursor:default}
 .tg{width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;flex:none}.tg::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--paper);transition:left .15s}.tg.on{background:var(--acc)}.ai .ck{color:var(--acc);display:flex}.ai[role=radio][aria-checked=true]{background:color-mix(in srgb,var(--acc) 12%,transparent)}.tg.on::after{left:21px}
 .edbtn{margin-left:auto;border-radius:999px;padding:0 14px;flex:none}
 .edt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.edt b{font-size:17px;font-weight:800}.edt span{font-size:13px;color:var(--mut);flex:none}
-.editing .top,.editing #sheet,.editing #addpin,.editing .swipehint,.editing #ira,.editing #net{display:none!important}
+.editing .top,.editing #sheet,.editing #addpin,.editing .swipehint,.editing #net{display:none!important}
 .sws{display:flex;gap:8px;flex-wrap:wrap}.swc{width:44px;padding:0;border:3px solid var(--r);background:color-mix(in srgb,var(--c) 70%,var(--paper))}
 .swc[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
 .snap{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}.snap input{width:20px;height:20px;margin:0}
@@ -427,7 +426,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="toast" role="status" hidden></div>
 <div id="scrim" hidden></div>
 <nav id="drawer" aria-label="Menú" hidden><div class="dhead"><b>Senda</b><span>Territorios Ochagavía</span></div><div id="dlist"></div><div id="dfoot"></div></nav>
-<span id="ira" aria-hidden="true"></span><span class="swipehint l" id="hl" aria-hidden="true">‹</span><span class="swipehint r" id="hr" aria-hidden="true">›</span>
+<span class="swipehint l" id="hl" aria-hidden="true">‹</span><span class="swipehint r" id="hr" aria-hidden="true">›</span>
 <section class="sheet" id="sheet" aria-label="Panel de territorios">
  <button type="button" class="handle" id="handle" aria-expanded="false" aria-controls="body"><span class="hrow"><span id="peek"></span><span class="cue" id="hcue">Ver panel</span></span></button>
  <div class="body" id="body"></div>
@@ -497,7 +496,8 @@ const sunExp=()=>['match',['get','n'],...Object.values(TT).flatMap(t=>[t.n,sunCo
 /* a map size (number, zoom expression or case) made k times larger; almost the same from afar, where there is no room */
 const scaled=(v,k)=>typeof v==='number'?v*k:v[0]==='interpolate'?v.map((x,i)=>i>3&&i%2===0?scaled(x,v[i-1]<13?1.05:k):x):v[0]==='case'?v.map((x,i)=>i&&(i%2===0||i===v.length-1)?scaled(x,k):x):v;
 /* marks of the blocks: how strongly each state is painted */
-const stOp=()=>['*',mzOp,['match',['get','st'],'done',.3*(P.stf||1),'half',.34*(P.stf||1),0]];
+/* the strength of each mark goes in its colour, so the opacity is a single number and can fade without redrawing the blocks */
+const alfa=x=>Math.round(x*255).toString(16).padStart(2,'0'),stCol=()=>['match',['get','st'],'done',P.done+alfa(.3*(P.stf||1)),'half',P.half+alfa(.34*(P.stf||1)),'#00000000'];
 // road widths in metres -> px stops
 const LAT=-33.485,MPP0=156543.03*Math.cos(LAT*Math.PI/180);
 const W={M:20,T:16,P:16,S:13,E:11,m:8,t:8,p:8,s:8,e:8,R:8,U:8,L:6,D:5,sv:4.5,fw:2.6};
@@ -522,7 +522,7 @@ const KP=['match',['get','class'],'bus','bus','railway','metro',['school','colle
 const CLS=[['fw',['fw']],['sv',['sv']],['D',['D']],['L',['L']],['U',['U','R']],['E',['E','e','m','t','p','s']],['S',['S']],['P',['P']],['T',['T']],['M',['M']]];
 const roadColor=(k,c)=>['M','T'].includes(k)?(c?P.rdmc:P.rdm):['P','S'].includes(k)?(c?P.rdtc:P.rdt):k==='fw'?(c?P.fwc:P.fw):(c?P.rdc:P.rd);
 const FS={r:['nsr'],m:['nsm'],i:['nsi']};
-const vec=k=>cur&&!ED?['case',['==',['get','n'],cur],1,['boolean',['feature-state','hov'],false],1,k]:1;
+const vec=k=>cur&&!ED?['case',['boolean',['feature-state','foc'],false],1,['boolean',['feature-state','hov'],false],1,k]:1;
 const tlineOp=()=>['*',vec(.6),['case',['boolean',['feature-state','dim'],false],.2,1]],tlinehOp=()=>['*',vec(.6),['case',['boolean',['feature-state','dim'],false],.15,.8]],tnOp=()=>['*',vec(.8),['case',['boolean',['feature-state','dim'],false],.3,1]];
 const fillOp=k=>{k=['*',k,vec(.5)];const c=['case',['boolean',['feature-state','hov'],false],P.hov,['boolean',['feature-state','dim'],false],.05,P.fill];return['interpolate',['linear'],['zoom'],15.5,['*',k,c],18.5,['*',k,.55,c]]};
 /* border width at zoom 12 and 16, k times wider under the pointer. Every theme must use this same kind of expression:
@@ -541,13 +541,13 @@ function style(){
   L.push({id:'a-w',type:'fill',source:'omt','source-layer':'water',paint:{'fill-color':['match',['get','class'],'swimming_pool',P.pool,P.water]}});}
  L.push({id:'tfill',type:'fill',source:'terr',...tOnly(),paint:{'fill-color':P.sun?sunExp():['get','c'],'fill-opacity':fillOp(1)}});
  L.push({id:'sel-pulse',type:'fill',source:'terr',filter:['==',['get','n'],cur||-1],paint:{'fill-color':P.sel||['get','c'],'fill-opacity':pulseF}});
- L.push({id:'mz-st',type:'fill',source:'mz',filter:['==',['get','t'],cur||-1],paint:{'fill-color':['match',['get','st'],'done',P.done,'half',P.half,'#000000'],'fill-opacity':stOp(),'fill-opacity-transition':{duration:reduce?0:420}}});
+ L.push({id:'mz-st',type:'fill',source:'mz',filter:['==',['get','t'],cur||-1],paint:{'fill-color':stCol(),'fill-opacity':mzOp,'fill-opacity-transition':{duration:0}}});
  L.push({id:'wall',type:'line',source:'lines',minzoom:16,filter:['==',['get','k'],'wall'],paint:{'line-color':P.wall,'line-width':['interpolate',['linear'],['zoom'],16,.5,19,1.2]}});
  L.push({id:'bld',type:'fill',source:'bld',minzoom:14,paint:{'fill-color':P.bld,'fill-opacity':['interpolate',['linear'],['zoom'],14,0,15,.42,18,.55],'fill-outline-color':P.bldl}});
  L.push({id:'nop-fill',type:'fill',source:'nop',paint:{'fill-color':'#e53935','fill-opacity':.72}});
  L.push({id:'nop-line',type:'line',source:'nop',paint:{'line-color':'#b71c1c','line-width':['interpolate',['linear'],['zoom'],15,1,19,2.5]}});
- L.push({id:'mz-line',type:'line',source:'mz',filter:['==',['get','t'],cur||-1],layout:{'line-join':'round'},paint:{'line-offset':MZOFF,'line-color':selColor(),'line-opacity':mzOp*(isDark()?.55:.6),'line-width':['interpolate',['linear'],['zoom'],14,.7,17,1.4,19,2],'line-dasharray':[3,2],'line-opacity-transition':{duration:reduce?0:420}}});
- L.push({id:'mz-sel',type:'line',source:'mz',filter:['all',['==',['get','t'],cur||-1],['==',['get','n'],selBlock||-1]],layout:{'line-join':'round'},paint:{'line-offset':MZOFF,'line-color':P.tl||P.acc,'line-width':['interpolate',['linear'],['zoom'],14,2,18,3.5],'line-opacity':mzOp}});
+ L.push({id:'mz-line',type:'line',source:'mz',filter:['==',['get','t'],cur||-1],layout:{'line-join':'round'},paint:{'line-offset':MZOFF,'line-color':selColor(),'line-opacity':mzOp*(isDark()?.55:.6),'line-width':['interpolate',['linear'],['zoom'],14,.7,17,1.4,19,2],'line-dasharray':[3,2],'line-opacity-transition':{duration:0}}});
+ L.push({id:'mz-sel',type:'line',source:'mz',filter:['all',['==',['get','t'],cur||-1],['==',['get','n'],selBlock||-1]],layout:{'line-join':'round'},paint:{'line-offset':MZOFF,'line-color':P.tl||P.acc,'line-width':['interpolate',['linear'],['zoom'],14,2,18,3.5],'line-opacity':mzOp,'line-opacity-transition':{duration:0}}});
  L.push({id:'river',type:'line',source:'omt','source-layer':'waterway',filter:['in',['get','class'],['literal',['river','canal','stream']]],paint:{'line-color':P.water,'line-width':wexp(['M'])}});
  L.push({id:'rail',type:'line',source:'omt','source-layer':'transportation',filter:['all',['==',['get','class'],'rail'],['!=',['get','brunnel'],'tunnel']],paint:{'line-color':P.rail,'line-width':['interpolate',['linear'],['zoom'],12,1,18,3]}});
  L.push({id:'railx',type:'line',source:'omt','source-layer':'transportation',minzoom:15,filter:['all',['==',['get','class'],'rail'],['!=',['get','brunnel'],'tunnel']],paint:{'line-color':P.land,'line-width':['interpolate',['linear'],['zoom'],15,.8,18,1.6],'line-dasharray':[3,3]}});
@@ -575,7 +575,7 @@ function style(){
  L.push({id:'poi-t',type:'symbol',source:'omt','source-layer':'poi',filter:ptF,layout:{'text-field':pkG,'text-font':FS.m,'text-size':['interpolate',['linear'],['zoom'],13,7,17,10.5],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#ffffff'}});
  L.push({id:'poi-n',type:'symbol',source:'omt','source-layer':'poi',minzoom:16.6,filter:['all',['!=',KP,''],['!=',NM,'']],layout:{'text-field':NM,'text-font':FS.r,'text-size':11,'text-offset':[0,1.2],'text-anchor':'top','text-max-width':9,'text-optional':true},paint:{'text-color':P.lbl,'text-halo-color':P.halo,'text-halo-width':1.5}});
  L.push({id:'nw-c',type:'circle',source:'nw',paint:{'circle-color':P.done,'circle-opacity':nwO*.22,'circle-radius':['interpolate',['linear'],['zoom'],13,10,17,20],'circle-stroke-color':P.done,'circle-stroke-width':3,'circle-stroke-opacity':nwO,'circle-opacity-transition':{duration:reduce?0:800},'circle-stroke-opacity-transition':{duration:reduce?0:800}}});
- L.push({id:'bn',type:'symbol',source:'bn',filter:['==',['get','t'],cur||-1],layout:{'visibility':bnOp?'visible':'none','text-field':['to-string',['get','n']],'text-font':FS.m,'text-size':['interpolate',['linear'],['zoom'],15,10.5,18,13.5],'icon-image':['match',['get','st'],'done','bn-done','half','bn-half',['concat','bn-',['to-string',['get','t']]]],'icon-text-fit':'both','icon-text-fit-padding':[2,5,2,5],'text-allow-overlap':true,'icon-allow-overlap':true,'text-ignore-placement':true,'icon-ignore-placement':true,'symbol-sort-key':['get','n']},paint:{'text-color':['match',['get','st'],'done',P.donei,'half','#1d2321',P.ink],'text-opacity':bnOp,'icon-opacity':bnOp,'text-opacity-transition':{duration:reduce?0:420},'icon-opacity-transition':{duration:reduce?0:420}}});
+ L.push({id:'bn',type:'symbol',source:'bn',filter:['==',['get','t'],cur||-1],layout:{'text-field':['to-string',['get','n']],'text-font':FS.m,'text-size':['interpolate',['linear'],['zoom'],15,10.5,18,13.5],'icon-image':['match',['get','st'],'done','bn-done','half','bn-half',['concat','bn-',['to-string',['get','t']]]],'icon-text-fit':'both','icon-text-fit-padding':[2,5,2,5],'text-allow-overlap':true,'icon-allow-overlap':true,'text-ignore-placement':true,'icon-ignore-placement':true,'symbol-sort-key':['get','n']},paint:{'text-color':['match',['get','st'],'done',P.donei,'half','#1d2321',P.ink],'text-opacity':mzOp,'icon-opacity':mzOp,'text-opacity-transition':{duration:0},'icon-opacity-transition':{duration:0}}});
  L.push({id:'tn-c',type:'circle',source:'tl',...tOnly(),paint:{'circle-color':P.nb||P.halo,'circle-stroke-color':P.nb?P.halo:terrLine(),'circle-stroke-width':2.2,'circle-radius':['interpolate',['linear'],['zoom'],12,['case',['==',['get','n'],cur||-1],17,['boolean',['feature-state','hov'],false],12,9],15,['case',['==',['get','n'],cur||-1],18,['boolean',['feature-state','hov'],false],15.5,12.5]],'circle-opacity':tnOp(),'circle-stroke-opacity':tnOp()}});
  L.push({id:'tn-t',type:'symbol',source:'tl',...tOnly(),layout:{'text-field':['to-string',['get','n']],'text-font':FS.m,'text-size':['interpolate',['linear'],['zoom'],12,['case',['==',['get','n'],cur||-1],17,10],15,['case',['==',['get','n'],cur||-1],18,13]],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':P.ni||P.ink,'text-opacity':tnOp()}});
  L.push({id:'hl-pt',type:'circle',source:'hlpt',paint:{'circle-color':'#1a73e8','circle-opacity':.25,'circle-radius':pulseR,'circle-stroke-color':'#1a73e8','circle-stroke-width':2.5}});
@@ -641,7 +641,7 @@ const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d}/${+m}/${y.s
 const daysAgo=s=>{if(!s)return 1e9;const[y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 let toastT=0;const toast=(t,ms=2200)=>{if(/^(No se pud|No tienes|Sin permiso|Se perdió|Buscando señal|Senda no tiene)/.test(t))DIA('a','Se le avisó: '+t);toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toastEl.hidden=true,ms)};
 /* ---------- storage: the congregation in Firebase (shared, live), or this device ---------- */
-const LS='ocha-marcas-v1',BUILD=54;
+const LS='ocha-marcas-v1',BUILD=55;
 const CFG=window.TERR_CONFIG||{},CID=CFG.congregacion||'ochagavia';
 const ROL={pendiente:'Pendiente',publicador:'Publicador',conductor:'Capitán',admin:'Anciano',dev:'Dev'};
 const ADM=['admin','dev'];
@@ -1083,7 +1083,8 @@ const openSheet=(o,quieto)=>{const h0=sheet.getBoundingClientRect().height,was=s
 function inRing(p,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if(((yi>p[1])!==(yj>p[1]))&&(p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi))c=!c}return c}
 function inT(t,p){const g=TT[t].geom;const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;return polys.some(pl=>inRing(p,pl[0])&&!pl.slice(1).some(h=>inRing(p,h)))}
 const terrAt=p=>{for(const t of Object.values(TT)){const b=t.bb;if(p[0]<b[0][0]-1e-4||p[0]>b[1][0]+1e-4||p[1]<b[0][1]-1e-4||p[1]>b[1][1]+1e-4)continue;if(inT(t.n,p))return t.n}return 0};
-function applyMatch(){if(!ready)return;for(const t of Object.values(TT)){const d=(!!match&&!match.has(t.n))||!passF(t.n);map.setFeatureState({source:'terr',id:t.n},{dim:d});map.setFeatureState({source:'tl',id:t.n},{dim:d})}}
+let focN=0;function focoSt(){const n=cur||0;for(const src of['terr','tl']){if(focN&&focN!==n)map.setFeatureState({source:src,id:focN},{foc:false});if(n)map.setFeatureState({source:src,id:n},{foc:true})}focN=n}
+function applyMatch(){if(!ready)return;focoSt();for(const t of Object.values(TT)){const d=(!!match&&!match.has(t.n))||!passF(t.n);map.setFeatureState({source:'terr',id:t.n},{dim:d});map.setFeatureState({source:'tl',id:t.n},{dim:d})}}
 let ED=null;
 /* ---------- territory shapes: the original map, plus the borders an elder drew or changed (Firestore "formas") ---------- */
 let ORIG=null,FADE0=null,MZ0=new Map(),BASE0=null;
@@ -1426,19 +1427,24 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
  let fogT=0;const fogKey=()=>ED?(ED.kind==='mz'?String(ED.n):''):'all',fogOf=k=>({type:'FeatureCollection',features:D.fade[k]||[]});let fogNow='all';
  function setFade(){const key=fogKey();if(key===fogNow)return;fogNow=key;const my=++fogT;anim(260,k=>{fadeK=1-ease(k)*.85;map.setPaintProperty('fade','fill-opacity',['*',['min',1,['*',['get','o'],1.3]],fadeK])},()=>{if(my!==fogT)return;map.getSource('fade').setData(fogOf(key));anim(520,k=>{fadeK=.15+.85*ease(k);map.setPaintProperty('fade','fill-opacity',['*',['min',1,['*',['get','o'],1.3]],fadeK])})})}
  let drTok=0;function drawSel(ms=1100){const my=++drTok;const c=selColor();map.getSource('sel').setData(selData(cur));anim(ms,k=>{if(my!==drTok)return;drawP=ease(k);map.setPaintProperty('sel','line-gradient',grad(c,drawP));map.setPaintProperty('sel-h','line-gradient',grad(P.halo,drawP))},()=>{if(cur&&my===drTok)breathe(true)})}
- function showBn(on){bnOp=on?1:0;mzOp=bnOp;map.setPaintProperty('mz-line','line-opacity',mzOp*(isDark()?.55:.6));map.setPaintProperty('mz-sel','line-opacity',mzOp);map.setPaintProperty('mz-st','fill-opacity',stOp());map.setLayoutProperty('bn','visibility',on?'visible':'none');map.setPaintProperty('bn','text-opacity',bnOp);map.setPaintProperty('bn','icon-opacity',bnOp)}
+ /* blocks of the territory in focus. They go away at once and come in one single time: only when the ones of the new territory are
+    ready, from nothing to full (hiding them little by little showed the new ones going out and in again, a flicker) */
+ let bnTok=0;function pintaBn(){map.setPaintProperty('mz-line','line-opacity',mzOp*(isDark()?.55:.6));for(const[l,k]of[['mz-sel','line-opacity'],['mz-st','fill-opacity'],['bn','text-opacity'],['bn','icon-opacity']])map.setPaintProperty(l,k,mzOp)}
+ function showBn(on){const my=++bnTok;bnOp=on?1:0;if(!on){mzOp=0;pintaBn();return}
+   const t0=performance.now(),ver=()=>{if(my!==bnTok)return;if(performance.now()-t0<800&&!(map.isSourceLoaded('mz')&&map.isSourceLoaded('bn'))){requestAnimationFrame(ver);return}
+     anim(340,k=>{if(my!==bnTok)return;mzOp=ease(k);pintaBn()})};requestAnimationFrame(()=>requestAnimationFrame(ver))}
  function breathe(on){const my=++brTok;glowO=0;pulseF=0;map.setPaintProperty('sel-glow','line-opacity',0);map.setPaintProperty('sel-pulse','fill-opacity',0);if(!on||!cur)return;
    map.setPaintProperty('sel-glow','line-color',selColor());
    if(reduce){glowO=.22;map.setPaintProperty('sel-glow','line-opacity',glowO);return}
-   const t0=performance.now();let last=0;const st=now=>{if(my!==brTok)return;if(now-last>33){last=now;const k=Math.min(1,(now-t0)/700),w=(1-Math.cos((now-t0)/2600*2*Math.PI))/2;
+   const t0=performance.now();let last=0;const st=now=>{if(my!==brTok)return;if(now-last>33){last=now;const k=Math.max(0,Math.min(1,(now-t0)/700)),w=(1-Math.cos((now-t0)/2600*2*Math.PI))/2;
      const dk=isDark();glowO=k*(dk?.1+.32*w:.15+.55*w);pulseF=k*(dk?.06:.12)*w;map.setPaintProperty('sel-glow','line-opacity',glowO);map.setPaintProperty('sel-pulse','fill-opacity',pulseF)}requestAnimationFrame(st)};requestAnimationFrame(st)}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)brTok++;else if(cur&&drawP>=1)breathe(true)});
- function refreshSel(){breathe(false);for(const l of ['tfill','jor-f','jor-g','jor-l','tline-h','tline','tn-c','tn-t'])map.setFilter(l,terrF());
+ function refreshSel(){breathe(false);focoSt();for(const l of ['tfill','jor-f','jor-g','jor-l','tline-h','tline','tn-c','tn-t'])map.setFilter(l,terrF());
    map.setPaintProperty('tfill','fill-opacity',fillOp(1));map.setPaintProperty('tline','line-opacity',tlineOp());map.setPaintProperty('tline-h','line-opacity',tlinehOp());for(const k of ['circle-opacity','circle-stroke-opacity'])map.setPaintProperty('tn-c',k,tnOp());map.setPaintProperty('tn-t','text-opacity',tnOp());map.setFilter('bn',['==',['get','t'],cur||-1]);map.setFilter('sel-pulse',['==',['get','n'],cur||-1]);map.setFilter('mz-st',['==',['get','t'],cur||-1]);map.setFilter('mz-line',['==',['get','t'],cur||-1]);map.setPaintProperty('mz-line','line-color',selColor());mzSel();
    map.setPaintProperty('tn-c','circle-radius',['interpolate',['linear'],['zoom'],12,['case',['==',['get','n'],cur||-1],17,['boolean',['feature-state','hov'],false],12,9],15,['case',['==',['get','n'],cur||-1],18,['boolean',['feature-state','hov'],false],15.5,12.5]]);
    map.setLayoutProperty('tn-t','text-size',['interpolate',['linear'],['zoom'],12,['case',['==',['get','n'],cur||-1],17,10],15,['case',['==',['get','n'],cur||-1],18,13]])}
  window.focus_=focus;
- focus=function(n,fromHash,stay,near){const t=TT[n];if(!t)return;if(cur!==n)selBlock=null;cur=n;selPin=null;setHov(null);$('ira').classList.remove('on');busy=!stay;
+ focus=function(n,fromHash,stay,near){const t=TT[n];if(!t)return;if(cur!==n)selBlock=null;cur=n;selPin=null;setHov(null);busy=!stay;
    showBn(false);refreshSel();drawP=0;map.setPaintProperty('sel','line-gradient',grad(selColor(),0));map.setPaintProperty('sel-h','line-gradient',grad(P.halo,0));
    setFade();
    const cam=map.cameraForBounds(PG&&PG.bb(n)||t.bb,{bearing:map.getBearing(),padding:pad()});focusZoom=stay?Math.min(cam.zoom,map.getZoom()):cam.zoom;
@@ -2038,21 +2044,19 @@ const poff=()=>{const p=pad();return[(p.left-p.right)/2,(p.top-p.bottom)/2]};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&gate.hidden&&$('offdlg').hidden&&$('upd').hidden&&$('acts').hidden){if(!$('drawer').hidden){closeDrawer();return}if(!$('people').hidden){$('people').hidden=true;$('menu').focus();return}}
   if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(ED||!gate.hidden||!$('drawer').hidden||!$('upd').hidden||!$('acts').hidden||!$('people').hidden||!$('offdlg').hidden||!$('locw').hidden||!$('bk').hidden)return;if(e.key==='Escape'){if(pinMode)setPinMode(false);else if(selBlock){selBlock=null;render()}else if(cur)reset()}else if(cur&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();e.stopPropagation();if(selBlock)stepBlock(e.key==='ArrowRight'?1:-1);else step(e.key==='ArrowRight'?1:-1)}},true);
  /* going to the territory on a side: a quick swipe takes you to the one that is really there (not to the next number); while the finger
-    slides slowly, the one you are heading to lights up and its number shows at the edge. Close up, or with a block chosen, a swipe
+    slides slowly, the one you are heading to lights up. Close up, or with a block chosen, a swipe
     only moves the map */
  const alLado=(dx,dy)=>{const L=Math.hypot(dx,dy),b=TT[cur].bb,P=[[0,0],[1,0],[0,1],[1,1]].map(([i,j])=>map.project([b[i][0],b[j][1]])),ux=-dx/L,uy=-dy/L,
     cx=P.reduce((a,p)=>a+p.x,0)/4,cy=P.reduce((a,p)=>a+p.y,0)/4,half=(x,y)=>Math.max(...P.map(p=>Math.abs((p.x-cx)*x+(p.y-cy)*y))),wd=half(-uy,ux),
     mp=512*2**map.getZoom()/(360*KX),end=half(ux,uy)+1200*mp,st=Math.max(4,12*mp),v=new Map();
    for(const o of[-.5,-.25,0,.25,.5])for(let d=st;d<end;d+=st){const q=map.unproject([cx+ux*d-uy*o*wd,cy+uy*d+ux*o*wd]),t=terrAt([q.lng,q.lat]);if(t&&t!==cur){v.set(t,(v.get(t)||0)+(o?1:1.5)/(d+60*mp));break}}
    let n=0,w=0;for(const[t,x]of v)if(x>w){w=x;n=t}return n};
- let sw=null;const cv=map.getCanvasContainer(),ira=$('ira'),entero=()=>cur&&!ED&&!selBlock&&!pinMode&&!eligeCb&&map.getZoom()<focusZoom+.6;
- const senal=(n,dx,dy)=>{setHov(n||null);ira.classList.toggle('on',!!n);if(!n)return;const L=Math.hypot(dx,dy),p=pad(),x0=p.left+20,x1=innerWidth-p.right-20,y0=p.top+24,y1=innerHeight-p.bottom-24,cx=(x0+x1)/2,cy=(y0+y1)/2,ux=-dx/L,uy=-dy/L,
-    k=Math.min(ux?(x1-x0)/2/Math.abs(ux):1e9,uy?(y1-y0)/2/Math.abs(uy):1e9);ira.textContent=n;ira.style.setProperty('--c',TT[n].c);ira.style.transform=`translate(-50%,-50%) translate(${cx+ux*k}px,${cy+uy*k}px)`};
- cv.addEventListener('touchstart',e=>{senal(0);sw=e.touches.length===1&&entero()?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:e.timeStamp,n:cur,at:0}:null;if(sw){sw.x0=sw.x;sw.y0=sw.y}},{passive:true});
- cv.addEventListener('touchmove',e=>{if(!sw)return;if(e.touches.length>1||!cur){sw=null;senal(0);return}const t=e.touches[0],now=performance.now();if(cur!==sw.n){sw.n=cur;sw.x=t.clientX;sw.y=t.clientY;senal(0)}
-   const dx=t.clientX-sw.x,dy=t.clientY-sw.y;if(Math.hypot(dx,dy)>36&&now-sw.at>90){sw.at=now;senal(alLado(dx,dy),dx,dy)}},{passive:true});
- cv.addEventListener('touchcancel',()=>{sw=null;senal(0)});
- cv.addEventListener('touchend',e=>{if(!sw)return;const s=sw,t=e.changedTouches[0],dx=t.clientX-s.x0,dy=t.clientY-s.y0;sw=null;senal(0);if(cur===s.n&&e.timeStamp-s.t<350&&Math.hypot(dx,dy)>60&&entero()){const n=alLado(dx,dy);if(n)focus(n,false,false,true)}},{passive:true});
+ let sw=null;const cv=map.getCanvasContainer(),entero=()=>cur&&!ED&&!selBlock&&!pinMode&&!eligeCb&&map.getZoom()<focusZoom+.6;
+ cv.addEventListener('touchstart',e=>{setHov(null);sw=e.touches.length===1&&entero()?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:e.timeStamp,n:cur,at:0}:null;if(sw){sw.x0=sw.x;sw.y0=sw.y}},{passive:true});
+ cv.addEventListener('touchmove',e=>{if(!sw)return;if(e.touches.length>1||!cur){sw=null;setHov(null);return}const t=e.touches[0],now=performance.now();if(cur!==sw.n){sw.n=cur;sw.x=t.clientX;sw.y=t.clientY;setHov(null)}
+   const dx=t.clientX-sw.x,dy=t.clientY-sw.y;if(Math.hypot(dx,dy)>36&&now-sw.at>90){sw.at=now;setHov(alLado(dx,dy)||null)}},{passive:true});
+ cv.addEventListener('touchcancel',()=>{sw=null;setHov(null)});
+ cv.addEventListener('touchend',e=>{if(!sw)return;const s=sw,t=e.changedTouches[0],dx=t.clientX-s.x0,dy=t.clientY-s.y0;sw=null;setHov(null);if(cur===s.n&&e.timeStamp-s.t<350&&Math.hypot(dx,dy)>60&&entero()){const n=alLado(dx,dy);if(n)focus(n,false,false,true)}},{passive:true});
  const fromHash=()=>{const m=location.hash.match(/^#territorio-(\d+)$/);if(m&&TT[+m[1]])focus(+m[1],true);else if(cur)reset()};
  addEventListener('hashchange',fromHash);
  const retheme=()=>{const np=PAL[theme()];if(np===P)return;P=np;map.setStyle(style(),{diff:true});map.once('styledata',()=>{addImgs(true);applyMatch();if(cur&&drawP>=1)breathe(true)})};
